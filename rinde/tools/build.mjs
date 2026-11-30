@@ -62,7 +62,8 @@ if (process.argv.includes('--artifact')) {
   // A Claude artifact page is wrapped in its own document skeleton: write only the content.
   // CSS is inlined; fonts come from Google Fonts (the only font host the artifact CSP allows).
   const css = readFileSync(join(ROOT, 'css/app.css'), 'utf8').replace(/url\(\.\.\/img\//g, 'url(img/');
-  const page = `<title>Rinde</title>
+  const page = `<title>Rinde, tu compra mensual</title>
+<meta name="rinde-device-ocr" content="off">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Figtree:wght@400..800&display=swap">
@@ -78,7 +79,8 @@ ${css}
   const files = [
     ...walk('js').filter((f) => f.endsWith('.js')),
     'vendor/preact.mjs', 'vendor/hooks.mjs', 'vendor/htm.mjs',
-    ...walk('vendor/tesseract'), ...walk('vendor/pdfjs'),
+    // no on-device OCR here: its language model is an archive type pages cannot serve; Claude reads photos instead
+    ...walk('vendor/pdfjs'),
     'img/emoji.webp', 'img/sample-ticket.jpg', ...walk('img/r'),
   ].map((f) => f.replace(/\\/g, '/'));
   // sources are relative to rinde/ (publish with root = this folder). Module scripts must be served as

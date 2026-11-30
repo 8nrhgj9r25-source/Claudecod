@@ -9,7 +9,7 @@ import { savePurchase, deletePurchase, restorePurchase, lineTotal, storeLabel, s
 import { catalog, productIdFor, matchProduct } from '../../domain/products.js';
 import { formatLabel, unitPrice, unitLabel, lineFormat } from '../../domain/units.js';
 import { addProducts } from '../../domain/list.js';
-import { readImage, readPdf, readText, claudeVision } from '../../import/ocr.js';
+import { readImage, readPdf, readText, claudeVision, deviceOcr } from '../../import/ocr.js';
 import { say } from '../../mascot/voice.js';
 import { useItUp, cookableNow } from '../../domain/kitchen.js';
 
@@ -194,6 +194,9 @@ export function TicketScreen() {
   const lastBlob = useRef(null);
   const ctl = useRef(null);
   useEffect(() => { claudeVision().then((s) => setClaude(!!s)); }, []);
+  const onDevice = deviceOcr();
+  // photos need a reader: Claude (inside Claude) or the on-device OCR (installed app)
+  const photos = onDevice || claude !== false;
   const run = async (kind, file, prefer) => {
     setError(null); setStep('processing'); setProg({ text: 'Preparando…', progress: null });
     ctl.current = new AbortController();
@@ -234,15 +237,18 @@ export function TicketScreen() {
     <${Head} title="Añadir ticket" />
     ${step === 'source' ? html`<div class="scroll no-tabbar"><div class="pad stack" style="gap:16px">
       <div class="src-grid">
-        <label class="src primary"><${Em} n="camara" s=${48} /><div><b>Hacer una foto</b><br/><small>Ticket estirado, con buena luz y entero en la foto</small></div><input type="file" accept="image/*" capture="environment" onChange=${pick('image')} aria-label="Hacer una foto del ticket" /></label>
-        <label class="src"><span class="em-tile"><${Icon} n="image" /></span><div><b>Galería</b><br/><small>Una foto que ya tengas</small></div><input type="file" accept="image/*" onChange=${pick('image')} aria-label="Elegir imagen" /></label>
+        ${photos ? html`<label class="src primary"><${Em} n="camara" s=${48} /><div><b>Hacer una foto</b><br/><small>Ticket estirado, con buena luz y entero en la foto</small></div><input type="file" accept="image/*" capture="environment" onChange=${pick('image')} aria-label="Hacer una foto del ticket" /></label>
+        <label class="src"><span class="em-tile"><${Icon} n="image" /></span><div><b>Galería</b><br/><small>Una foto que ya tengas</small></div><input type="file" accept="image/*" onChange=${pick('image')} aria-label="Elegir imagen" /></label>` : null}
         <label class="src"><span class="em-tile"><${Icon} n="file" /></span><div><b>Factura PDF</b><br/><small>De tu compra online</small></div><input type="file" accept="application/pdf,.pdf" onChange=${pick('pdf')} aria-label="Subir PDF" /></label>
         <button class="src" onClick=${() => setStep('text')}><span class="em-tile"><${Icon} n="text" /></span><div><b>Pegar texto</b><br/><small>Del correo del pedido</small></div></button>
         <button class="src" onClick=${() => push('purchase-edit', {})}><span class="em-tile"><${Icon} n="edit" /></span><div><b>A mano</b><br/><small>Escribe los productos</small></div></button>
       </div>
-      <${Notice} icon="info">${claude == null ? 'Comprobando el lector disponible…' : claude ? 'Las fotos las lee Claude, con mucha precisión. Si no está disponible, se leen en tu móvil.' : 'Las fotos se leen en tu propio móvil (sin enviarlas a ningún servidor). La primera vez descarga el lector, unos 6 MB.'} Después revisas lo leído antes de guardarlo.</${Notice}>
-      <button class="btn line block" onClick=${sample}><${Icon} n="receipt" s=${19} />Probar con un ticket de ejemplo</button>
-      <p class="faint" style="font-size:12.5px;text-align:center">El ticket de ejemplo es ficticio y sirve para ver cómo funciona la lectura.</p>
+      <${Notice} icon="info">${claude == null ? 'Comprobando el lector disponible…'
+        : claude ? (onDevice ? 'Las fotos las lee Claude, con mucha precisión. Si no está disponible, se leen en tu móvil.' : 'Las fotos las lee Claude, con mucha precisión; la primera vez te pedirá permiso.')
+        : onDevice ? 'Las fotos se leen en tu propio móvil (sin enviarlas a ningún servidor). La primera vez descarga el lector, unos 6 MB.'
+        : 'En esta vista no hay lector de fotos disponible: sube la factura en PDF, pega el texto del pedido o añádela a mano. La app instalada en el móvil lee las fotos sin conexión.'} Después revisas lo leído antes de guardarlo.</${Notice}>
+      ${photos ? html`<button class="btn line block" onClick=${sample}><${Icon} n="receipt" s=${19} />Probar con un ticket de ejemplo</button>
+      <p class="faint" style="font-size:12.5px;text-align:center">El ticket de ejemplo es ficticio y sirve para ver cómo funciona la lectura.</p>` : null}
     </div></div>` : null}
     ${step === 'text' ? html`<div class="scroll no-tabbar"><div class="pad stack">
       <p class="muted">Pega el texto del ticket o del correo de tu pedido online.</p>
@@ -256,6 +262,6 @@ export function TicketScreen() {
       <button class="btn ghost small" onClick=${() => { ctl.current && ctl.current.abort(); setStep('source'); }}>Cancelar</button>
     </div>` : null}
     ${step === 'error' ? html`<div class="proc"><${Mascot} expr="think" /><b style="font-size:18px">No he podido leerlo</b><p class="muted">${error}</p>
-      <div class="btn-row" style="width:100%">${lastBlob.current && claude ? html`<button class="btn ghost" onClick=${() => run('image', lastBlob.current, 'device')}>Leer en el móvil</button>` : null}<button class="btn ghost" onClick=${() => setStep('source')}>Probar otra vez</button><button class="btn" onClick=${() => replaceTop('purchase-edit', {})}>Añadir a mano</button></div></div>` : null}
+      <div class="btn-row" style="width:100%">${lastBlob.current && claude && onDevice ? html`<button class="btn ghost" onClick=${() => run('image', lastBlob.current, 'device')}>Leer en el móvil</button>` : null}<button class="btn ghost" onClick=${() => setStep('source')}>Probar otra vez</button><button class="btn" onClick=${() => replaceTop('purchase-edit', {})}>Añadir a mano</button></div></div>` : null}
   </div>`;
 }

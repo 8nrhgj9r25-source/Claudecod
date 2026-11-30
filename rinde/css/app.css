@@ -272,8 +272,8 @@ textarea.input { padding: 12px 14px; min-height: 120px; line-height: 1.45; resiz
 .layer { position: absolute; inset: 0; z-index: 40; background: var(--bg); display: flex; flex-direction: column; box-shadow: -12px 0 40px rgba(0,0,0,.12); animation: slide-in .38s var(--ease-out) both; will-change: transform; }
 .layer.out { animation: slide-out .28s var(--ease) both; }
 .layer.under { animation: none; transform: translateX(-24%); transition: transform .38s var(--ease-out); }
-.layer.up { animation: slide-up .4s var(--ease-out) both; }
-.layer.up.out { animation: slide-down .3s var(--ease) both; }
+.layer.rise { animation: slide-up .4s var(--ease-out) both; }
+.layer.rise.out { animation: slide-down .3s var(--ease) both; }
 .backdrop { position: absolute; inset: 0; z-index: 60; background: var(--scrim); animation: fade-in .25s ease both; }
 .backdrop.out { animation: fade-out .25s ease both; }
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 61; max-height: calc(100% - var(--safe-t) - 24px); display: flex; flex-direction: column; background: var(--surface); border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--shadow-3); animation: sheet-up .42s var(--ease-out) both; padding-bottom: var(--safe-b); }

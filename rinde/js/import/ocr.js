@@ -7,6 +7,10 @@
 import { parseReceipt, fromStructured } from './parser.js';
 
 const BASE = new URL('../../vendor/', import.meta.url).href;
+/** On-device OCR ships with the installable app; the page published inside Claude leaves it out
+ *  (<meta name="rinde-device-ocr" content="off">) and reads photos with Claude instead. */
+export const deviceOcr = () => { try { const m = document.querySelector('meta[name="rinde-device-ocr"]'); return !(m && m.content === 'off'); } catch (_) { return true; } };
+const NO_READER = 'En esta versión dentro de Claude las fotos se leen con Claude y ahora no está disponible (o no se ha dado permiso). Puedes subir la factura en PDF, pegar el texto del pedido o añadir la compra a mano. La app instalada en el móvil lee las fotos sin conexión.';
 
 // ---------------------------------------------------------------- Claude vision
 let sampleFn;
@@ -129,7 +133,9 @@ export async function readPdf(file, { onProgress } = {}) {
     await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
     const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
     const viaClaude = await claudeVision();
-    return viaClaude ? readWithClaude(blob, { onProgress }) : readWithTesseract(blob, { onProgress });
+    if (viaClaude) return readWithClaude(blob, { onProgress });
+    if (!deviceOcr()) throw Object.assign(new Error('Este PDF es una imagen escaneada. ' + NO_READER), { code: 'no-reader' });
+    return readWithTesseract(blob, { onProgress });
   }
   return parseReceipt(text, { source: 'pdf' });
 }
@@ -140,8 +146,13 @@ export async function readImage(blob, opts) {
   const viaClaude = await claudeVision();
   if (viaClaude && opts.prefer !== 'device') {
     try { const r = await readWithClaude(blob, opts); r.provider = 'claude'; return r; }
-    catch (e) { if (e && e.code === 'cancelled') throw e; console.warn('[rinde] Claude reading failed, using on-device OCR', e); }
+    catch (e) {
+      if (e && e.code === 'cancelled') throw e;
+      if (!deviceOcr()) throw Object.assign(new Error(e && e.code === 'not_granted' ? NO_READER : 'Claude no ha podido leer la foto. Prueba con otra más nítida, o sube el PDF, pega el texto o añádela a mano.'), { code: 'no-reader' });
+      console.warn('[rinde] Claude reading failed, using on-device OCR', e);
+    }
   }
+  if (!deviceOcr()) throw Object.assign(new Error(NO_READER), { code: 'no-reader' });
   const r = await readWithTesseract(blob, opts);
   r.provider = 'tesseract';
   return r;

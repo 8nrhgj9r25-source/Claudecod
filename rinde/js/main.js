@@ -54,7 +54,7 @@ function Layers() {
     const View = SCREENS[s.name];
     const top = i === nav.stack.length - 1;
     const up = ['ticket', 'cook', 'shopping', 'pantry-review'].includes(s.name);
-    return html`<div key=${s.key} class=${cx('layer', up && 'up', s.closing && 'out', s.name === 'cook' && 'cook')} aria-hidden=${!top}>
+    return html`<div key=${s.key} class=${cx('layer', up && 'rise', s.closing && 'out', s.name === 'cook' && 'cook')} aria-hidden=${!top}>
       ${View ? html`<${View} ...${s.params} />` : html`<div class="pad" style="padding-top:80px">Pantalla no encontrada</div>`}
     </div>`;
   });

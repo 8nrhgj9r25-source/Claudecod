@@ -132,7 +132,7 @@ export function SettingsScreen() {
 
 export function AboutScreen() {
   const items = [
-    ['Tickets', 'Las fotos se leen con Claude cuando la app se abre dentro de Claude, o con reconocimiento de texto en tu móvil. Siempre revisas lo leído antes de guardar. Los PDF de compras online se leen por su texto.'],
+    ['Tickets', 'Las fotos se leen con Claude cuando la app se abre dentro de Claude, o con reconocimiento de texto en tu móvil en la app instalada. Siempre revisas lo leído antes de guardar. Los PDF de compras online se leen por su texto.'],
     ['Precios', 'Solo usamos precios de tus tickets y los que anotas tú. No hay conexión con supermercados ni ofertas en tiempo real: cuando una comparación no es posible, lo decimos.'],
     ['Despensa', 'Se estima a partir de lo que compras. Lo deducido aparece como «estimado» hasta que lo confirmas; nunca lo damos por seguro.'],
     ['Recetas', 'El coste es aproximado: con tus precios cuando los hay y con precios orientativos cuando no. No mostramos datos nutricionales porque no serían fiables.'],
