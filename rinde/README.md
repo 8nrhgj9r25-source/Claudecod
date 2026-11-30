@@ -46,7 +46,7 @@ Tres personajes originales dibujados en SVG, con expresiones (feliz, tranquila, 
 
 Todos los lectores son reales y siempre hay una pantalla de revisión antes de guardar:
 
-- **Dentro de Claude** (si la app se abre como página publicada con permiso para usar Claude): las fotos se leen con Claude.
+- **Dentro de Claude** (si la app se abre como página publicada con permiso para usar Claude): las fotos se leen con Claude. Esa versión no lleva el lector del móvil (su modelo de idioma es un tipo de archivo que esas páginas no sirven), así que si no das permiso a Claude ofrece PDF, texto pegado o entrada a mano.
 - **En el móvil**: reconocimiento de texto con Tesseract.js y el modelo de español, incluidos en `vendor/`. No envía la foto a ningún sitio. La imagen se amplía y se limpia antes de leerla.
 - **Facturas PDF** de compras online: se lee su texto con pdf.js (si es un escaneo, se pasa a OCR).
 - **Texto pegado** del correo del pedido.
