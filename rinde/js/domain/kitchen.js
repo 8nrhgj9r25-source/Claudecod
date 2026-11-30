@@ -1,0 +1,222 @@
+// Rinde — recipe intelligence: what you have, what's missing, estimated cost, recommendations.
+import { S, all, meta, getVersion } from '../core/store.js';
+import { RECIPES, RECIPE } from '../data/recipes.js';
+import { ING, inSeason } from '../data/catalog.js';
+import { availableKeys, soonKeys, pantryItemForKey } from './pantry.js';
+import { ingredientPrice } from './products.js';
+import { toBase, scaleQty } from './units.js';
+import { norm, round2, by, now, rng, today, daysBetween } from '../core/util.js';
+
+let memo = { v: -1 };
+function cached(key, fn) { const v = getVersion(); if (memo.v !== v) memo = { v }; if (!(key in memo)) memo[key] = fn(); return memo[key]; }
+
+export function allRecipes() {
+  return cached('all', () => [...RECIPES, ...all('userRecipes').map((r) => ({ ...r, user: true }))]);
+}
+export const getRecipe = (id) => RECIPE[id] || (S.userRecipes[id] ? { ...S.userRecipes[id], user: true } : null);
+export const recipeState = (id) => S.recipeState[id] || { id, fav: false, cooked: 0 };
+export const totalTime = (r) => (r.time ? r.time[0] + r.time[1] : 30);
+export const imgOf = (r, size = 's') => (r.img === false || r.user ? null : `img/r/${r.img || r.id}${size === 'l' ? '' : '-s'}.webp`);
+
+// ---------------------------------------------------------------- cost
+const PLACEHOLDER_UNITS = { pizca: true };
+function ingredientCost(key, qty, unit) {
+  const ing = ING[key];
+  if (!ing || qty == null || PLACEHOLDER_UNITS[unit]) return { cost: 0, known: false, skip: true };
+  const base = toBase(qty, unit, ing);
+  const own = ingredientPrice(key);
+  const tryPrice = (per, pu) => {
+    if (pu === 'kg' && base.kg != null) return base.kg * per;
+    if (pu === 'l' && base.l != null) return base.l * per;
+    if (pu === 'l' && base.kg != null) return base.kg * per; // liquids: 1 kg ≈ 1 l
+    if (pu === 'kg' && base.l != null) return base.l * per;
+    if (pu === 'ud' && base.ud != null) return base.ud * per;
+    if (pu === 'ud' && base.kg != null && ing.g) return (base.kg * 1000 / ing.g) * per;
+    return null;
+  };
+  if (own) {
+    let per = own.perUnit;
+    // a pack priced "per unit" without known size (eggs, yogurts…) is not a per-piece price
+    if (own.unit === 'ud' && own.product.last && !(own.product.last.format || {}).packUnits && ing.ref && ing.ref[1] === 'ud' && own.pack > ing.ref[0] * 3) per = null;
+    if (per != null) { const c = tryPrice(per, own.unit); if (c != null) return { cost: c, known: true }; }
+  }
+  if (ing.ref) { const c = tryPrice(ing.ref[0], ing.ref[1]); if (c != null) return { cost: c, known: false }; }
+  return { cost: 0, known: false, skip: true };
+}
+
+// ---------------------------------------------------------------- analysis
+function satisfied(key, alts, avail) {
+  if (avail.has(key)) return key;
+  for (const a of alts || []) if (avail.has(a)) return a;
+  return null;
+}
+/** Full analysis of a recipe for the current pantry, at a number of servings */
+export function analyze(recipe, servings) {
+  const r = typeof recipe === 'string' ? getRecipe(recipe) : recipe;
+  if (!r) return null;
+  const s = servings || r.serves;
+  const k = `an_${r.id}_${s}`;
+  return cached(k, () => {
+    const factor = s / r.serves;
+    const avail = availableKeys();
+    const soon = soonKeys();
+    const staples = new Set(meta().profile.staples || []);
+    let total = 0, knownCost = 0, nKnown = 0, nCost = 0;
+    const ings = r.ings.map(([key, qty, unit, opts = {}]) => {
+      const q = scaleQty(qty, unit, factor);
+      const staple = staples.has(key);
+      const via = satisfied(key, opts.alt, avail);
+      const status = via ? (via === key ? (staple && !pantryItemForKey(key) ? 'staple' : 'have') : 'alt') : opts.opt ? 'optional' : 'missing';
+      const c = ingredientCost(via || key, q, unit);
+      if (!c.skip && !opts.opt) { total += c.cost; nCost++; if (c.known) { nKnown++; knownCost += c.cost; } }
+      return { key, name: ING[key] ? ING[key].name : key, qty: q, unit, opt: !!opts.opt, alt: opts.alt || [], note: opts.note, staple, via, status, soon: soon.has(via || key), cost: c.skip ? null : c.cost, known: !!c.known };
+    });
+    const needed = ings.filter((i) => !i.opt && !i.staple);
+    const missing = needed.filter((i) => i.status === 'missing');
+    const have = needed.length - missing.length;
+    return {
+      recipe: r, servings: s, ings, missing, have, needed: needed.length,
+      ratio: needed.length ? have / needed.length : 1,
+      canCook: missing.length === 0,
+      usesSoon: ings.filter((i) => i.soon && i.status !== 'missing').map((i) => i.name),
+      cost: round2(total), perServing: round2(total / s), costKnown: nKnown, costItems: nCost,
+    };
+  });
+}
+
+// ---------------------------------------------------------------- diet & tags
+const DISLIKE_KEYS = {
+  champinon: ['champinon'], cebolla: ['cebolla'], berenjena: ['berenjena'], cilantro: ['cilantro'], huevo: ['huevo'],
+  pimiento: ['pimiento', 'piquillo', 'pimientos-congelados'], picante: ['guindilla'], legumbres: ['lentejas', 'garbanzos', 'alubias', 'fabada-lata'],
+  queso: ['queso-rallado', 'mozzarella', 'queso-crema', 'queso-lonchas', 'queso-tierno'], pescado: ['atun', 'salpicon', 'pescado-blanco', 'salmon', 'gambas'],
+};
+export function fitsProfile(r, profile = meta().profile) {
+  const banned = new Set((profile.dislikes || []).flatMap((d) => DISLIKE_KEYS[d] || [d]));
+  const diet = profile.diet || 'omnivora';
+  for (const [key, , , opts = {}] of r.ings) {
+    if (opts.opt) continue;
+    const ing = ING[key] || {};
+    const alts = (opts.alt || []).map((a) => ING[a] || {});
+    const okAlt = (pred) => alts.some((a) => pred(a));
+    if (banned.has(key) && !(opts.alt || []).some((a) => !banned.has(a))) return false;
+    if ((diet === 'vegetariana' || diet === 'vegana') && (ing.meat || ing.fish) && !okAlt((a) => !a.meat && !a.fish)) return false;
+    if (diet === 'vegana' && (ing.dairy || ing.egg) && !okAlt((a) => !a.dairy && !a.egg && !a.meat && !a.fish)) return false;
+    if (diet === 'singluten' && ing.gluten && !okAlt((a) => !a.gluten)) return false;
+    if (diet === 'sinlactosa' && ing.dairy && !okAlt((a) => !a.dairy)) return false;
+  }
+  return true;
+}
+export function isVeggie(r) { return r.ings.every(([k, , , o = {}]) => o.opt || !(ING[k] && (ING[k].meat || ING[k].fish)) || (o.alt || []).some((a) => ING[a] && !ING[a].meat && !ING[a].fish)); }
+export const coreIngredients = (r) => r.ings.filter(([k, , , o = {}]) => !o.opt && !(meta().profile.staples || []).includes(k));
+export function isSeasonal(r, month = now().getMonth() + 1) {
+  if (r.season) return r.season.includes(month);
+  const seasonal = new Set(inSeason(month));
+  return coreIngredients(r).some(([k]) => seasonal.has(k)) && coreIngredients(r).filter(([k]) => ING[k] && ING[k].season).every(([k]) => seasonal.has(k));
+}
+/** Visible tags for cards, most useful first */
+export function tagsFor(r, a = analyze(r)) {
+  const t = [];
+  if (a.canCook) t.push(['sin-compras', 'Sin comprar nada']);
+  else if (a.missing.length === 1) t.push(['falta-1', 'Falta 1 cosa']);
+  if (a.usesSoon.length) t.push(['aprovecha', 'Aprovecha']);
+  if (totalTime(r) <= 20) t.push(['rapida', 'Rápida']);
+  if (a.perServing <= 1.1) t.push(['economica', 'Económica']);
+  if (isSeasonal(r)) t.push(['temporada', 'De temporada']);
+  if (recipeState(r.id).fav) t.push(['favorita', 'Favorita']);
+  if (r.tags && r.tags.includes('tupper')) t.push(['tupper', 'Para tupper']);
+  return t;
+}
+
+// ---------------------------------------------------------------- recommendations
+function lastCookedDays(id) {
+  const st = S.recipeState[id];
+  return st && st.lastCooked ? daysBetween(st.lastCooked, today()) : 999;
+}
+export function score(r, ctx = {}) {
+  const a = analyze(r);
+  let s = a.ratio * 50 + (a.canCook ? 18 : 0) - a.missing.length * 6;
+  s += a.usesSoon.length * 14;
+  if (recipeState(r.id).fav) s += 8;
+  const ct = meta().profile.cookTime;
+  if (ct === 'rapido' && totalTime(r) <= 20) s += 10;
+  if (ct === 'rapido' && totalTime(r) > 45) s -= 10;
+  if (isSeasonal(r)) s += 4;
+  if (a.perServing <= 1) s += 3;
+  const lc = lastCookedDays(r.id);
+  if (lc < 4) s -= 25; else if (lc < 10) s -= 8;
+  if (ctx.meal && !r.meals.includes(ctx.meal)) s -= 40;
+  if (ctx.jitter) s += ctx.jitter() * 6;
+  return s;
+}
+export function recommended({ meal, limit = 10, onlyCookable = false, exclude = [] } = {}) {
+  const ex = new Set(exclude);
+  return allRecipes()
+    .filter((r) => !ex.has(r.id) && fitsProfile(r) && (!meal || r.meals.includes(meal)) && (!onlyCookable || analyze(r).canCook))
+    .map((r) => ({ r, s: score(r, { meal }) }))
+    .sort(by((x) => x.s, -1)).slice(0, limit).map((x) => x.r);
+}
+export const cookableNow = (limit = 12) => cached('cookable' + limit, () => allRecipes().filter((r) => fitsProfile(r) && analyze(r).canCook && r.type !== 'postre').sort(by((r) => score(r), -1)).slice(0, limit));
+export const useItUp = (limit = 10) => cached('useitup' + limit, () => allRecipes().filter((r) => fitsProfile(r) && analyze(r).usesSoon.length > 0).sort(by((r) => analyze(r).usesSoon.length * 20 + score(r), -1)).slice(0, limit));
+/** Recipes using a given ingredient key (for "¿qué hago con…?") */
+export function recipesWith(key, limit = 12) {
+  return allRecipes().filter((r) => fitsProfile(r) && r.ings.some(([k, , , o = {}]) => k === key || (o.alt || []).includes(key))).sort(by((r) => score(r), -1)).slice(0, limit);
+}
+
+export function collections() {
+  return cached('collections', () => {
+    const fit = allRecipes().filter((r) => fitsProfile(r));
+    const sortS = (list) => list.sort(by((r) => score(r), -1));
+    const month = now().getMonth() + 1;
+    const cols = [
+      { id: 'sin-compras', title: 'Sin comprar nada', sub: 'Con lo que tienes en casa', list: sortS(fit.filter((r) => analyze(r).canCook)) },
+      { id: 'aprovecha', title: 'Aprovecha lo que tienes', sub: 'Antes de que se pase', list: useItUp(20) },
+      { id: 'rapidas', title: 'En 20 minutos', sub: 'Para días con prisa', list: sortS(fit.filter((r) => totalTime(r) <= 20)) },
+      { id: 'economicas', title: 'Para gastar poco', sub: 'Alrededor de 1 € por ración', list: fit.filter((r) => analyze(r).perServing <= 1.15).sort(by((r) => analyze(r).perServing)) },
+      { id: 'temporada', title: 'De temporada', sub: 'Lo mejor de ' + new Date(2026, month - 1, 1).toLocaleDateString('es-ES', { month: 'long' }), list: sortS(fit.filter((r) => isSeasonal(r, month))) },
+      { id: 'cuchara', title: 'Cuchara y guisos', sub: 'Legumbres, sopas y cremas', list: sortS(fit.filter((r) => (r.tags || []).includes('cuchara'))) },
+      { id: 'pocos', title: 'Con 5 ingredientes o menos', sub: 'Sin complicaciones', list: sortS(fit.filter((r) => coreIngredients(r).length <= 5)) },
+      { id: 'mundo', title: 'Vuelta al mundo', sub: 'Italia, México, India…', list: sortS(fit.filter((r) => !['casera', 'española', 'gallega', 'asturiana'].includes(r.cuisine))) },
+      { id: 'tupper', title: 'Para llevar en tupper', sub: 'Cocinas una vez, comes dos', list: sortS(fit.filter((r) => (r.tags || []).includes('tupper'))) },
+      { id: 'desayunos', title: 'Desayunos y meriendas', sub: 'Para empezar bien', list: sortS(fit.filter((r) => r.meals.includes('desayuno') || r.meals.includes('merienda'))) },
+      { id: 'dulces', title: 'Dulces caseros', sub: 'Con lo que hay en la despensa', list: sortS(fit.filter((r) => r.type === 'postre')) },
+    ];
+    return cols.filter((c) => c.list.length > 0);
+  });
+}
+
+export const FILTERS = {
+  time: [[0, 'Cualquier tiempo'], [20, 'Hasta 20 min'], [30, 'Hasta 30 min'], [45, 'Hasta 45 min']],
+  meal: [['', 'Todas'], ['desayuno', 'Desayuno'], ['comida', 'Comida'], ['cena', 'Cena'], ['merienda', 'Merienda']],
+};
+export function search(q, f = {}) {
+  const nq = norm(q || '');
+  const words = nq.split(' ').filter(Boolean);
+  return allRecipes().filter((r) => {
+    if (!fitsProfile(r)) return false;
+    if (f.time && totalTime(r) > f.time) return false;
+    if (f.meal && !r.meals.includes(f.meal)) return false;
+    if (f.type && r.type !== f.type) return false;
+    if (f.fav && !recipeState(r.id).fav) return false;
+    if (f.cheap && analyze(r).perServing > 1.15) return false;
+    if (f.have === 'all' && !analyze(r).canCook) return false;
+    if (f.have === 'one' && analyze(r).missing.length > 1) return false;
+    if (f.veggie && !isVeggie(r)) return false;
+    if (f.few && coreIngredients(r).length > 5) return false;
+    if (words.length) {
+      const hay = norm(r.name + ' ' + (r.desc || '') + ' ' + r.ings.map(([k]) => (ING[k] ? ING[k].name : k)).join(' ') + ' ' + (r.type || ''));
+      if (!words.every((w) => hay.includes(w))) return false;
+    }
+    return true;
+  }).sort(by((r) => score(r), -1));
+}
+export function similar(r, limit = 6) {
+  const keys = new Set(coreIngredients(r).map(([k]) => k));
+  return allRecipes().filter((x) => x.id !== r.id && fitsProfile(x)).map((x) => {
+    const ks = coreIngredients(x).map(([k]) => k);
+    const shared = ks.filter((k) => keys.has(k)).length;
+    return { x, s: shared * 3 + (x.type === r.type ? 2 : 0) + score(x) / 40 };
+  }).sort(by((o) => o.s, -1)).slice(0, limit).map((o) => o.x);
+}
+export const favorites = () => allRecipes().filter((r) => recipeState(r.id).fav);
+export const cookedHistory = () => all('events').filter((e) => e.type === 'cook').sort(by((e) => e.at, -1));
+export { rng };
