@@ -9,6 +9,7 @@
   --sand: #E7CDA8; --sand-soft: #F6EBDA; --sand-ink: #7E5F33;
   --terra: #E5A59A; --terra-soft: #F8E3DE; --terra-ink: #A24E3E;
   --forest: #333C35; --on-forest: #F5F1E8; --warn: #A86E14; --warn-soft: #FBEFD6;
+  --selected: var(--forest); --on-selected: var(--on-forest); --seg-thumb: var(--surface);
   --glass: rgba(255, 253, 249, .78); --scrim: rgba(28, 33, 29, .38); --img-ph: #EFE8DB;
   --shadow-1: 0 1px 2px rgba(51, 60, 53, .06), 0 2px 10px rgba(51, 60, 53, .05);
   --shadow-2: 0 6px 24px rgba(51, 60, 53, .10), 0 1px 3px rgba(51, 60, 53, .06);
@@ -29,6 +30,7 @@
     --sand: #CBB08A; --sand-soft: #2C251A; --sand-ink: #E5CDA6;
     --terra: #E5A59A; --terra-soft: #3A2521; --terra-ink: #F2A999;
     --forest: #0A0D0B; --on-forest: #EEF1EC; --warn: #E8B864; --warn-soft: #33291A;
+    --selected: #A3C6A6; --on-selected: #0F1A12; --seg-thumb: #3A443C;
     --glass: rgba(26, 32, 28, .78); --scrim: rgba(0, 0, 0, .55); --img-ph: #252C27;
     --shadow-1: 0 1px 2px rgba(0, 0, 0, .3); --shadow-2: 0 8px 28px rgba(0, 0, 0, .35); --shadow-3: 0 18px 48px rgba(0, 0, 0, .5);
     color-scheme: dark;
@@ -41,6 +43,7 @@
   --sand: #CBB08A; --sand-soft: #2C251A; --sand-ink: #E5CDA6;
   --terra: #E5A59A; --terra-soft: #3A2521; --terra-ink: #F2A999;
   --forest: #0A0D0B; --on-forest: #EEF1EC; --warn: #E8B864; --warn-soft: #33291A;
+  --selected: #A3C6A6; --on-selected: #0F1A12; --seg-thumb: #3A443C;
   --glass: rgba(26, 32, 28, .78); --scrim: rgba(0, 0, 0, .55); --img-ph: #252C27;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .3); --shadow-2: 0 8px 28px rgba(0, 0, 0, .35); --shadow-3: 0 18px 48px rgba(0, 0, 0, .5);
   color-scheme: dark;
@@ -161,7 +164,7 @@ button.li:active, .li.tap:active { background: var(--surface-2); }
 .chips.wrap { flex-wrap: wrap; overflow: visible; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 99px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; font-weight: 550; white-space: nowrap; flex: none; transition: background .15s, color .15s, transform .15s; }
 .chip:active { transform: scale(.96); }
-.chip.on { background: var(--forest); color: var(--on-forest); box-shadow: none; }
+.chip.on { background: var(--selected); color: var(--on-selected); box-shadow: none; }
 .chip .em { margin-left: -4px; }
 .tag { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 99px; font-size: 12px; font-weight: 650; background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
 .tag.sage { background: var(--sage-wash); color: var(--sage-ink); }
@@ -173,7 +176,7 @@ button.li:active, .li.tap:active { background: var(--surface-2); }
 .seg { display: flex; background: var(--surface-3); border-radius: 14px; padding: 3px; position: relative; margin: 0 var(--gutter); }
 .seg button { flex: 1; height: 36px; border-radius: 11px; font-weight: 600; font-size: 14px; color: var(--ink-2); position: relative; z-index: 1; transition: color .2s; }
 .seg button.on { color: var(--ink); }
-.seg .thumb { position: absolute; top: 3px; bottom: 3px; border-radius: 11px; background: var(--surface); box-shadow: var(--shadow-1); transition: left .28s var(--ease), width .28s var(--ease); }
+.seg .thumb { position: absolute; top: 3px; bottom: 3px; border-radius: 11px; background: var(--seg-thumb); box-shadow: var(--shadow-1); transition: left .28s var(--ease), width .28s var(--ease); }
 .stepper { display: inline-flex; align-items: center; background: var(--surface-2); border-radius: 99px; padding: 3px; gap: 2px; }
 .stepper button { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); box-shadow: var(--shadow-1); }
 .stepper button:active { transform: scale(.92); }
@@ -349,8 +352,8 @@ textarea.input { padding: 12px 14px; min-height: 120px; line-height: 1.45; resiz
 .day .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--sage); }
 .day .dots i.done { background: var(--sage-strong); box-shadow: 0 0 0 1.5px var(--surface); }
 .day .dots i.free { background: var(--sand); }
-.day.on { background: var(--forest); color: var(--on-forest); }
-.day.on .wd { color: var(--on-forest); opacity: .75; }
+.day.on { background: var(--selected); color: var(--on-selected); }
+.day.on .wd { color: var(--on-selected); opacity: .75; }
 .day.on .dots i { background: var(--sand); }
 .day.today:not(.on) { box-shadow: inset 0 0 0 2px var(--sage); }
 .day.past:not(.on) { opacity: .7; }

@@ -81,7 +81,11 @@ ${css}
     ...walk('vendor/tesseract'), ...walk('vendor/pdfjs'),
     'img/emoji.webp', 'img/sample-ticket.jpg', ...walk('img/r'),
   ].map((f) => f.replace(/\\/g, '/'));
-  const map = Object.fromEntries(files.map((f) => [f, 'rinde/' + f]));
+  // sources are relative to rinde/ (publish with root = this folder). Module scripts must be served as
+  // JavaScript; the OCR language model stays compressed (Tesseract unpacks it)
+  const TYPES = { '.mjs': 'text/javascript', '.gz': 'application/gzip' };
+  const typeOf = (f) => TYPES[Object.keys(TYPES).find((ext) => f.endsWith(ext))];
+  const map = Object.fromEntries(files.map((f) => [f, typeOf(f) ? { from: f, contentType: typeOf(f) } : f]));
   writeFileSync(join(out, 'files.json'), JSON.stringify(map, null, 1));
   const bytes = files.reduce((s, f) => s + statSync(join(ROOT, f)).size, 0);
   console.log('artifact page', page.length, 'bytes;', files.length, 'files,', (bytes / 1048576).toFixed(1), 'MB');

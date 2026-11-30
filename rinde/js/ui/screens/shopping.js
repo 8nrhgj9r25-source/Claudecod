@@ -42,7 +42,7 @@ export function ShoppingScreen() {
   };
   return html`<div class="shop" style="display:flex;flex-direction:column;height:100%">
     <${Head} title="Modo compra" right=${html`<button class="btn small" onClick=${finish}>Terminar</button>`} />
-    <div class="pad" style="padding-bottom:10px"><div class="row-flex" style="font-weight:650"><span style="flex:1">${t.checked} de ${t.count} en el carro</span><span class="muted">${t.checkedEst ? `≈ ${money(t.checkedEst)}` : ''}</span></div><div class="mt-s"><${Meter} pct=${t.count ? t.checked / t.count : 0} /></div></div>
+    <div class="pad" style="padding-bottom:10px"><div class="row-flex" style="font-weight:650"><span style="flex:1">${t.checked} de ${t.count} en el carro</span><span class="muted">${t.checkedEst ? `llevas ≈ ${money(t.checkedEst)}` : ''}</span></div><div class="mt-s"><${Meter} pct=${t.count ? t.checked / t.count : 0} /></div></div>
     <div class="scroll no-tabbar" style="flex:1">
       ${!pending.length ? html`<div class="empty">${meta().mascot.kind ? html`<${Mascot} expr="celebrate" />` : html`<${Em} n="carrito" s=${80} />`}<h3>¡Todo en el carro!</h3><p>Cuando pagues, registra la compra para tenerla en tu mes.</p><button class="btn" onClick=${finish}>Terminar compra</button></div>` : null}
       ${groups.map((g) => html`<div><div class="g-title" style="position:sticky;top:0;background:var(--bg);z-index:2"><${Em} n=${(CAT[g.cat] || CAT.otros).emoji} s=${22} />${(CAT[g.cat] || CAT.otros).name}<span class="count">${g.items.length}</span></div>

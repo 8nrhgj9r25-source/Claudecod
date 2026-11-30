@@ -1,5 +1,6 @@
 """Download chosen Commons photos at 1280px, crop 4:3, write WebP (960 + 480) and credits.
-usage: process_photos.py picks.json out_img_dir credits_js"""
+usage: process_photos.py picks.json out_img_dir credits_js
+picks.json: {"recipe-id": ["batch", candidate_index]} or [..., [left, top, right, bottom]] to frame the dish first"""
 import json, os, sys, io, re, time, html, urllib.request
 from PIL import Image
 UA = "RindeImageCurator/1.0 (recipe app image curation)"
@@ -8,12 +9,12 @@ picks = json.load(open(sys.argv[1])); OUT = sys.argv[2]; CRED = sys.argv[3]
 os.makedirs(OUT, exist_ok=True)
 cands = {}
 def get(url):
-    delay = 45
-    for i in range(6):
+    delay = 30
+    for i in range(8):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=60) as r: return r.read()
         except Exception as e:
-            if '429' in str(e) or 'timed out' in str(e): time.sleep(delay); delay = min(delay + 60, 300); continue
+            if '429' in str(e) or 'timed out' in str(e): print('  wait', delay, 's', flush=True); time.sleep(delay); delay = min(delay + 30, 120); continue
             raise
     raise RuntimeError('gave up ' + url)
 def strip(h): return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', h or ''))).strip()
@@ -21,7 +22,9 @@ credits = {}
 if os.path.exists(CRED):
     try: credits = json.loads(open(CRED).read().split('=', 1)[1].strip().rstrip(';'))
     except Exception: credits = {}
-for slug, (batch, idx) in sorted(picks.items()):
+for slug, pick in sorted(picks.items()):
+    batch, idx = pick[0], pick[1]
+    box = pick[2] if len(pick) > 2 else None  # optional [left, top, right, bottom] as fractions, to frame the dish
     if batch not in cands: cands[batch] = json.load(open(os.path.join(S, '..', batch, 'candidates.json')))
     c = cands[batch][slug][idx]
     lp = os.path.join(OUT, slug + '.webp')
@@ -35,6 +38,7 @@ for slug, (batch, idx) in sorted(picks.items()):
         try: b = get(url)
         except Exception as e: print('FAIL', slug, e, flush=True); continue
         im = Image.open(io.BytesIO(b)).convert('RGB')
+        if box: W, H = im.size; im = im.crop((int(box[0] * W), int(box[1] * H), int(box[2] * W), int(box[3] * H)))
         W, H = im.size; target = 4/3
         if W / H > target: nw = int(H * target); im = im.crop(((W-nw)//2, 0, (W-nw)//2+nw, H))
         else: nh = int(W / target); top = max(0, int((H-nh)*0.45)); im = im.crop((0, top, W, top+nh))

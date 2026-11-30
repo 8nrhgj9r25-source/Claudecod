@@ -4,7 +4,7 @@ import { Screen, Head, Em, EmTile, Icon, Tag, Delta, SecH, Sheet, Notice, Action
 import { push, back, openSheet, closeSheet, toast, celebrate, go, replaceTop } from '../nav.js';
 import { S, meta, put } from '../../core/store.js';
 import { money, dateMed, today, ym, thisMonth, shiftMonth, monthName, monthLabel, uid, parseAmount, amountInput, round2, sum } from '../../core/util.js';
-import { CAT, CATEGORIES, STORES, guessCategory, storeColor, ING } from '../../data/catalog.js';
+import { CAT, CATEGORIES, STORES, guessCategory, storeColor, ING, ingredientFor } from '../../data/catalog.js';
 import { savePurchase, deletePurchase, restorePurchase, lineTotal, storeLabel, sourceLabel } from '../../domain/purchases.js';
 import { catalog, productIdFor, matchProduct } from '../../domain/products.js';
 import { formatLabel, unitPrice, unitLabel, lineFormat } from '../../domain/units.js';
@@ -13,7 +13,12 @@ import { readImage, readPdf, readText, claudeVision } from '../../import/ocr.js'
 import { say } from '../../mascot/voice.js';
 import { useItUp, cookableNow } from '../../domain/kitchen.js';
 
-const emojiLine = (l) => { const p = catalog().get(l.productId || productIdFor(l.name)); return p && p.ingredient && ING[p.ingredient] ? ING[p.ingredient].emoji : (CAT[l.cat] || CAT.otros).emoji; };
+// product already known → its ingredient; a new line from a ticket → guess the ingredient from the name; else the section
+const emojiLine = (l) => {
+  const p = catalog().get(l.productId || productIdFor(l.name));
+  const key = p && p.ingredient ? p.ingredient : l.name ? ingredientFor(l.name, l.cat) : null;
+  return key && ING[key] ? ING[key].emoji : (CAT[l.cat] || CAT.otros).emoji;
+};
 
 // ================================================================== detail
 export function PurchaseScreen({ id }) {

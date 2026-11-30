@@ -110,7 +110,7 @@ function Insight({ c }) {
     }
     case 'next-purchase': {
       const prods = c.products;
-      return html`<${CardShell} id=${c.id} em="cesta" tint="sand" title=${`Prepara la compra de ${monthName(new Date().getDate() >= 25 ? shiftMonth(thisMonth(), 1) : thisMonth())}`}
+      return html`<${CardShell} id=${c.id} em="cesta" tint="sand" title=${`Prepara la compra de ${monthName(c.month)}`}
         sub=${`${c.sinceLast != null ? `Tu última compra fue hace ${c.sinceLast} días. ` : ''}${prods.length} productos que compras a menudo y que probablemente se han acabado.`}>
         <div class="mini-chips">${prods.slice(0, 8).map((p) => html`<span class="mini-chip"><${Em} n=${emojiForProduct(p)} s=${22} />${p.name.length > 22 ? p.name.slice(0, 21) + '…' : p.name}</span>`)}${prods.length > 8 ? html`<span class="mini-chip" style="padding-left:10px">+${prods.length - 8}</span>` : null}</div>
         <div class="btn-row mt-m"><button class="btn" onClick=${() => { const r = addProducts(prods); toast(`${r.added} añadidos a tu lista${r.merged ? `, ${r.merged} ya estaban` : ''}`, { action: 'Ver lista', onAction: () => go('compra', 'lista') }); }}>Añadir ${prods.length} a la lista</button>

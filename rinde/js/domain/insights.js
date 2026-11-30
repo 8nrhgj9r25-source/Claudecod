@@ -8,7 +8,7 @@ import { todayEntries, plannedBetween } from './planner.js';
 import { priceMovements, cheaperAlternatives, habituals } from './products.js';
 import { listRows } from './list.js';
 import { activeChallenges } from './game.js';
-import { weekDays, startOfWeek, addDays } from '../core/util.js';
+import { weekDays, startOfWeek, addDays, fromISO } from '../core/util.js';
 
 let memo = { v: -1 };
 function cached(key, fn) { const v = getVersion(); if (memo.v !== v) memo = { v }; if (!(key in memo)) memo[key] = fn(); return memo[key]; }
@@ -53,7 +53,8 @@ export function homeCards() {
     // next purchase: last one is old, or a new month started without purchases
     const out = likelyOut();
     if (hasData && ((sinceLast != null && sinceLast >= 21) || (ms.purchases.length === 0 && ms.dayOfMonth >= 1)) && out.length) {
-      cards.push({ id: 'next-purchase', score: 90, sinceLast, products: out, month: thisMonth() });
+      // from the 25th on, the purchase being prepared is next month's
+      cards.push({ id: 'next-purchase', score: 90, sinceLast, products: out, month: Number(t.slice(8, 10)) >= 25 ? shiftMonth(thisMonth(), 1) : thisMonth() });
     }
     if (ms.budget && ms.pct >= 0.85) cards.push({ id: 'budget-tight', score: 86, stats: ms });
     const mv = priceMovements();
@@ -64,7 +65,7 @@ export function homeCards() {
     const ws = startOfWeek(t);
     const plannedDays = new Set(plannedBetween(t, addDays(ws, 6)).map((e) => e.date)).size;
     const left = daysBetween(t, addDays(ws, 6)) + 1;
-    if (hasData && plannedDays < Math.min(3, left)) cards.push({ id: 'plan-week', score: new Date().getDay() === 0 || new Date().getDay() === 6 ? 80 : 64, plannedDays });
+    if (hasData && plannedDays < Math.min(3, left)) cards.push({ id: 'plan-week', score: [0, 6].includes(fromISO(t).getDay()) ? 80 : 64, plannedDays });
     const prof = meta().profile;
     if (hasData && (prof.saveMode || (prof.goals || []).includes('ahorrar') || (ms.budget && ms.pct >= 0.7))) cards.push({ id: 'ahorro', score: prof.saveMode ? 70 : 57 });
     for (const ch of activeChallenges()) cards.push({ id: 'challenge-' + ch.s.id, kind: 'challenge', score: 55, ch });

@@ -79,11 +79,11 @@ export async function connectCloud() {
   } catch (e) { console.warn('[rinde] cloud unavailable', e); setCloud('off'); return null; }
 }
 
-/** Read everything from the viewer's store. Returns null if it cannot be reached in ~12 s. */
+/** Read everything from the viewer's store. Returns null if it cannot be reached in ~10 s. */
 export async function cloudLoadAll() {
   if (!cloud) return null;
   const out = {};
-  const timeout = new Promise((r) => setTimeout(() => r('timeout'), 12000));
+  const timeout = new Promise((r) => setTimeout(() => r('timeout'), 10000));
   const work = (async () => {
     for (const c of COLLECTIONS) {
       const snap = await cloud.base.collection(c).get();

@@ -79,7 +79,8 @@ export function SettingsScreen() {
     <div class="g-title mt-m">Ahorro</div>
     <div class="group" style="margin:0 var(--gutter)">
       <${Row} em="hucha" title="Modo ahorro" sub="Prioriza recetas y menús económicos" right=${html`<${Switch} on=${!!p.saveMode} onChange=${(v) => setProfile({ saveMode: v })} label="Modo ahorro" />`} />
-      <${Row} em="tienda" title="Cambiar de súper compensa desde" sub="Por debajo, no lo destacamos" right=${html`<div class="chips" style="padding:0">${[1, 2, 5].map((v) => html`<button class=${'chip' + (st.minSaving === v ? ' on' : '')} onClick=${() => setSettings({ minSaving: v })}>${v} €</button>`)}</div>`} />
+      <div class="li"><${EmTile} n="tienda" s=${24} /><div class="li-main"><div class="li-title">Cambiar de súper compensa desde</div><div class="li-sub">Por debajo de esa diferencia, no lo destacamos</div>
+        <div class="chips" style="padding:0;margin-top:8px">${[1, 2, 5].map((v) => html`<button class=${'chip' + (st.minSaving === v ? ' on' : '')} aria-pressed=${st.minSaving === v} onClick=${() => setSettings({ minSaving: v })}>${v} €</button>`)}</div></div></div>
       <${Row} em="hoja" title="Ideas para gastar menos" onClick=${() => push('ahorro')} />
     </div>
     <div class="g-title mt-m">Cocina</div>
