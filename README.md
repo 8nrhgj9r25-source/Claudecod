@@ -1,3 +1,12 @@
+# Apps de este repositorio
+
+| App | Carpeta | Qué es |
+| --- | --- | --- |
+| **Rinde** | [`rinde/`](rinde/) | Tu compra, todo el mes: presupuesto, tickets, despensa, recetas, menú, precios y retos. Evolución de Compra mensual. |
+| **Browine** | raíz | App de hidratación con un carpincho surfista. |
+
+---
+
 # Browine 🧡💧
 
 App de hidratación con un carpincho (capibara) surfista. Cada bebida que registras llena la silueta del carpincho con el color de esa bebida; cuando cumples tu meta, el carpincho aparece a todo color.
