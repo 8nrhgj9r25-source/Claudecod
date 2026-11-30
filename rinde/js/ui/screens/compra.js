@@ -202,7 +202,10 @@ function DespensaView() {
 // ================================================================== COMPRAS
 function ComprasView() {
   const [m, setM] = useState(thisMonth());
+  const [store, setStore] = useState(null);
   const ms = monthStats(m);
+  const stores = [...new Set(ms.purchases.map((p) => p.store))];
+  const shown = store ? ms.purchases.filter((p) => p.store === store) : ms.purchases;
   const series = spendSeries(6);
   const ds = drafts();
   const maxCat = Math.max(1, ...ms.byCat.map((c) => c.total));
@@ -214,13 +217,16 @@ function ComprasView() {
       <div class="row-flex" style="align-items:flex-end"><div style="flex:1"><div class="muted" style="font-size:13px;font-weight:600">Gasto del mes</div><div class="num" style="font:700 32px/1.1 var(--font-body);letter-spacing:-.02em"><${CountUp} value=${ms.spent} /></div></div>
         ${ms.diff != null ? html`<div style="text-align:right"><div class="faint" style="font-size:12px">vs ${monthName(ms.prevMonth)}</div><${Delta} v=${ms.diff} /></div>` : null}</div>
       <div class="kpis mt-m"><div class="kpi"><small>Compras</small><b>${ms.purchases.length}</b><span>${ms.items} productos</span></div>
-        <div class="kpi"><small>Ahorro en ofertas</small><b>${money(ms.savings)}</b><span>${ms.coupon ? `incluye cupón de ${money(ms.coupon)}` : 'descuentos del ticket'}</span></div></div>
+        <div class="kpi"><small>Ahorro en ofertas</small><b>${money(ms.savings)}</b><span>${ms.coupon ? `incluye cupón de ${money(ms.coupon)}` : 'descuentos del ticket'}</span></div>
+        <div class="kpi"><small>Por persona y día</small><b>${ms.spent ? money(ms.spent / (Math.max(1, meta().profile.people || 1) * ms.daysInMonth)) : '—'}</b><span>${meta().profile.people} ${meta().profile.people === 1 ? 'persona' : 'personas'}, ${ms.daysInMonth} días</span></div>
+        <div class="kpi"><small>Sin precio</small><b>${ms.noPrice}</b><span>${ms.noPrice ? 'no cuentan en el gasto' : 'todo tiene precio'}</span></div></div>
       <div class="mt-m"><${MonthBars} series=${series} selected=${m} onPick=${setM} budget=${ms.budget} /></div>
       ${ms.stockUps.length ? html`<p class="faint" style="font-size:12.5px;margin-top:8px">Este mes incluye compras que duran varios meses: ${ms.stockUps.slice(0, 3).map((s) => s.name.toLowerCase()).join(', ')}.</p>` : null}
     </div></div>
     ${ds.length ? html`<div><div class="g-title">Borradores</div><div class="group" style="margin:0 var(--gutter)">${ds.map((p) => html`<button class="li" onClick=${() => push('purchase-edit', { id: p.id })}><${Em} n="lapiz" s=${28} /><div class="li-main"><div class="li-title">${p.store || 'Compra sin terminar'}</div><div class="li-sub">${p.lines.length} productos · sin guardar</div></div><${Icon} n="right" className="chev" /></button>`)}</div></div>` : null}
-    <div><div class="g-title">Compras de ${monthName(m)}<span class="count">${ms.purchases.length}</span></div>
-      ${ms.purchases.length ? html`<div class="group" style="margin:0 var(--gutter)">${ms.purchases.map((p) => html`<button class="li" onClick=${() => push('purchase', { id: p.id })}>
+    <div><div class="g-title">Compras de ${monthName(m)}<span class="count">${shown.length}</span></div>
+      ${stores.length > 1 ? html`<div class="chips" style="margin-bottom:10px"><button class=${'chip' + (!store ? ' on' : '')} onClick=${() => setStore(null)}>Todas</button>${stores.map((s) => html`<button class=${'chip' + (store === s ? ' on' : '')} onClick=${() => setStore(s)}>${s}</button>`)}</div>` : null}
+      ${shown.length ? html`<div class="group" style="margin:0 var(--gutter)">${shown.map((p) => html`<button class="li" onClick=${() => push('purchase', { id: p.id })}>
         <${StoreBadge} name=${p.store} color=${storeColor(p.store)} />
         <div class="li-main"><div class="li-title">${storeLabel(p)}</div><div class="li-sub">${dateMed(p.date)}${p.date.slice(0, 7) !== p.month ? ` · para ${monthName(p.month)}` : ''} · ${p.lines.length} productos</div><div class="li-sub" style="margin-top:1px"><span class="tag" style="height:20px;font-size:11px">${sourceLabel(p)}</span></div></div>
         <div class="li-end"><b>${money(p.total)}</b>${p.savings > 0 ? html`<small class="down">−${money(p.savings)}</small>` : null}</div></button>`)}</div>`
@@ -255,6 +261,7 @@ function PreciosView() {
   const list = q.trim() ? searchProducts(q, 30) : all.sort((a, b) => b.purchases - a.purchases || a.name.localeCompare(b.name)).slice(0, 40);
   const minSaving = meta().settings.minSaving || 2;
   return html`<div>
+    <div class="pad" style="margin-bottom:12px"><button class="card tight tint-sand row-flex press" style="width:100%;text-align:left;gap:12px" onClick=${() => push('ahorro')}><${Em} n="hucha" s=${34} /><div style="flex:1"><b>Quiero gastar menos</b><div class="muted" style="font-size:13px">Cambios que ahorran, recetas baratas y temporada</div></div><${Icon} n="right" className="chev" /></button></div>
     <div class="pad"><${Notice} kind="sage" icon="info">Comparamos cada producto con tu compra anterior usando tus tickets. Cuando el tamaño cambia, comparamos el precio por kilo o litro. No hay ofertas inventadas.</${Notice}></div>
     ${mv.compared ? html`<div class="pad mt-m"><div class="kpis">
       <div class="kpi"><small>Han bajado</small><b class="down">${mv.downs.length}</b><span>de ${mv.compared} que repites</span></div>

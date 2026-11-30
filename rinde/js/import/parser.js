@@ -59,8 +59,15 @@ export function detectStore(lines) {
   const all = stripAccents(lines.join(' ')).toLowerCase();
   for (const [name, re] of CHAINS) if (re.test(all)) return { value: name, confidence: 0.7 };
   // not a known chain: the first readable line is usually the shop's name
-  const first = lines.slice(0, 4).find((l) => letterRatio(l) > 0.6 && l.trim().length >= 3 && l.trim().length <= 32 && !/ticket|factura|cif|nif|c\//i.test(l));
-  return first ? { value: cap(first.trim().toLowerCase()).replace(/\b(\w)/g, (m) => m.toUpperCase()).replace(/\b(De|Del|La|El|Los|Las|Y)\b/g, (m) => m.toLowerCase()), confidence: 0.4 } : { value: '', confidence: 0 };
+  const HEAD = /ticket|factura|cif|nif|c\/|producto|descripci|cant\.?|precio|importe|fecha|total|art[ií]culo|unidades|^tel/i;
+  for (const l of lines.slice(0, 5)) {
+    const seg = l.split(/\s[·|\-–]\s|\s{2,}/)[0].trim();
+    if (seg.length >= 3 && seg.length <= 32 && letterRatio(seg) > 0.6 && !HEAD.test(seg)) {
+      const name = seg.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(De|Del|La|El|Los|Las|Y)\b/g, (m) => m.toLowerCase());
+      return { value: name, confidence: 0.4 };
+    }
+  }
+  return { value: '', confidence: 0 };
 }
 export function detectDate(text) {
   const t = today();
@@ -143,8 +150,9 @@ export function parseReceipt(text, { source = 'text' } = {}) {
     // discount line
     if (/^(dto|descuento|desc\b|promo|oferta|ahorro|cupon|rebaja|2a ud|2ª|segunda unidad|3x2|2x1|bonif)/.test(n) || /^-\s?\d/.test(n)) {
       const am = [...ln.matchAll(MONEY)].map((x) => Math.abs(toNum(x[1])));
-      const prev = items[items.length - 1];
-      if (am.length && prev) { prev.discount = round2((prev.discount || 0) + am[am.length - 1]); prev.flags.push('descuento'); }
+      const words = n.replace(/[^a-zñ ]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !/^(descuento|promo|oferta|ahorro|cupon|rebaja|unidad|segunda)$/.test(w));
+      const target = [...items].reverse().find((it) => words.some((w) => stripAccents(it.name).toLowerCase().includes(w))) || items[items.length - 1];
+      if (am.length && target) { target.discount = round2((target.discount || 0) + am[am.length - 1]); target.flags.push('descuento'); }
       continue;
     }
     if (SKIP.test(n) || /^[-=*_.\s]+$/.test(n) || letterRatio(n) < 0.25 && !/\d+[.,]\d{2}/.test(n)) { if (!/\d+[.,]\d{2}/.test(n) && letterRatio(n) >= 0.5 && n.length >= 3 && !SKIP.test(n)) pendingName = niceName(original); continue; }
@@ -161,6 +169,8 @@ export function parseReceipt(text, { source = 'text' } = {}) {
     if (lead) { qty = Number(lead[1]); namePart = namePart.slice(lead[0].length); }
     const qtyX = /(\d{1,3})\s*(?:ud|uds|u)?\s*[x×*]\s*$/i.exec(namePart);
     if (qtyX) { qty = Number(qtyX[1]); namePart = namePart.slice(0, qtyX.index); }
+    const qtyCol = /\s{2,}(\d{1,3})\s*$/.exec(namePart);
+    if (!qtyX && qtyCol) { qty = Number(qtyCol[1]) || 1; namePart = namePart.slice(0, qtyCol.index); }
     if (letterRatio(namePart) < 0.4 || namePart.replace(/[^a-záéíóúñ]/gi, '').length < 3) {
       if (pendingName) namePart = pendingName; else continue;
     }

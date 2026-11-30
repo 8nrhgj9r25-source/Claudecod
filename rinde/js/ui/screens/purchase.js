@@ -27,10 +27,13 @@ export function PurchaseScreen({ id }) {
     const rs = prod.records.filter((r) => r.kind === 'purchase' && r.price != null);
     const i = rs.findIndex((r) => r.lineId === l.id);
     if (i <= 0) return null;
-    const prev = rs[i - 1];
-    const ua = prev.unit, ub = rs[i].unit;
-    if (prev.format && prev.format.weighedKg && ua && ub) return { v: round2(ub.shelf - ua.shelf), unit: 'kg' };
-    return { v: round2(l.unitPrice - prev.price), unit: '' };
+    const prev = rs[i - 1], cur = rs[i];
+    const ua = prev.unit, ub = cur.unit;
+    const wa = prev.format && prev.format.weighedKg, wb = cur.format && cur.format.weighedKg;
+    if (wa && wb && ua && ub) return { v: round2(ub.shelf - ua.shelf), unit: 'kg' };
+    if (!wa && !wb && JSON.stringify(prev.format || {}) === JSON.stringify(cur.format || {})) return { v: round2(l.unitPrice - prev.price), unit: '' };
+    if (ua && ub && ua.unit === ub.unit && ua.unit !== 'ud') return { v: round2(ub.shelf - ua.shelf), unit: ua.unit };
+    return null;
   };
   const del = () => openSheet(Confirm, { title: '¿Eliminar esta compra?', text: 'Se quitará del historial y de tus precios. Puedes deshacerlo justo después.', confirm: 'Eliminar', danger: true, onConfirm: () => { const snap = deletePurchase(id); back(); toast('Compra eliminada', { action: 'Deshacer', onAction: () => restorePurchase(snap) }); } });
   const more = () => openSheet(() => html`<${Sheet} title="Compra"><${Actions} items=${[
@@ -93,7 +96,7 @@ function LineEditor({ l, onChange, onRemove, onDup }) {
     <div class="row-flex" style="gap:6px;flex-wrap:wrap;font-size:12.5px">
       <span class="tag" style="height:22px">${(CAT[l.cat] || CAT.otros).short}</span>
       ${l.note ? html`<span class="muted">${l.note}</span>` : null}
-      ${known && known.last && known.last.price != null && l.unitPrice != null && Math.abs(known.last.price - l.unitPrice) >= 0.01 && !l.fromTicketKnown ? html`<span class="muted">· antes ${money(known.last.price)}</span>` : null}
+      ${known && known.last && known.last.price != null && !(known.last.format || {}).weighedKg && l.unitPrice != null && Math.abs(known.last.price - l.unitPrice) >= 0.01 ? html`<span class="muted">· la última vez ${money(known.last.price)}</span>` : null}
       ${flagged ? html`<span class="tag warn" style="height:22px"><${Icon} n="alert" s=${13} />Revisar</span><button class="link" style="font-size:12.5px;padding:2px" onClick=${() => onChange({ ok: true })}>Está bien</button>` : null}
     </div>
   </div>`;

@@ -26,6 +26,7 @@ export const linesTotal = (lines) => round2(sum(lines.filter((l) => l.unitPrice 
 /** Create or update a purchase. Recomputes totals; updates the pantry for confirmed purchases. */
 export function savePurchase(p, { pantry = true, event = true } = {}) {
   const isNew = !p.id || !S.purchases[p.id];
+  const wasDraft = !isNew && S.purchases[p.id].status === 'draft';
   const lines = (p.lines || []).filter((l) => String(l.name || '').trim()).map(normalizeLine);
   const computed = linesTotal(lines);
   const rec = {
@@ -37,8 +38,9 @@ export function savePurchase(p, { pantry = true, event = true } = {}) {
     createdAt: p.createdAt || Date.now(),
   };
   put('purchases', rec);
-  if (rec.status === 'confirmed' && pantry) applyPurchaseToPantry(rec);
-  if (isNew && rec.status === 'confirmed' && event) logEvent('purchase', { ref: rec.id });
+  // only new (or newly confirmed) purchases refresh the pantry: editing an old ticket must not undo what the user already marked
+  if (rec.status === 'confirmed' && pantry && (isNew || wasDraft)) applyPurchaseToPantry(rec);
+  if ((isNew || wasDraft) && rec.status === 'confirmed' && event) logEvent('purchase', { ref: rec.id });
   return rec;
 }
 export function deletePurchase(id) {

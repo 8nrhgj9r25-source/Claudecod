@@ -170,6 +170,10 @@ function Insight({ c }) {
       return html`<${CardShell} id=${c.id} em="calendario" tint="sage" title="¿Organizamos la semana?" sub=${c.plannedDays ? `Tienes ${c.plannedDays} ${c.plannedDays === 1 ? 'día planificado' : 'días planificados'}. Te propongo el resto con lo que ya tienes.` : 'Te propongo un menú con lo que ya tienes, empezando por lo más fresco.'}>
         <button class="btn block mt-m" onClick=${() => { go('menu'); setSub('menu', { autoplan: Date.now() }); }}><${Icon} n="sparkle" />Proponer menú</button>
       </${CardShell}>`;
+    case 'ahorro':
+      return html`<${CardShell} id=${c.id} em="hucha" tint="sand" title=${meta().profile.saveMode ? 'Modo ahorro activado' : '¿Quieres gastar menos?'} sub="Recetas baratas y de temporada, cambios que ahorran según tus tickets e ideas para no tirar nada.">
+        <button class="btn soft block mt-m" onClick=${() => push('ahorro')}>${meta().profile.saveMode ? 'Ver ideas de ahorro' : 'Ver cómo ahorrar'}</button>
+      </${CardShell}>`;
     case 'budget-tight':
       return html`<${CardShell} id=${c.id} em="cerdito" tint="sand" title="Recta final del presupuesto" sub=${`Llevas el ${Math.round(c.stats.pct * 100)} % del mes. Las recetas sin compras extra te ayudan a llegar sin agobios.`}>
         <button class="btn soft block mt-m" onClick=${() => push('collection', { id: 'sin-compras' })}>Recetas sin comprar nada</button>

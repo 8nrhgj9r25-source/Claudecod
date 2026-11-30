@@ -65,6 +65,8 @@ export function homeCards() {
     const plannedDays = new Set(plannedBetween(t, addDays(ws, 6)).map((e) => e.date)).size;
     const left = daysBetween(t, addDays(ws, 6)) + 1;
     if (hasData && plannedDays < Math.min(3, left)) cards.push({ id: 'plan-week', score: new Date().getDay() === 0 || new Date().getDay() === 6 ? 80 : 64, plannedDays });
+    const prof = meta().profile;
+    if (hasData && (prof.saveMode || (prof.goals || []).includes('ahorrar') || (ms.budget && ms.pct >= 0.7))) cards.push({ id: 'ahorro', score: prof.saveMode ? 70 : 57 });
     for (const ch of activeChallenges()) cards.push({ id: 'challenge-' + ch.s.id, kind: 'challenge', score: 55, ch });
     const dismissed = (meta().dismissed || {})[t] || [];
     return cards.filter((c) => !dismissed.includes(c.id)).sort(by((c) => c.score, -1));
@@ -84,6 +86,8 @@ const TYPE_OF = { 'purchase-ideas': 'recetas', 'cook-now': 'recetas', 'use-soon'
 export function refreshNotices() {
   const st = meta().settings.notifications;
   if (!st.enabled) return [];
+  const h = hour();
+  if (st.quiet && (h >= (st.quietFrom ?? 22) || h < (st.quietTo ?? 8))) return [];
   const t = today();
   const existing = all('notices').filter((n) => n.date === t);
   const max = st.frequency === 'pocas' ? 2 : 3;

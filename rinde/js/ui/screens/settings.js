@@ -41,6 +41,11 @@ async function doExport() {
   const data = JSON.stringify(exportData());
   const name = `rinde-copia-${today()}.json`;
   try {
+    const c = window.claude;
+    const d = c && typeof c.use === 'function' ? await Promise.race([c.use('downloads'), new Promise((r) => setTimeout(() => r(null), 3000))]) : null;
+    if (d) { await d.save({ filename: name, data }); toast('Copia preparada para descargar'); return; }
+  } catch (e) { if (e && e.code === 'cancelled') return; }
+  try {
     const file = new File([data], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Copia de Rinde' }); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -71,6 +76,12 @@ export function SettingsScreen() {
     <div class="pad mt-m"><p class="muted" style="font-size:13px;margin-bottom:8px">Supermercados habituales</p><div class="chips wrap" style="padding:0">${STORES.filter((s) => s !== 'Otro').map((s) => html`<button class=${'chip' + (p.stores.includes(s) ? ' on' : '')} onClick=${() => setProfile({ stores: toggleArr(p.stores, s) })}>${s}</button>`)}</div></div>
     <div class="pad mt-m"><p class="muted" style="font-size:13px;margin-bottom:8px">Comidas que planificas</p><div class="chips wrap" style="padding:0">${SLOTS.map((s) => html`<button class=${'chip' + (p.slots[s] ? ' on' : '')} onClick=${() => setProfile({ slots: { ...p.slots, [s]: !p.slots[s] } })}>${SLOT_LABEL[s]}</button>`)}</div></div>
 
+    <div class="g-title mt-m">Ahorro</div>
+    <div class="group" style="margin:0 var(--gutter)">
+      <${Row} em="hucha" title="Modo ahorro" sub="Prioriza recetas y menús económicos" right=${html`<${Switch} on=${!!p.saveMode} onChange=${(v) => setProfile({ saveMode: v })} label="Modo ahorro" />`} />
+      <${Row} em="tienda" title="Cambiar de súper compensa desde" sub="Por debajo, no lo destacamos" right=${html`<div class="chips" style="padding:0">${[1, 2, 5].map((v) => html`<button class=${'chip' + (st.minSaving === v ? ' on' : '')} onClick=${() => setSettings({ minSaving: v })}>${v} €</button>`)}</div>`} />
+      <${Row} em="hoja" title="Ideas para gastar menos" onClick=${() => push('ahorro')} />
+    </div>
     <div class="g-title mt-m">Cocina</div>
     <div class="pad"><p class="muted" style="font-size:13px;margin-bottom:8px">Cómo comes</p><div class="chips wrap" style="padding:0">${DIETS.map(([v, l]) => html`<button class=${'chip' + (p.diet === v ? ' on' : '')} onClick=${() => setProfile({ diet: v })}>${l}</button>`)}</div>
       <p class="muted" style="font-size:13px;margin:14px 0 8px">Prefieres evitar</p><div class="chips wrap" style="padding:0">${DISLIKE_OPTIONS.map(([v, l]) => html`<button class=${'chip' + (p.dislikes.includes(v) ? ' on' : '')} onClick=${() => setProfile({ dislikes: toggleArr(p.dislikes, v) })}>${l}</button>`)}</div>
@@ -91,6 +102,7 @@ export function SettingsScreen() {
     <div class="group" style="margin:0 var(--gutter)">
       <${Row} icon="bell" title="Avisos dentro de la app" sub="Como mucho 3 al día" right=${html`<${Switch} on=${n.enabled} onChange=${(v) => setN({ enabled: v })} label="Avisos" />`} />
       ${n.enabled ? [['recetas', 'Recetas que puedes hacer'], ['aprovechar', 'Cosas que conviene usar'], ['ahorro', 'Ahorro y precios'], ['menu', 'Menú y próxima compra'], ['retos', 'Retos']].map(([k, l]) => html`<${Row} icon="check" title=${l} right=${html`<${Switch} on=${n.types[k] !== false} onChange=${(v) => setN({ types: { ...n.types, [k]: v } })} label=${l} />`} />`) : null}
+      ${n.enabled ? html`<${Row} icon="moon" title="Silencio de 22:00 a 8:00" sub="Sin avisos nuevos por la noche" right=${html`<${Switch} on=${!!n.quiet} onChange=${(v) => setN({ quiet: v })} label="Silencio nocturno" />`} />` : null}
       ${n.enabled ? html`<${Row} icon="clock" title="Frecuencia" right=${html`<div class="chips" style="padding:0">${[['normal', 'Normal'], ['pocas', 'Pocas']].map(([v, l]) => html`<button class=${'chip' + (n.frequency === v ? ' on' : '')} onClick=${() => setN({ frequency: v })}>${l}</button>`)}</div>`} />` : null}
     </div>
     <div class="pad mt-s"><${Notice} icon="info">Los avisos se muestran al abrir la app${notifSupported ? '; los temporizadores de cocina usan notificaciones del sistema si las permites' : ''}. Para recibir avisos con la app cerrada haría falta un servidor, que esta versión no usa.

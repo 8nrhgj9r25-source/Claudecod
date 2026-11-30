@@ -142,6 +142,7 @@ export function score(r, ctx = {}) {
   if (ct === 'rapido' && totalTime(r) > 45) s -= 10;
   if (isSeasonal(r)) s += 4;
   if (a.perServing <= 1) s += 3;
+  if (meta().profile.saveMode) { s += Math.max(-12, Math.min(12, (1.4 - a.perServing) * 14)); if (isSeasonal(r)) s += 4; }
   const lc = lastCookedDays(r.id);
   if (lc < 4) s -= 25; else if (lc < 10) s -= 8;
   if (ctx.meal && !r.meals.includes(ctx.meal)) s -= 40;

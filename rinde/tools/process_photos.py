@@ -8,12 +8,12 @@ picks = json.load(open(sys.argv[1])); OUT = sys.argv[2]; CRED = sys.argv[3]
 os.makedirs(OUT, exist_ok=True)
 cands = {}
 def get(url):
-    delay = 8
-    for i in range(7):
+    delay = 45
+    for i in range(6):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=60) as r: return r.read()
         except Exception as e:
-            if '429' in str(e) or 'timed out' in str(e): time.sleep(delay); delay = min(delay*2, 90); continue
+            if '429' in str(e) or 'timed out' in str(e): time.sleep(delay); delay = min(delay + 60, 300); continue
             raise
     raise RuntimeError('gave up ' + url)
 def strip(h): return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', h or ''))).strip()
@@ -30,7 +30,8 @@ for slug, (batch, idx) in sorted(picks.items()):
         pre, rest = orig.split('/wikipedia/commons/', 1)
         name = rest.split('/')[-1]
         w = c.get('w') or 2000
-        url = f"{pre}/wikipedia/commons/thumb/{rest}/1280px-{name}" if w > 1280 else orig
+        # thumbnails at standard widths are served generously; originals are heavily rate-limited
+        url = f"{pre}/wikipedia/commons/thumb/{rest}/1280px-{name}" if w > 1280 else f"{pre}/wikipedia/commons/thumb/{rest}/960px-{name}" if w > 960 else orig
         try: b = get(url)
         except Exception as e: print('FAIL', slug, e, flush=True); continue
         im = Image.open(io.BytesIO(b)).convert('RGB')
@@ -39,7 +40,7 @@ for slug, (batch, idx) in sorted(picks.items()):
         else: nh = int(W / target); top = max(0, int((H-nh)*0.45)); im = im.crop((0, top, W, top+nh))
         im.resize((960, 720), Image.LANCZOS).save(lp, 'WEBP', quality=76, method=6)
         im.resize((480, 360), Image.LANCZOS).save(os.path.join(OUT, slug + '-s.webp'), 'WEBP', quality=72, method=6)
-        time.sleep(1.5)
+        time.sleep(8)
     credits[slug] = {'title': c['title'].replace('File:', ''), 'author': strip(c.get('artist'))[:120], 'license': strip(c.get('license')) or 'Ver origen', 'url': 'https://commons.wikimedia.org/wiki/' + urllib.request.quote(c['title'].replace(' ', '_'))}
     print('ok', slug, flush=True)
 with open(CRED, 'w') as f:

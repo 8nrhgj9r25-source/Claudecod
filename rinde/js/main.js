@@ -31,9 +31,9 @@ function useStore() {
 function applyTheme() {
   const t = meta().settings.theme;
   const root = document.documentElement;
-  if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
-  else if (root.dataset.rindeTheme) root.removeAttribute('data-theme');
-  root.dataset.rindeTheme = t;
+  // only touch data-theme when the person chose a theme inside Rinde; otherwise respect the host's
+  if (t === 'light' || t === 'dark') { root.setAttribute('data-theme', t); root.dataset.rindeSet = '1'; }
+  else if (root.dataset.rindeSet) { root.removeAttribute('data-theme'); delete root.dataset.rindeSet; }
 }
 
 function TabBar() {

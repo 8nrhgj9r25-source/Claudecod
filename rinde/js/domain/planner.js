@@ -116,6 +116,7 @@ export function autoPlan(start, { slots = ['comida', 'cena'], seed = Date.now(),
         if (slot === 'cena' && totalTime(r) > 50) s -= 10;
         if (slot === 'comida' && (r.tags || []).includes('cuchara') && !weekend) s += 3;
         if (recipeState(r.id).fav) s += 6;
+        if (meta().profile.saveMode) s -= Math.max(-8, (a.perServing - 1.1) * 14);
         const u = used.get(r.id) || 0;
         s -= u * 40;
         const prevTypes = typesByDay[di - 1] || [];
