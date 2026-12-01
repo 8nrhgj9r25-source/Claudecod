@@ -329,5 +329,11 @@ export const PHOTO_CREDITS = {
 "author": "Paul Martin",
 "license": "CC BY 2.0",
 "url": "https://commons.wikimedia.org/wiki/File%3AOatmeal_Cookies_with_orange_zest%2C_golden_raisins%2C_and_chocolate_chips.jpg"
+},
+"magdalenas": {
+"title": "Plain vanilla muffin in Tuntorp.jpg",
+"author": "W.carter",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3APlain_vanilla_muffin_in_Tuntorp.jpg"
 }
 };
