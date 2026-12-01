@@ -335,5 +335,17 @@ export const PHOTO_CREDITS = {
 "author": "W.carter",
 "license": "CC BY-SA 4.0",
 "url": "https://commons.wikimedia.org/wiki/File%3APlain_vanilla_muffin_in_Tuntorp.jpg"
+},
+"natillas": {
+"title": "Natilla, postre popular de la gastronomia española.jpg",
+"author": "Juan Emilio Prades Bel",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ANatilla%2C_postre_popular_de_la_gastronomia_espa%C3%B1ola.jpg"
+},
+"tarta-queso": {
+"title": "Basque-style cheesecake in Pepito, Tokyo.jpg",
+"author": "さえぼー",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ABasque-style_cheesecake_in_Pepito%2C_Tokyo.jpg"
 }
 };
