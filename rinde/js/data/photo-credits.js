@@ -311,5 +311,11 @@ export const PHOTO_CREDITS = {
 "author": "Brian Boucheron from Rochester, New York, United States of America",
 "license": "CC BY 2.0",
 "url": "https://commons.wikimedia.org/wiki/File%3AToasted_bagel_with_cream_cheese.jpg"
+},
+"compota-manzana": {
+"title": "Apfelkompott.mit.Zimt.JPG",
+"author": "Chris.urs-o",
+"license": "CC BY-SA 3.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AApfelkompott.mit.Zimt.JPG"
 }
 };
