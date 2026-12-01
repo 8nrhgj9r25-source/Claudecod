@@ -54,7 +54,7 @@ const LINES = {
   back: {
     brote: ['Qué alegría verte de nuevo. Sigo aquí, sin prisa.', 'Hola de nuevo. Lo tenemos todo donde lo dejaste.'],
     mochi: ['¡Has vuelto! Te guardé un par de ideas.', 'Hola otra vez. ¿Cocinamos algo rico?'],
-    oli: ['¡Hola de nuevo! Todo sigue en orden.', 'Bienvenido de vuelta. Retomamos cuando quieras.'],
+    oli: ['¡Hola de nuevo! Todo sigue en orden.', 'Qué bien que vuelvas. Retomamos cuando quieras.'],
   },
   plan: {
     brote: ['Menú listo. Lo más fresco va primero, para que no se pase nada.', 'Semana organizada. Ya puedes olvidarte de improvisar.'],

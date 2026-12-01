@@ -82,7 +82,7 @@ export function Onboarding() {
     setMeta({ onboarded: true });
     const k = meta().mascot.kind;
     const who = name.trim();
-    if (k) setTimeout(() => celebrate({ title: who ? `¡Encantado, ${who}!` : `¡Hola! Soy ${MASCOTS[k].name}`, text: `${who ? `Soy ${MASCOTS[k].name}. ` : ''}«${MASCOTS[k].quote}» Cada día te dejo una frase aquí, en Mi mes.`, expr: 'happy', primary: { label: 'Vamos' } }), 300);
+    if (k) setTimeout(() => celebrate({ title: who ? `¡${MASCOTS[k].she ? 'Encantada' : 'Encantado'}, ${who}!` : `¡Hola! Soy ${MASCOTS[k].name}`, text: `${who ? `Soy ${MASCOTS[k].name}. ` : ''}«${MASCOTS[k].quote}» Cada día te dejo una frase aquí, en Mi mes.`, expr: 'happy', primary: { label: 'Vamos' } }), 300);
   };
   const toggleArr = (arr, v) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 

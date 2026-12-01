@@ -21,7 +21,7 @@ export const MASCOTS = {
     space: 'El refugio de Oli', color: '#F09A5B', tint: '#FFE9D9',
   },
   mochi: {
-    name: 'Monchi', animal: 'gata', traits: ['Creativa', 'Curiosa', 'Golosa'],
+    name: 'Monchi', animal: 'gata', she: true, traits: ['Creativa', 'Curiosa', 'Golosa'],
     tagline: 'La que convierte cualquier cosa en un plato rico',
     personality: 'Creativa, curiosa y enamorada de la buena comida.',
     desc: 'Monchi vive para descubrir sabores. Le encanta probar recetas nuevas, improvisar con lo que hay y hacer de cada comida un pequeño momento especial.',

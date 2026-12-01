@@ -2,6 +2,7 @@
 import { html, useState } from '../h.js';
 import { Screen, Em, EmTile, Icon, Tag, Sheet, Switch, Stepper, Mascot, Notice, Confirm, Actions } from '../kit.js';
 import { CompanionPicker } from './onboarding.js';
+import { LOGO } from '../icons.js';
 import { NameSheet } from './mes.js';
 import { push, go, openSheet, closeSheet, toast, back } from '../nav.js';
 import { S, meta, setMeta, setProfile, setSettings, setMascot, setGame, exportData, importData, resetAll, all, patch, put } from '../../core/store.js';
@@ -150,7 +151,9 @@ export function AboutScreen() {
     ['Avisos', 'Se muestran dentro de la app. Los avisos con la app cerrada necesitarían un servidor.'],
     ['Tus datos', 'Se guardan en tu dispositivo (y en tu cuenta de Claude si abres la app desde Claude). Puedes exportarlos o borrarlos cuando quieras.'],
   ];
-  return html`<${Screen} title="Qué hace y qué no"><div class="pad stack">${items.map(([t, d]) => html`<div class="card flat"><b>${t}</b><p class="muted" style="font-size:14.5px;margin-top:4px">${d}</p></div>`)}</div></${Screen}>`;
+  return html`<${Screen} title="Qué hace y qué no"><div class="pad stack">
+    <div class="about-brand"><div class="about-logo" dangerouslySetInnerHTML=${{ __html: LOGO }}></div><div><b>Rinde</b><p class="muted">Tu día a día, más fácil. Con Oli, Monchi y Brote.</p></div></div>
+    ${items.map(([t, d]) => html`<div class="card flat"><b>${t}</b><p class="muted" style="font-size:14.5px;margin-top:4px">${d}</p></div>`)}</div></${Screen}>`;
 }
 
 export function CreditsScreen() {

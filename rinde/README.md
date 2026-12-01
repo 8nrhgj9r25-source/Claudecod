@@ -1,4 +1,6 @@
-# Rinde · tu compra, todo el mes
+# Rinde · tu día a día, más fácil
+
+![Logo de Rinde: Oli, Monchi y Brote juntos](icon.svg)
 
 Rinde es la evolución de la app **Compra mensual**: un asistente para la cocina y la compra de casa que acompaña todo el mes. Registras lo que compras (con foto del ticket, factura PDF, texto o a mano) y la app te ayuda a decidir qué cocinar con lo que tienes, aprovechar lo que está a punto de pasarse, planificar el menú, preparar la siguiente lista, vigilar los precios y llegar a fin de mes con el presupuesto.
 
@@ -6,7 +8,7 @@ Es una PWA sin compilación: HTML, CSS y módulos de JavaScript con Preact + htm
 
 ## Abrirla en el iPhone
 
-Cuando esta rama se publique en GitHub Pages, la dirección será `https://8nrhgj9r25-source.github.io/Claudecod/rinde/`.
+Está publicada en GitHub Pages: `https://8nrhgj9r25-source.github.io/Claudecod/rinde/` (se actualiza cuando los cambios llegan a `main`).
 
 1. Ábrela en Safari.
 2. Compartir → «Añadir a pantalla de inicio».
@@ -21,26 +23,38 @@ python3 -m http.server 8000
 # ?hoy=2026-12-05 simula otra fecha para probar
 ```
 
+## Identidad
+
+- **Colores de marca**: Tea Green `#C6EED6` (principal: botones, selección, navegación, cabecera del mes) y Lemon Chiffon `#FFF9C8` (contraste: ahorro, recompensas, la voz del compañero), sobre neutros casi blancos. Coral solo para lo que sube de precio o pide atención. Modo claro y oscuro.
+- **Logo**: Oli, Monchi y Brote juntos en una vaina crema sobre Tea Green (`js/mascot/brand.js`). Los iconos de la app salen de él (`node tools/make-icons.mjs`).
+- **Pantalla de apertura**: los tres compañeros cruzan en un carrito de derecha a izquierda llenando la barra de carga, con «Tu día a día, más fácil». Dura unos 3 segundos y va ligada a la carga real: si la app aún no está lista, el carrito espera al 88 %. Está en línea en `index.html` (la genera `tools/build.mjs`) para verse antes de que cargue nada más; con «reducir movimiento» el carrito no se desplaza.
+
 ## Qué hay en cada sección
 
 | Sección | Qué hace |
 | --- | --- |
-| **Mi mes** | Gasto del mes frente al presupuesto y al mes anterior (con aviso cuando un cupón distorsiona la comparación), mensaje contextual de la mascota, accesos rápidos y tarjetas que se ordenan según lo que importa hoy: preparar la próxima compra, qué cocinar ahora, qué conviene usar pronto, menú de hoy, cambios de precio, alternativas más baratas, revisar la despensa o planificar la semana. |
+| **Mi mes** | Saludo según la hora del móvil y con tu nombre («¡Buenas noches, Alex!»), tu compañero con su frase del día, el mes en una frase («Vas por buen camino», «Te quedan 69 € para este mes») con una barra que marca dónde deberías ir hoy, accesos rápidos y solo las tarjetas que importan hoy: preparar la compra, qué cocinar, qué usar pronto, precios, cambios que ahorran o planificar la semana. |
 | **Compra · Lista** | Una sola lista alimentada por recetas, menú, despensa, habituales y lo que escribes. Junta duplicados y suma cantidades, agrupa por pasillos (orden configurable), estima el precio con tus tickets (o con precios orientativos, y lo dice). Modo compra con botones grandes, pantalla siempre encendida y, al terminar, registrar la compra desde la lista o escanear el ticket. |
-| **Compra · Despensa** | Se construye sola a partir de las compras. Distingue «estimado» de «confirmado», detecta lo que conviene usar pronto y pregunta por lo comprado hace tiempo. Revisión rápida por tarjetas (lo tengo / queda poco / se acabó) y paso a la lista de lo que se acabó. |
-| **Compra · Compras** | Historial por meses con gráfico de gasto, gasto por persona y día, reparto por secciones, borradores, detalle de cada ticket (IVA, ofertas, diferencias entre total y productos) y edición completa: añadir, editar, duplicar y eliminar líneas. |
-| **Compra · Precios** | Cada producto se compara con su compra anterior en euros. Si cambia el tamaño, compara €/kg o €/l («pagaste 1,10 € más, pero el precio por kilo es el mismo»). Alternativas más baratas de tu propio historial, comparación entre supermercados con tus tickets o precios anotados, y la ficha de cada producto con su gráfico. |
-| **Menú** | Semana con días, comidas con foto, hecho, cambiar, mover, repetir, días libres y comidas sin receta. Propuesta automática de la semana (primero lo que tienes y lo más fresco, sin repetir, cenas rápidas entre semana), lo que falta a la lista y vista mensual. |
-| **Recetas** | 52 recetas con foto: las 29 de tu recetario original (ahora con cantidades, tiempos, temporizadores y trucos) y 23 nuevas de temporada, aprovechamiento, desayunos e internacionales. Descubrimiento por colecciones, «¿qué hago con…?», búsqueda y filtros. En cada receta: qué tienes, qué falta y qué sustituyes, raciones ajustables, coste estimado, pasos con temporizador, modo cocina y «la he cocinado» (que actualiza la despensa). |
-| **Retos** | 13 retos opcionales (sin desperdicio, despensa, recetas nuevas, congelador, menú económico…) que se pueden empezar, pausar, retomar o dejar sin castigo. Hojas por acciones útiles (nunca por gastar), niveles y el rincón de la mascota con accesorios y decoración que se desbloquean. |
+| **Compra · Despensa** | «Tienes unas 54 cosas en casa». Se construye sola a partir de las compras. Distingue «estimado» de «confirmado», detecta lo que conviene usar pronto y pregunta por lo comprado hace tiempo. Revisión rápida por tarjetas (lo tengo / queda poco / se acabó) y paso a la lista de lo que se acabó. |
+| **Compra · Compras** | «En noviembre has gastado 181 €», historial por meses con gráfico, gasto por persona y día, en qué se fue, borradores, detalle de cada ticket (IVA, ofertas, diferencias entre total y productos) y edición completa: añadir, editar, duplicar y eliminar líneas. |
+| **Compra · Precios** | Un resumen claro («Buenas noticias: nada ha subido») y cada producto comparado con su compra anterior en euros. Si cambia el tamaño, compara €/kg o €/l («pagaste 1,10 € más, pero el precio por kilo es el mismo»). Alternativas más baratas de tu propio historial, comparación entre supermercados con tus tickets o precios anotados, y la ficha de cada producto con su gráfico. |
+| **Menú** | Cada día tiene tres comidas: desayuno, comida y cena. En el menú «⋯» de cada día: día libre, copiar este día a mañana y añadir snack. Comidas con foto, hecho, cambiar, mover, repetir y comidas sin receta. Propuesta automática de la semana (primero lo que tienes y lo más fresco, sin repetir, cenas rápidas entre semana), lo que falta a la lista y vista mensual. |
+| **Recetas** | 58 recetas con foto: las 29 de tu recetario original (con cantidades, tiempos, temporizadores y trucos) y 29 nuevas, seis de ellas dulces caseros (flan, natillas, galletas de avena, magdalenas, tarta de queso y compota). Cinco entradas grandes con foto: Sin comprar nada, En 20 minutos, Gastar poco (baratas y con 5 ingredientes o menos), Desayuno y merienda, y Dulces caseros; además de búsqueda por receta o ingrediente. Cada tarjeta dice en una línea por qué merece la pena («Tienes todo», «Solo te falta limón», «Muy barata»). En cada receta: qué tienes, qué falta y qué sustituyes, raciones ajustables, coste estimado, pasos con temporizador, modo cocina y «la he cocinado» (que actualiza la despensa). |
+| **Retos** | Con su llama. 12 retos opcionales, cada uno con un objetivo claro y su progreso (Despensa al rescate, Cero desperdicio, Semana exprés, Recetas nuevas, Con 5 ingredientes, Menú económico, Sin improvisar, Más verde, Vuelta al mundo, Operación congelador, Compra organizada y Semana de ahorro). Se pueden empezar, pausar, retomar o dejar sin castigo. Hojas por acciones útiles (nunca por gastar), niveles y el rincón de la mascota con accesorios y decoración que se desbloquean. |
 
 ### Modo ahorro
 
 Desde Mi mes, Precios o Ajustes se llega a «Gastar menos»: recetas que salen sin comprar nada, las más económicas con tus precios, un menú económico para la semana, los cambios de producto que ahorran según tus propios tickets, qué supermercado te sale mejor para lo que repites, lo que está de temporada e ideas para congelar antes de que se estropee. Con el modo ahorro activado, las recomendaciones y el menú automático priorizan el coste por ración.
 
-### Las mascotas
+### Los compañeros
 
-Tres personajes originales dibujados en SVG, con expresiones (feliz, tranquila, curiosa, pensativa, sorprendida, celebrando, durmiendo, guiño), poses y accesorios: **Brote** (aprovechar y temporada), **Mochi** (recetas y cocina) y **Oli** (precios y ahorro). Hablan poco y solo cuando aporta. Se pueden cambiar, ocultar, silenciar o dejar sin animaciones, y la app funciona igual sin mascota.
+Tres personajes originales dibujados en SVG, con expresiones, poses y accesorios:
+
+- **Oli**, el zorro listo: el ahorro y el olfato para las buenas oportunidades. «Lo que ya tienes en casa es tu mejor oferta.»
+- **Monchi**, la gata curiosa: la creatividad, el descubrimiento y el disfrute de la comida. «La creatividad no tiene receta.»
+- **Brote**, el brote tranquilo: el aprovechamiento, la sostenibilidad y el cuidado. «Sigue creciendo, sigue cocinando.»
+
+Al empezar se eligen con una tarjeta para cada uno (personalidad, qué aporta y su frase). Cada día el compañero guarda una frase nueva en Mi mes, con su propia voz: se descubre tocándola, no se repite hasta haber dicho las demás y debajo aparece, si hay, la sugerencia del día con su acceso directo. Al tocarlo reacciona con un gesto y un consejo. Se puede cambiar, ocultar, silenciar o dejar sin animaciones, y la app funciona igual sin compañero.
 
 ## Lectura de tickets
 
@@ -79,12 +93,13 @@ js/data/                catálogo (secciones, 100 ingredientes, reglas producto�
 js/domain/              productos y precios, despensa, cocina (análisis de recetas, coste,
                         recomendaciones), menú, lista, compras y presupuesto, mi mes, retos
 js/import/              analizador de tickets y lectores (Claude, Tesseract, PDF, texto)
-js/mascot/              ilustración de las mascotas y sus mensajes
+js/mascot/              los compañeros (ilustración, voz y frases del día) y la marca (logo y carrito)
 js/ui/                  componentes, iconos, navegación y pantallas
 vendor/                 Preact, htm, Tesseract.js (+ modelo español), pdf.js
 img/r/                  fotos de recetas (WebP 960 y 480 px)
 img/emoji.webp          sprite de ilustraciones 3D
-tools/                  build.mjs (service worker y versión para Claude), iconos, sprite, fotos
+tools/                  build.mjs (service worker, pantalla de apertura y versión para Claude),
+                        make-icons.mjs, splash.mjs, sprite y fotos
 ```
 
 `node tools/build.mjs` regenera `sw.js` con la lista de archivos y su huella; `--artifact` prepara la versión para publicar como página de Claude en `dist-artifact/`.

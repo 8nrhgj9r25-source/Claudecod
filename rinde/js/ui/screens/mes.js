@@ -37,7 +37,7 @@ function BudgetSheet() {
 
 export function NameSheet() {
   const [v, setV] = useState(meta().profile.name || '');
-  const save = () => { setProfile({ name: v.trim().slice(0, 30) }); closeSheet(); toast(v.trim() ? `¡Encantado, ${v.trim()}!` : 'Nombre quitado'); };
+  const save = () => { setProfile({ name: v.trim().slice(0, 30) }); closeSheet(); toast(v.trim() ? `¡Hola, ${v.trim()}!` : 'Nombre quitado'); };
   return html`<${Sheet} title="¿Cómo te llamas?" foot=${html`<button class="btn block" onClick=${save}>Guardar</button>`}>
     <p class="muted" style="margin-bottom:14px">Así te saludamos cada día. Solo se guarda en tu dispositivo.</p>
     <label class="field"><span>Tu nombre</span><input class="input" id="name-input" autocomplete="given-name" maxlength="30" value=${v} placeholder="Tu nombre" onInput=${(e) => setV(e.currentTarget.value)} onKeyDown=${(e) => { if (e.key === 'Enter') save(); }} /></label>
