@@ -317,5 +317,11 @@ export const PHOTO_CREDITS = {
 "author": "Chris.urs-o",
 "license": "CC BY-SA 3.0",
 "url": "https://commons.wikimedia.org/wiki/File%3AApfelkompott.mit.Zimt.JPG"
+},
+"flan-huevo": {
+"title": "Crème au caramel 2.jpg",
+"author": "muriel amaury from France",
+"license": "CC BY 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ACr%C3%A8me_au_caramel_2.jpg"
 }
 };
