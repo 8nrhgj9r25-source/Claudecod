@@ -323,5 +323,11 @@ export const PHOTO_CREDITS = {
 "author": "muriel amaury from France",
 "license": "CC BY 2.0",
 "url": "https://commons.wikimedia.org/wiki/File%3ACr%C3%A8me_au_caramel_2.jpg"
+},
+"galletas-avena": {
+"title": "Oatmeal Cookies with orange zest, golden raisins, and chocolate chips.jpg",
+"author": "Paul Martin",
+"license": "CC BY 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AOatmeal_Cookies_with_orange_zest%2C_golden_raisins%2C_and_chocolate_chips.jpg"
 }
 };

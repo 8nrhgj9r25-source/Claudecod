@@ -1,7 +1,7 @@
 // Rinde — MI MES: a personal greeting, your companion's phrase of the day, how the month is going in one
 // sentence, and only the few things worth doing today.
 import { html, useState, useEffect, useRef } from '../h.js';
-import { Page, Em, EmTile, Icon, Mascot, Tag, CountUp, SecH, Sheet, Ring, Notice } from '../kit.js';
+import { Page, Em, Icon, Mascot, SecH, Sheet, Ring, Notice } from '../kit.js';
 import { RecipeCard, RecipeRow } from '../cards.js';
 import { push, go, openSheet, closeSheet, toast, setSub } from '../nav.js';
 import { S, meta, setProfile, setMeta, all } from '../../core/store.js';

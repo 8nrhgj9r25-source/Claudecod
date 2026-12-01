@@ -2,7 +2,7 @@
 import { html, useState, useRef, cx } from './h.js';
 import { Img, Em, Icon, Tag, Ring } from './kit.js';
 import { push } from './nav.js';
-import { analyze, tagsFor, imgOf, totalTime, recipeState, whyLine } from '../domain/kitchen.js';
+import { analyze, imgOf, totalTime, recipeState, whyLine } from '../domain/kitchen.js';
 import { TYPE_LABEL } from '../data/recipes.js';
 import { toggleFav } from '../actions.js';
 import { money, monthName, dateShort } from '../core/util.js';
