@@ -169,20 +169,40 @@ export function collections() {
     const sortS = (list) => list.sort(by((r) => score(r), -1));
     const month = now().getMonth() + 1;
     const cols = [
-      { id: 'sin-compras', title: 'Sin comprar nada', sub: 'Con lo que tienes en casa', list: sortS(fit.filter((r) => analyze(r).canCook)) },
+      { id: 'sin-compras', title: 'Sin comprar nada', sub: 'Con lo que ya tienes en casa', list: sortS(fit.filter((r) => analyze(r).canCook)) },
       { id: 'aprovecha', title: 'Aprovecha lo que tienes', sub: 'Antes de que se pase', list: useItUp(20) },
-      { id: 'rapidas', title: 'En 20 minutos', sub: 'Para días con prisa', list: sortS(fit.filter((r) => totalTime(r) <= 20)) },
+      { id: 'rapidas', title: 'En 20 minutos', sub: 'Para los días con prisa', list: sortS(fit.filter((r) => totalTime(r) <= 20)) },
       { id: 'economicas', title: 'Para gastar poco', sub: 'Alrededor de 1 € por ración', list: fit.filter((r) => analyze(r).perServing <= 1.15).sort(by((r) => analyze(r).perServing)) },
       { id: 'temporada', title: 'De temporada', sub: 'Lo mejor de ' + new Date(2026, month - 1, 1).toLocaleDateString('es-ES', { month: 'long' }), list: sortS(fit.filter((r) => isSeasonal(r, month))) },
       { id: 'cuchara', title: 'Cuchara y guisos', sub: 'Legumbres, sopas y cremas', list: sortS(fit.filter((r) => (r.tags || []).includes('cuchara'))) },
       { id: 'pocos', title: 'Con 5 ingredientes o menos', sub: 'Sin complicaciones', list: sortS(fit.filter((r) => coreIngredients(r).length <= 5)) },
+      { id: 'poco', title: 'Gastar poco', sub: 'Baratas y con 5 ingredientes o menos', list: fit.filter((r) => { if (r.type === 'postre') return false; const ps = analyze(r).perServing; return ps <= 0.6 || (ps <= 1 && coreIngredients(r).length <= 5); }).sort(by((r) => analyze(r).perServing)) },
       { id: 'mundo', title: 'Vuelta al mundo', sub: 'Italia, México, India…', list: sortS(fit.filter((r) => !['casera', 'española', 'gallega', 'asturiana'].includes(r.cuisine))) },
       { id: 'tupper', title: 'Para llevar en tupper', sub: 'Cocinas una vez, comes dos', list: sortS(fit.filter((r) => (r.tags || []).includes('tupper'))) },
-      { id: 'desayunos', title: 'Desayunos y meriendas', sub: 'Para empezar bien', list: sortS(fit.filter((r) => r.meals.includes('desayuno') || r.meals.includes('merienda'))) },
-      { id: 'dulces', title: 'Dulces caseros', sub: 'Con lo que hay en la despensa', list: sortS(fit.filter((r) => r.type === 'postre')) },
+      { id: 'desayunos', title: 'Desayuno y merienda', sub: 'Para empezar el día o para media tarde', list: sortS(fit.filter((r) => r.meals.includes('desayuno') || r.meals.includes('merienda'))) },
+      { id: 'dulces', title: 'Dulces caseros', sub: 'Flan, natillas, bizcochos y más, hechos en casa', list: sortS(fit.filter((r) => r.type === 'postre')) },
     ];
     return cols.filter((c) => c.list.length > 0);
   });
+}
+/** The five ways into the recipe book, always shown (even when one is empty for now) */
+export const MAIN_COLLECTIONS = ['sin-compras', 'rapidas', 'poco', 'desayunos', 'dulces'];
+export function mainCollections() {
+  return cached('mainCols', () => {
+    const all = collections();
+    const meta = { 'sin-compras': ['check', 'Sin comprar nada', 'Con lo que ya tienes'], rapidas: ['cronometro', 'En 20 minutos', 'Para días con prisa'], poco: ['hucha', 'Gastar poco', 'O con 5 ingredientes'], desayunos: ['cafe', 'Desayuno y merienda', 'Para empezar bien'], dulces: ['tarta', 'Dulces caseros', 'Hechos en casa'] };
+    return MAIN_COLLECTIONS.map((id) => { const c = all.find((x) => x.id === id) || { id, list: [] }; const [em, title, sub] = meta[id]; return { ...c, id, em, title, short: sub, sub: c.sub || sub }; });
+  });
+}
+/** One short reason to cook it, for cards: "Tienes todo", "Aprovecha el plátano", "Solo 0,40 €/ración"… */
+export function whyLine(r, a = analyze(r)) {
+  if (a.canCook && a.usesSoon.length) return { kind: 'have', text: `Aprovecha ${a.usesSoon[0].toLowerCase()}` };
+  if (a.canCook) return { kind: 'have', text: 'Tienes todo' };
+  if (a.missing.length === 1) return { kind: 'some', text: `Solo te falta ${a.missing[0].name.toLowerCase()}` };
+  if (a.perServing <= 0.6) return { kind: 'cheap', text: 'Muy barata' };
+  if (coreIngredients(r).length <= 4) return { kind: 'few', text: `Solo ${coreIngredients(r).length} ingredientes` };
+  if (isSeasonal(r)) return { kind: 'season', text: 'De temporada' };
+  return { kind: 'some', text: `Tienes ${a.have} de ${a.needed}` };
 }
 
 export const FILTERS = {

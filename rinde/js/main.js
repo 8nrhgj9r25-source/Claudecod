@@ -77,7 +77,7 @@ function Confetti() {
     if (!cv) return;
     const ctx = cv.getContext('2d');
     const r = cv.getBoundingClientRect(); cv.width = r.width * 2; cv.height = r.height * 2; ctx.scale(2, 2);
-    const colors = ['#78947A', '#E7CDA8', '#E5A59A', '#DCE8E4', '#F6D88E'];
+    const colors = ['#C6EED6', '#FFF9C8', '#F2A08C', '#45B07A', '#F4E585', '#8FD7AE'];
     const parts = Array.from({ length: 70 }, () => ({ x: r.width / 2 + (Math.random() - 0.5) * 80, y: r.height * 0.42, vx: (Math.random() - 0.5) * 9, vy: -Math.random() * 9 - 4, s: 4 + Math.random() * 5, c: colors[(Math.random() * colors.length) | 0], a: Math.random() * 6, va: (Math.random() - 0.5) * 0.3 }));
     let raf, t = 0;
     const tick = () => { t++; ctx.clearRect(0, 0, r.width, r.height); for (const p of parts) { p.vy += 0.28; p.x += p.vx; p.y += p.vy; p.a += p.va; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); } if (t < 110) raf = requestAnimationFrame(tick); };
@@ -145,6 +145,8 @@ async function boot() {
   await init();
   render(html`<${App} />`, document.getElementById('app'));
   applyTheme();
+  // the opening screen (inline in index.html) finishes its ride once the app is ready
+  try { window.__rindeSplash && window.__rindeSplash.ready(); } catch (_) {}
   try { refreshNotices(); } catch (e) { console.warn(e); }
   emit();
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude && window.top === window.self) {

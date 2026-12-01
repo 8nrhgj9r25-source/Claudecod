@@ -1,1 +1,100 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93B593"/><stop offset="1" stop-color="#5A7C5E"/></linearGradient><radialGradient id="h" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="512" height="512" rx="116" fill="url(#g)"/><rect width="512" height="512" rx="116" fill="url(#h)"/><path d="M256 402V250" stroke="#F5F1E8" stroke-width="30" stroke-linecap="round"/><path d="M256 258C256 182 199 132 122 136c-4 77 53 126 134 122z" fill="#F5F1E8"/><path d="M256 296c0-66 49-110 120-107 3 66-48 110-120 107z" fill="#E7CDA8"/><path d="M196 402h120" stroke="#F5F1E8" stroke-width="30" stroke-linecap="round" opacity=".9"/></svg>
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"  role="img" aria-label="Rinde">
+  <defs>
+    <radialGradient id="icbg" cx="32%" cy="22%" r="95%"><stop offset="0" stop-color="#DDF7E8"/><stop offset=".55" stop-color="#C6EED6"/><stop offset="1" stop-color="#B2E4C5"/></radialGradient>
+    <linearGradient id="icpod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFBEF"/><stop offset="1" stop-color="#F6E7C8"/></linearGradient>
+    <radialGradient id="icp-brote" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#A8DC85"/><stop offset="1" stop-color="#6FB352"/></radialGradient><radialGradient id="icp-mochi" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#FFFDF7"/><stop offset="1" stop-color="#EEDFC6"/></radialGradient><radialGradient id="icp-oli" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#F7B07B"/><stop offset="1" stop-color="#E0844A"/></radialGradient>
+  </defs>
+  <clipPath id="icclip"><rect width="512" height="512" rx="116"/></clipPath>
+  <g clip-path="url(#icclip)"><rect width="512" height="512" rx="116" fill="url(#icbg)"/></g>
+  <g transform="translate(0 -16) scale(1)">
+    <ellipse cx="258" cy="430" rx="168" ry="18" fill="#2E7A50" opacity=".16"/>
+    <svg viewBox="0 0 200 200" class="mascot m-brote e-joy still" x="34" y="122" width="222" height="222" role="img" aria-label="Brote" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="icbbroteb" cx="38%" cy="30%" r="78%"><stop offset="0" stop-color="#C4EBA4"/><stop offset=".55" stop-color="#8FCC69"/><stop offset="1" stop-color="#5FA444"/></radialGradient>
+    <radialGradient id="icbbrotea" cx="35%" cy="25%" r="90%"><stop offset="0" stop-color="#C4EBA4"/><stop offset="1" stop-color="#8CC766"/></radialGradient>
+    <linearGradient id="icbbrotel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B2E188"/><stop offset="1" stop-color="#5EA443"/></linearGradient>
+    
+    
+  </defs>
+  
+  <g class="m-body">
+    
+    <g class="m-sprout"><path d="M100 54 C99 44 99 38 101 30" stroke="#5E9A47" stroke-width="4.4" fill="none" stroke-linecap="round"/><g class="m-leaf-l" style="transform-origin:100px 34px"><path d="M100 34 C88 18 68 20 63 29 C70 41 90 43 100 34Z" fill="url(#icbbrotel)"/><path d="M98 34 C88 30 77 28 68 29" stroke="#4C8A36" stroke-width="1.7" fill="none" opacity=".55" stroke-linecap="round"/></g><g class="m-leaf-r" style="transform-origin:101px 30px"><path d="M101 30 C108 12 130 10 137 18 C132 31 112 37 101 30Z" fill="url(#icbbrotel)"/><path d="M103 29 C112 24 123 20 132 19" stroke="#4C8A36" stroke-width="1.7" fill="none" opacity=".55" stroke-linecap="round"/></g></g>
+    <path d="M100 50 C142 50 162 88 162 124 C162 160 134 178 100 178 C66 178 38 160 38 124 C38 88 58 50 100 50Z" fill="url(#icbbroteb)"/>
+    <ellipse cx="100" cy="150" rx="38" ry="22" fill="#fff" opacity=".12"/><ellipse cx="74" cy="78" rx="16" ry="9" fill="#fff" opacity=".22" transform="rotate(-28 74 78)"/>
+    
+    <g class="m-face"><ellipse cx="67" cy="126" rx="10" ry="6.4" fill="#F2A79A" opacity=".72"/><ellipse cx="133" cy="126" rx="10" ry="6.4" fill="#F2A79A" opacity=".72"/><path d="M72 114 Q80 104 88 114" fill="none" stroke="#23301F" stroke-width="3.6" stroke-linecap="round"/><path d="M112 114 Q120 104 128 114" fill="none" stroke="#23301F" stroke-width="3.6" stroke-linecap="round"/><path d="M88.5 129 Q100 127.5 111.5 129 Q110.5 143.5 100 143.5 Q89.5 143.5 88.5 129Z" fill="#23301F"/><path d="M93.5 138.5 Q100 133.5 106.5 138.5 Q104.5 143.2 100 143.2 Q95.5 143.2 93.5 138.5Z" fill="#F2857A"/></g>
+    
+    
+  </g>
+  
+</svg>
+    <svg viewBox="0 0 200 200" class="mascot m-oli e-happy still" x="256" y="116" width="222" height="222" role="img" aria-label="Oli" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="icoolib" cx="38%" cy="30%" r="78%"><stop offset="0" stop-color="#FAC293"/><stop offset=".55" stop-color="#F09A5B"/><stop offset="1" stop-color="#DB793B"/></radialGradient>
+    <radialGradient id="icoolia" cx="35%" cy="25%" r="90%"><stop offset="0" stop-color="#FAC293"/><stop offset="1" stop-color="#EE955A"/></radialGradient>
+    <linearGradient id="icoolil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B2E188"/><stop offset="1" stop-color="#5EA443"/></linearGradient>
+    
+    <radialGradient id="icoolim" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#FFF8EE"/><stop offset="1" stop-color="#F8E6D0"/></radialGradient>
+  </defs>
+  
+  <g class="m-body">
+    
+    <g class="m-tail" style="transform-origin:148px 160px"><path d="M140 166 C186 170 196 120 172 96 C166 90 156 94 160 102 C172 124 166 146 138 150Z" fill="url(#icoolib)"/><path d="M172 96 C166 90 156 94 160 102 C164 108 170 108 176 104 C176 101 175 98 172 96Z" fill="#FFF8EE"/></g>
+    <path d="M60 82 L50 34 C50 30 54 28 57 31 L92 60Z" fill="url(#icoolib)"/><path d="M54 42 L51 32 C52 29 55 29 57 31 L66 40 Z" fill="#5E3626"/><path d="M64 70 L58 44 L80 60Z" fill="#F8E6D0"/>
+    <path d="M140 82 L150 34 C150 30 146 28 143 31 L108 60Z" fill="url(#icoolib)"/><path d="M146 42 L149 32 C148 29 145 29 143 31 L134 40 Z" fill="#5E3626"/><path d="M136 70 L142 44 L120 60Z" fill="#F8E6D0"/>
+    <path d="M100 56 C144 56 164 92 164 128 C164 162 136 178 100 178 C64 178 36 162 36 128 C36 92 56 56 100 56Z" fill="url(#icoolib)"/>
+    <path d="M100 116 C122 110 146 118 150 134 C150 160 128 176 100 176 C72 176 50 160 50 134 C54 118 78 110 100 116Z" fill="url(#icoolim)"/>
+    <ellipse cx="100" cy="124" rx="5.4" ry="3.9" fill="#5E3626"/><ellipse cx="98.6" cy="122.8" rx="1.6" ry="1" fill="#fff" opacity=".6"/>
+    
+    
+    <g class="m-face"><ellipse cx="67" cy="126" rx="10" ry="6.4" fill="#F5A091" opacity=".72"/><ellipse cx="133" cy="126" rx="10" ry="6.4" fill="#F5A091" opacity=".72"/><g class="m-eye" style="transform-origin:80px 112px">
+      <ellipse cx="80" cy="112" rx="7.6" ry="9.6" fill="#2B1E18"/>
+      <ellipse cx="82.6" cy="108.4" rx="2.9" ry="3.2" fill="#fff"/>
+      <circle cx="77.6" cy="115.4" r="1.3" fill="#fff" opacity=".85"/></g><g class="m-eye" style="transform-origin:120px 112px">
+      <ellipse cx="120" cy="112" rx="7.6" ry="9.6" fill="#2B1E18"/>
+      <ellipse cx="122.6" cy="108.4" rx="2.9" ry="3.2" fill="#fff"/>
+      <circle cx="117.6" cy="115.4" r="1.3" fill="#fff" opacity=".85"/></g><path d="M88.5 129 Q100 127.5 111.5 129 Q110.5 143.5 100 143.5 Q89.5 143.5 88.5 129Z" fill="#2B1E18"/><path d="M93.5 138.5 Q100 133.5 106.5 138.5 Q104.5 143.2 100 143.2 Q95.5 143.2 93.5 138.5Z" fill="#F2857A"/></g>
+    
+    
+  </g>
+  
+</svg>
+    <svg viewBox="0 0 200 200" class="mascot m-mochi e-joy still" x="145" y="128" width="222" height="222" role="img" aria-label="Monchi" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="icmmochib" cx="38%" cy="30%" r="78%"><stop offset="0" stop-color="#FFFEF9"/><stop offset=".55" stop-color="#FBF2E2"/><stop offset="1" stop-color="#EDDCC2"/></radialGradient>
+    <radialGradient id="icmmochia" cx="35%" cy="25%" r="90%"><stop offset="0" stop-color="#FFFEF9"/><stop offset="1" stop-color="#F7EBDA"/></radialGradient>
+    <linearGradient id="icmmochil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B2E188"/><stop offset="1" stop-color="#5EA443"/></linearGradient>
+    <linearGradient id="icmmochip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F9C892"/><stop offset="1" stop-color="#EEA466"/></linearGradient>
+    
+  </defs>
+  
+  <g class="m-body">
+    
+    <g class="m-tail" style="transform-origin:150px 160px"><path d="M146 162 C176 160 184 126 168 112 C162 108 156 114 162 120 C170 130 164 150 144 152Z" fill="url(#icmmochib)"/><path d="M166 113 C162 109 157 113 160 118 C164 116 167 117 168 120 C170 117 169 114 166 113Z" fill="#EEA466"/></g>
+    <path d="M58 76 L54 38 C54 34 58 32 61 35 L88 58Z" fill="url(#icmmochib)"/><path d="M62 64 L60 44 L78 58Z" fill="#F7B6AA"/>
+    <path d="M142 76 L146 38 C146 34 142 32 139 35 L112 58Z" fill="#F9C892"/><path d="M138 64 L140 44 L122 58Z" fill="#F7B6AA"/>
+    <path d="M100 54 C144 54 164 90 164 126 C164 162 136 178 100 178 C64 178 36 162 36 126 C36 90 56 54 100 54Z" fill="url(#icmmochib)"/>
+    <path d="M118 57 C138 60 154 74 160 92 C146 92 130 86 122 74 C118 68 116 62 118 57Z" fill="url(#icmmochip)" opacity=".95"/>
+    <g stroke="#A68F75" stroke-width="1.6" stroke-linecap="round" opacity=".75"><path d="M60 124 L46 121"/><path d="M60 130 L46 132"/><path d="M140 124 L154 121"/><path d="M140 130 L154 132"/></g>
+    <path d="M96.5 123.5 h7 l-3.5 3.6z" fill="#D98C7E" stroke="#D98C7E" stroke-width="2" stroke-linejoin="round"/>
+    
+    
+    <g class="m-face"><ellipse cx="67" cy="126" rx="10" ry="6.4" fill="#F5ADA2" opacity=".72"/><ellipse cx="133" cy="126" rx="10" ry="6.4" fill="#F5ADA2" opacity=".72"/><path d="M72 114 Q80 104 88 114" fill="none" stroke="#2E2622" stroke-width="3.6" stroke-linecap="round"/><path d="M112 114 Q120 104 128 114" fill="none" stroke="#2E2622" stroke-width="3.6" stroke-linecap="round"/><path d="M88.5 129 Q100 127.5 111.5 129 Q110.5 143.5 100 143.5 Q89.5 143.5 88.5 129Z" fill="#2E2622"/><path d="M93.5 138.5 Q100 133.5 106.5 138.5 Q104.5 143.2 100 143.2 Q95.5 143.2 93.5 138.5Z" fill="#F2857A"/></g>
+    
+    
+  </g>
+  
+</svg>
+    <path d="M76 300 C150 338 362 338 436 300 C432 370 362 424 256 424 C150 424 80 370 76 300Z" fill="url(#icpod)"/>
+    <path d="M76 300 C150 338 362 338 436 300" fill="none" stroke="#FFFEF8" stroke-width="7" stroke-linecap="round"/>
+    <path d="M104 352 C150 392 362 392 408 352" fill="none" stroke="#EAD7B0" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+    <g transform="rotate(-12 162 318)"><ellipse cx="162" cy="318" rx="18" ry="14.040000000000001" fill="url(#icp-brote)"/>
+    <path d="M155.52 321.24 v7.56 M168.48 321.24 v7.56" stroke="#6FB352" stroke-width="2.16" stroke-linecap="round" opacity=".7"/></g>
+    <g transform="rotate(0 228 327)"><ellipse cx="228" cy="327" rx="18" ry="14.040000000000001" fill="url(#icp-mochi)"/>
+    <path d="M221.52 330.24 v7.56 M234.48 330.24 v7.56" stroke="#EEDFC6" stroke-width="2.16" stroke-linecap="round" opacity=".7"/></g><g transform="rotate(0 286 327)"><ellipse cx="286" cy="327" rx="18" ry="14.040000000000001" fill="url(#icp-mochi)"/>
+    <path d="M279.52 330.24 v7.56 M292.48 330.24 v7.56" stroke="#EEDFC6" stroke-width="2.16" stroke-linecap="round" opacity=".7"/></g>
+    <g transform="rotate(12 352 318)"><ellipse cx="352" cy="318" rx="18" ry="14.040000000000001" fill="url(#icp-oli)"/>
+    <path d="M345.52 321.24 v7.56 M358.48 321.24 v7.56" stroke="#E0844A" stroke-width="2.16" stroke-linecap="round" opacity=".7"/></g>
+  </g>
+</svg>

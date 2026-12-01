@@ -284,7 +284,7 @@ const STORE_COLORS = { dia: '#C9574A', mercadona: '#4E8A5B', lidl: '#2F5E9E', ca
 export function storeColor(name) {
   const n = stripAccents(String(name || '')).toLowerCase();
   for (const k of Object.keys(STORE_COLORS)) if (n.includes(k)) return STORE_COLORS[k];
-  return '#78947A';
+  return '#2E9A63';
 }
 export function storeShort(name) {
   const s = String(name || 'Súper').replace(/\(.*?\)/g, '').trim();

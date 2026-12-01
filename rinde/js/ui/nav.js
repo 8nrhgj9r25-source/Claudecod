@@ -7,7 +7,7 @@ export const TABS = [
   { id: 'compra', label: 'Compra', icon: 'basket' },
   { id: 'menu', label: 'Menú', icon: 'calendar' },
   { id: 'recetas', label: 'Recetas', icon: 'chef' },
-  { id: 'retos', label: 'Retos', icon: 'sprout' },
+  { id: 'retos', label: 'Retos', icon: 'flame' },
 ];
 export const nav = { tab: 'mes', visited: new Set(['mes']), stack: [], sheets: [], toasts: [], celebration: null, sub: {} };
 let v = 0;

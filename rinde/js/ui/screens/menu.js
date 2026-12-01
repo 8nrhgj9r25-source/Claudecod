@@ -5,7 +5,8 @@ import { RecipeRow, RecipeCard, typeEmoji } from '../cards.js';
 import { push, go, openSheet, closeSheet, toast, nav, setSub, celebrate } from '../nav.js';
 import { S, meta, setProfile } from '../../core/store.js';
 import { money, today, addDays, startOfWeek, weekDays, weekday, fromISO, cap, dateMed, monthLabel, ym, daysInMonth, shiftMonth, thisMonth, rng } from '../../core/util.js';
-import { SLOTS, SLOT_LABEL, SLOT_EMOJI, activeSlots, day, entries, removeEntry, moveEntry, setFree, clearDay, weekSummary, missingFor, autoPlan, applyPlan, copyWeek, plannedBetween } from '../../domain/planner.js';
+import { SLOTS, MAIN_SLOTS, SLOT_LABEL, SLOT_EMOJI, mealOfSlot, day, entries, removeEntry, moveEntry, setFree, clearDay, copyDay, weekSummary, missingFor, autoPlan, applyPlan, copyWeek, plannedBetween } from '../../domain/planner.js';
+import { put } from '../../core/store.js';
 import { getRecipe, analyze, recommended, search, imgOf, totalTime } from '../../domain/kitchen.js';
 import { addMenuMissing, inList } from '../../domain/list.js';
 import { planRecipe, setMealDone, listReady } from '../../actions.js';
@@ -16,7 +17,7 @@ const short = (d) => cap(weekday(d, 'short')).replace('.', '');
 
 function PickRecipeSheet({ date, slot, replace }) {
   const [q, setQ] = useState('');
-  const sugg = useMemo(() => (q.trim() ? search(q, {}).slice(0, 20) : recommended({ meal: slot, limit: 14 })), [q, slot]);
+  const sugg = useMemo(() => (q.trim() ? search(q, {}).slice(0, 20) : recommended({ meal: mealOfSlot(slot), limit: 14 })), [q, slot]);
   const pick = (r) => {
     if (replace) removeEntry(date, slot, replace);
     planRecipe(date, slot, r.id);
@@ -43,7 +44,7 @@ function MoveSheet({ date, slot, entry }) {
   const [s, setS] = useState(slot);
   return html`<${Sheet} title="Mover a…" foot=${html`<button class="btn" onClick=${() => { moveEntry(date, slot, entry.id, d, s); closeSheet(); toast('Comida movida'); }}>Mover</button>`}>
     <div class="chips wrap" style="padding:0">${days.filter((x) => x >= today()).map((x) => html`<button class=${'chip' + (x === d ? ' on' : '')} onClick=${() => setD(x)}>${short(x)} ${fromISO(x).getDate()}</button>`)}</div>
-    <div class="chips wrap" style="padding:14px 0 0">${SLOTS.map((x) => html`<button class=${'chip' + (x === s ? ' on' : '')} onClick=${() => setS(x)}>${SLOT_LABEL[x]}</button>`)}</div>
+    <div class="chips wrap" style="padding:14px 0 0">${[...MAIN_SLOTS, 'snack'].map((x) => html`<button class=${'chip' + (x === s ? ' on' : '')} onClick=${() => setS(x)}>${SLOT_LABEL[x]}</button>`)}</div>
   </${Sheet}>`;
 }
 function EntrySheet({ date, slot, entry }) {
@@ -90,31 +91,34 @@ function DayStrip({ start, sel, onSel }) {
   })}</div>`;
 }
 
+const MEAL_TINT = { desayuno: 'lemon', comida: 'tea', cena: 'night' };
 function DayView({ date }) {
   const dd = day(date);
-  const slotsOn = activeSlots();
-  const extra = SLOTS.filter((s) => !slotsOn.includes(s) && entries(date, s).length);
-  const show = SLOTS.filter((s) => slotsOn.includes(s) || extra.includes(s));
+  const show = SLOTS.filter((s) => MAIN_SLOTS.includes(s) || entries(date, s).length);
+  const hasAny = Object.values(dd.meals || {}).some((l) => l && l.length);
   const more = () => openSheet(() => html`<${Sheet} title=${`${cap(weekday(date))} ${fromISO(date).getDate()}`}><${Actions} items=${[
-    { em: 'casa', label: dd.free ? 'Ya no es día libre' : 'Día libre', sub: 'Comida fuera, sobras… sin planificar', run: () => setFree(date, !dd.free) },
-    { icon: 'copy', label: 'Copiar este día a mañana', run: () => { const tm = addDays(date, 1); Object.entries(dd.meals || {}).forEach(([s, l]) => (l || []).forEach((e) => e.recipeId && planRecipe(tm, s, e.recipeId, e.servings))); toast('Copiado a mañana'); } },
-    ...SLOTS.filter((s) => !slotsOn.includes(s)).map((s) => ({ icon: 'plus', label: `Añadir ${SLOT_LABEL[s].toLowerCase()}`, run: () => openSheet(PickRecipeSheet, { date, slot: s }) })),
-    { icon: 'trash', label: 'Vaciar el día', danger: true, run: () => clearDay(date) },
-  ]} /></${Sheet}>`);
+    { em: 'casa', label: dd.free ? 'Ya no es día libre' : 'Día libre', sub: 'Comes fuera, sobras… sin planificar', run: () => setFree(date, !dd.free) },
+    { icon: 'copy', label: 'Copiar este día a mañana', sub: hasAny || dd.free ? null : 'Este día todavía está vacío', run: () => { const n = copyDay(date, addDays(date, 1)); toast(n ? 'Copiado a mañana' : 'No hay nada que copiar'); } },
+    { em: 'manzana', label: 'Añadir snack', sub: 'Media mañana o merienda', run: () => openSheet(PickRecipeSheet, { date, slot: 'snack' }) },
+    hasAny && { icon: 'trash', label: 'Vaciar el día', danger: true, run: () => { const snap = { ...dd }; clearDay(date); toast('Día vaciado', { action: 'Deshacer', onAction: () => put('plan', snap) }); } },
+  ].filter(Boolean)} /></${Sheet}>`);
   return html`<div>
     <div class="sec-h" style="margin-top:18px;align-items:center"><h2>${cap(weekday(date))} ${fromISO(date).getDate()}${date === today() ? html` <span class="tag sage" style="vertical-align:middle">Hoy</span>` : null}</h2><button class="icon-btn" aria-label="Opciones del día" onClick=${more}><${Icon} n="more" /></button></div>
     ${dd.free ? html`<div class="pad"><div class="card tint-sand row-flex"><${Em} n="casa" s=${36} /><div style="flex:1"><b>Día libre</b><p class="muted" style="font-size:14px">Sin planificar: comida fuera, sobras o lo que surja.</p></div><button class="btn tiny ghost" onClick=${() => setFree(date, false)}>Quitar</button></div></div>` : null}
-    ${show.map((slot) => {
+    <div class="meals">${show.map((slot) => {
       const list = entries(date, slot);
-      return html`<div class="slot"><div class="slot-h"><${Em} n=${SLOT_EMOJI[slot]} s=${24} /><h3>${SLOT_LABEL[slot]}</h3>${list.length ? html`<button class="icon-btn flat" aria-label=${'Añadir a ' + SLOT_LABEL[slot]} onClick=${() => openSheet(PickRecipeSheet, { date, slot })}><${Icon} n="plus" /></button>` : null}</div>
-        <div class="slot-list">${list.map((e) => {
+      const main = MAIN_SLOTS.includes(slot);
+      return html`<div class=${'meal' + (list.length ? '' : ' is-empty') + (main ? '' : ' extra')}>
+        <div class="meal-h"><span class=${'meal-ic ' + (MEAL_TINT[slot] || 'lemon')}><${Em} n=${SLOT_EMOJI[slot]} s=${24} /></span><h3>${SLOT_LABEL[slot]}</h3>
+          ${list.length ? html`<button class="icon-btn flat" aria-label=${'Añadir a ' + SLOT_LABEL[slot]} onClick=${() => openSheet(PickRecipeSheet, { date, slot })}><${Icon} n="plus" /></button>` : null}</div>
+        ${list.length ? html`<div class="meal-list">${list.map((e) => {
           const r = e.recipeId && getRecipe(e.recipeId);
           if (!r) return html`<button class="rrow" onClick=${() => openSheet(EntrySheet, { date, slot, entry: e })}><${EmTile} n="plato" /><div style="flex:1"><h4>${e.text}</h4><div class="meta">Sin receta</div></div></button>`;
           return html`<${RecipeRow} r=${r} done=${e.done} servings=${e.servings} onOpen=${() => openSheet(EntrySheet, { date, slot, entry: e })}
             right=${html`<span class=${'check' + (e.done ? ' on' : '')} role="checkbox" aria-checked=${e.done} aria-label="Hecho" onClick=${(ev) => { ev.stopPropagation(); setMealDone(date, slot, e, !e.done); }}><${Icon} n="check" s=${17} w=${3} /></span>`} />`;
-        })}
-        ${!list.length && !dd.free ? html`<button class="add-slot" onClick=${() => openSheet(PickRecipeSheet, { date, slot })}><${Icon} n="plus" />Añadir ${SLOT_LABEL[slot].toLowerCase()}</button>` : null}</div></div>`;
-    })}
+        })}</div>` : !dd.free ? html`<button class="add-slot" onClick=${() => openSheet(PickRecipeSheet, { date, slot })}><${Icon} n="plus" />Añadir ${SLOT_LABEL[slot].toLowerCase()}</button>` : null}
+      </div>`;
+    })}</div>
   </div>`;
 }
 
@@ -160,11 +164,11 @@ export function MenuTab() {
         <button class="icon-btn" aria-label="Semana siguiente" onClick=${() => { setStart(addDays(start, 7)); setSel(addDays(start, 7)); }}><${Icon} n="right" /></button></div>
       <${DayStrip} start=${start} sel=${sel} onSel=${setSel} />
       <div class="pad mt-s"><div class="card tight row-flex" style="gap:10px;flex-wrap:wrap">
-        <div style="flex:1;min-width:150px;padding-left:4px"><b>${ws.planned ? `${ws.planned} ${ws.planned === 1 ? 'comida' : 'comidas'} · ${ws.done} hechas` : 'Semana sin planificar'}</b><div class="muted" style="font-size:13px">${ws.planned ? `Unos ${money(ws.cost)} en ingredientes` : 'Sin obligaciones: planifica solo lo que te ayude.'}</div></div>
+        <div style="flex:1;min-width:150px;padding-left:4px"><b>${ws.planned ? `${ws.planned} ${ws.planned === 1 ? 'comida planificada' : 'comidas planificadas'}` : 'Semana sin planificar'}</b><div class="muted" style="font-size:13px">${ws.planned ? `Unos ${Math.round(ws.cost)} € en ingredientes${ws.done ? ` · ${ws.done} ${ws.done === 1 ? 'hecha' : 'hechas'}` : ''}` : 'Planifica solo lo que te ayude.'}</div></div>
         ${free > 0 && ws.days[6] >= today() ? html`<button class="btn small" onClick=${() => openSheet(AutoPlanSheet, { start })}><${Icon} n="sparkle" s=${18} />Proponer</button>` : null}
       </div></div>
       ${missing.length ? html`<div class="pad mt-s"><button class="card tight tint-sage row-flex press" style="width:100%;text-align:left;gap:12px" onClick=${() => { const r = addMenuMissing(missing); listReady(); toast(`${r.added + r.merged} ingredientes en tu lista`, { action: 'Ver lista', onAction: () => go('compra', 'lista') }); }}>
-        <${Em} n="carrito" s=${32} /><div style="flex:1"><b>Faltan ${missing.length} ingredientes</b><div class="muted" style="font-size:13px">${missing.slice(0, 4).map((x) => x.name.toLowerCase()).join(', ')}${missing.length > 4 ? '…' : ''}</div></div><span class="btn tiny">Añadir</span></button></div>` : null}
+        <${Em} n="carrito" s=${32} /><div style="flex:1"><b>Te ${missing.length === 1 ? 'falta 1 cosa' : `faltan ${missing.length} cosas`} para este menú</b><div class="muted" style="font-size:13px">${missing.slice(0, 4).map((x) => x.name.toLowerCase()).join(', ')}${missing.length > 4 ? '…' : ''}</div></div><span class="btn tiny">Añadir</span></button></div>` : null}
       <${DayView} date=${sel} />
       ${!ws.planned && isThis ? html`<div class="pad mt-l"><div class="card flat" style="text-align:center"><p class="muted" style="font-size:14px">¿La semana pasada te funcionó?</p><button class="btn small ghost mt-s" onClick=${() => { copyWeek(addDays(start, -7), start); toast('Semana copiada'); }}>Copiar la semana pasada</button></div></div>` : null}
     </div>`}

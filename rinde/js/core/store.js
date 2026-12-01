@@ -58,7 +58,7 @@ export function defaultMeta() {
   return {
     id: 'main', schema: 1, onboarded: false, createdAt: Date.now(),
     profile: {
-      people: 2, budget: null, stores: ['Dia'], diet: 'omnivora', dislikes: [], cookTime: 'normal',
+      name: '', people: 2, budget: null, stores: ['Dia'], diet: 'omnivora', dislikes: [], cookTime: 'normal',
       goals: ['ahorrar', 'aprovechar'], staples: DEFAULT_STAPLES.slice(),
       slots: { desayuno: false, media: false, comida: true, merienda: false, cena: true },
     },

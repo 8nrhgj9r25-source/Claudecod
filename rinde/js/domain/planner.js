@@ -5,13 +5,16 @@ import { soonKeys } from './pantry.js';
 import { ING } from '../data/catalog.js';
 import { uid, weekDays, addDays, today, by, rng, fromISO, round2, daysBetween } from '../core/util.js';
 
-export const SLOTS = ['desayuno', 'media', 'comida', 'merienda', 'cena'];
-export const SLOT_LABEL = { desayuno: 'Desayuno', media: 'Media mañana', comida: 'Comida', merienda: 'Merienda', cena: 'Cena' };
-export const SLOT_EMOJI = { desayuno: 'cafe', media: 'manzana', comida: 'olla', merienda: 'galleta', cena: 'luna' };
-export function activeSlots() {
-  const s = meta().profile.slots || {};
-  return SLOTS.filter((k) => s[k]);
-}
+// Every day has three main meals; snacks are optional extras added from the day's menu.
+// ('media' and 'merienda' remain readable for plans made with earlier versions.)
+export const SLOTS = ['desayuno', 'media', 'comida', 'merienda', 'snack', 'cena'];
+export const MAIN_SLOTS = ['desayuno', 'comida', 'cena'];
+export const SNACK_SLOTS = ['media', 'merienda', 'snack'];
+export const SLOT_LABEL = { desayuno: 'Desayuno', media: 'Media mañana', comida: 'Comida', merienda: 'Merienda', snack: 'Snack', cena: 'Cena' };
+export const SLOT_EMOJI = { desayuno: 'cafe', media: 'manzana', comida: 'olla', merienda: 'galleta', snack: 'manzana', cena: 'luna' };
+export const activeSlots = () => MAIN_SLOTS.slice();
+/** Which recipe meal fits a slot (snacks look for "merienda" recipes) */
+export const mealOfSlot = (slot) => (SNACK_SLOTS.includes(slot) ? 'merienda' : slot);
 const emptyDay = (date) => ({ id: date, meals: {}, free: false });
 export const day = (date) => S.plan[date] || emptyDay(date);
 export const entries = (date, slot) => (day(date).meals[slot] || []);
@@ -48,6 +51,20 @@ export function setFree(date, free, note) {
   put('plan', { ...d, free, note: note ?? d.note ?? '' });
 }
 export function clearDay(date) { del('plan', date); }
+/** Copy a whole day (meals, free day) onto another, adding to what is already there */
+export function copyDay(from, to) {
+  const s = day(from), d = day(to);
+  const meals = { ...d.meals };
+  let n = 0;
+  for (const [slot, list] of Object.entries(s.meals || {})) {
+    if (!list || !list.length) continue;
+    meals[slot] = [...(meals[slot] || []), ...list.map((e) => ({ ...e, id: uid('me'), done: false, addedAt: Date.now() }))];
+    n += list.length;
+  }
+  if (!n && !s.free) return 0;
+  put('plan', { ...d, meals, free: n ? false : s.free, note: d.note || s.note || '' });
+  return n || 1;
+}
 
 /** Everything planned in a range, flattened */
 export function plannedBetween(from, to) {
@@ -94,7 +111,7 @@ export function autoPlan(start, { slots = ['comida', 'cena'], seed = Date.now(),
   const typesByDay = [];
   for (const e of plannedBetween(addDays(start, -3), addDays(start, 6))) if (e.recipeId) used.set(e.recipeId, (used.get(e.recipeId) || 0) + 1);
   const soon = soonKeys();
-  const pool = allRecipes().filter((r) => fitsProfile(r) && r.type !== 'postre' && r.type !== 'desayuno');
+  const pool = allRecipes().filter((r) => fitsProfile(r) && r.type !== 'postre');
   const out = [];
   days.forEach((date, di) => {
     const dd = day(date);
@@ -106,6 +123,7 @@ export function autoPlan(start, { slots = ['comida', 'cena'], seed = Date.now(),
       let best = null;
       for (const r of pool) {
         if (!r.meals.includes(slot)) continue;
+        if (r.type === 'desayuno' && slot !== 'desayuno') continue;
         const a = analyze(r);
         let s = a.ratio * 42 + (a.canCook ? 14 : 0) - a.missing.length * 5;
         const perish = r.ings.filter(([k]) => soon.has(k)).length;
@@ -162,7 +180,7 @@ export const todayEntries = () => {
 };
 export function nextMeal() {
   const h = new Date().getHours();
-  const order = h < 11 ? ['desayuno', 'media', 'comida', 'merienda', 'cena'] : h < 16 ? ['comida', 'merienda', 'cena'] : h < 22 ? ['cena'] : [];
+  const order = h < 11 ? ['desayuno', 'media', 'comida', 'merienda', 'snack', 'cena'] : h < 16 ? ['comida', 'merienda', 'snack', 'cena'] : h < 22 ? ['cena'] : [];
   const t = today();
   for (const slot of order) { const e = entries(t, slot).find((x) => !x.done); if (e) return { ...e, slot, date: t }; }
   return null;

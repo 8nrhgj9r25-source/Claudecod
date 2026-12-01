@@ -1,20 +1,45 @@
 // Rinde — the three companions, drawn in SVG with soft volume.
-//   Brote  — a little sprout creature: calm, optimistic, loves seasonal food and using everything up
-//   Mochi  — a curious cream cat with a caramel patch: loves cooking and discovering recipes
-//   Oli    — a clever little fox: loves finding savings and smart choices
-// mascotSVG(kind, { expr, pose, wear, stage, prop, uid }) → SVG markup string (viewBox 0 0 200 200)
+//   Brote  — a little sprout: care, using everything up, seasonal food
+//   Monchi — a curious calico cat (internal key 'mochi', kept for saved data): creativity and enjoying food
+//   Oli    — a clever little fox: saving and spotting good opportunities
+// mascotSVG(kind, { expr, pose, wear, stage, prop, uid, still, arms, feet, shadow, attrs }) → SVG markup (viewBox 0 0 200 200)
 
 let n = 0;
 const P = {
-  brote: { body: ['#BCDBB2', '#8EB68A', '#6C966E'], dark: '#5E7F62', foot: '#6A8B6D', arm: '#86A586', ink: '#26302A', cheek: '#E9A99C' },
-  mochi: { body: ['#FFFBF4', '#F6ECDD', '#E3D1B8'], dark: '#D9C3A3', foot: '#EADBC4', arm: '#F1E4D1', ink: '#2E2622', cheek: '#F0AFA4', patch: ['#F0C48F', '#DE9E62'], ear: '#F2B4A8' },
-  oli: { body: ['#F6BE8E', '#EA9A63', '#D47E48'], dark: '#C06F3D', foot: '#7A5444', arm: '#E59560', ink: '#2B211D', cheek: '#F2A493', mask: ['#FFF7EE', '#F6E6D3'], tip: '#6E4C3E' },
+  brote: { body: ['#C4EBA4', '#8FCC69', '#5FA444'], dark: '#4F8E3A', foot: '#5C9A45', arm: '#8CC766', ink: '#23301F', cheek: '#F2A79A', leaf: ['#B2E188', '#5EA443'], vein: '#4C8A36', stem: '#5E9A47' },
+  mochi: { body: ['#FFFEF9', '#FBF2E2', '#EDDCC2'], dark: '#D9C3A3', foot: '#F1E3CD', arm: '#F7EBDA', ink: '#2E2622', cheek: '#F5ADA2', patch: ['#F9C892', '#EEA466'], ear: '#F7B6AA', whisker: '#A68F75' },
+  oli: { body: ['#FAC293', '#F09A5B', '#DB793B'], dark: '#C0652E', foot: '#7A4A35', arm: '#EE955A', ink: '#2B1E18', cheek: '#F5A091', mask: ['#FFF8EE', '#F8E6D0'], tip: '#5E3626' },
 };
 export const MASCOTS = {
-  brote: { name: 'Brote', tagline: 'Aprovecha cada ingrediente', personality: 'Tranquilo y optimista. Le encantan los alimentos de temporada y que no se tire nada.', focus: ['Aprovechar lo que compras', 'Reducir el desperdicio', 'Productos de temporada'], space: 'El huerto de Brote', color: '#78947A' },
-  mochi: { name: 'Mochi', tagline: 'Descubre recetas nuevas', personality: 'Curiosa y juguetona. Siempre está probando sabores y guardando recetas.', focus: ['Descubrir recetas', 'Cocinar cosas nuevas', 'Guardar tus favoritas'], space: 'La cocinita de Mochi', color: '#D9A574' },
-  oli: { name: 'Oli', tagline: 'Encuentra el ahorro', personality: 'Astuto y observador. Detecta subidas de precio y alternativas más baratas.', focus: ['Comparar precios', 'Detectar ahorros reales', 'Superar retos'], space: 'El refugio de Oli', color: '#E08A55' },
+  oli: {
+    name: 'Oli', animal: 'zorro', traits: ['Listo', 'Ahorrador', 'Observador'],
+    tagline: 'El que encuentra las buenas oportunidades',
+    personality: 'Listo, observador y con buen olfato para las oportunidades.',
+    desc: 'Oli se fija en lo que a los demás se les escapa: el precio por kilo, la marca que sale mejor, el mes que vas sobrado. Ahorra sin dejar de disfrutar.',
+    focus: ['Te avisa cuando algo sube o baja de precio', 'Encuentra alternativas más baratas en tus tickets', 'Te ayuda a llegar a fin de mes con calma'],
+    quote: 'Lo que ya tienes en casa es tu mejor oferta.',
+    space: 'El refugio de Oli', color: '#F09A5B', tint: '#FFE9D9',
+  },
+  mochi: {
+    name: 'Monchi', animal: 'gata', traits: ['Creativa', 'Curiosa', 'Golosa'],
+    tagline: 'La que convierte cualquier cosa en un plato rico',
+    personality: 'Creativa, curiosa y enamorada de la buena comida.',
+    desc: 'Monchi vive para descubrir sabores. Le encanta probar recetas nuevas, improvisar con lo que hay y hacer de cada comida un pequeño momento especial.',
+    focus: ['Te propone recetas nuevas para cada día', 'Convierte lo que tienes en ideas ricas', 'Celebra contigo cada plato que cocinas'],
+    quote: 'La creatividad no tiene receta.',
+    space: 'La cocinita de Monchi', color: '#EEA466', tint: '#FFF1DC',
+  },
+  brote: {
+    name: 'Brote', animal: 'brote', traits: ['Tranquilo', 'Cuidadoso', 'Optimista'],
+    tagline: 'El que cuida de que nada se pierda',
+    personality: 'Tranquilo, cuidadoso y siempre optimista.',
+    desc: 'Brote cree que todo merece una segunda oportunidad. Te ayuda a aprovechar lo que compras, a comer de temporada y a cuidar de tu casa y del planeta, sin agobios.',
+    focus: ['Te recuerda lo que conviene usar pronto', 'Te enseña a aprovechar hasta las sobras', 'Te acompaña con calma, a tu ritmo'],
+    quote: 'Sigue creciendo, sigue cocinando.',
+    space: 'El huerto de Brote', color: '#5FA444', tint: '#E4F6D9',
+  },
 };
+export const MASCOT_ORDER = ['oli', 'mochi', 'brote'];
 
 // ------------------------------------------------------------------ face
 function eyes(expr, c, id) {
@@ -25,7 +50,7 @@ function eyes(expr, c, id) {
       <circle cx="${x - 2.4 * big}" cy="${Y + 3.4 * big}" r="${1.3 * big}" fill="#fff" opacity=".85"/></g>`;
   const arc = (x, up = true) => `<path d="M${x - 8} ${Y + (up ? 2 : -1)} Q${x} ${Y + (up ? -8 : 7)} ${x + 8} ${Y + (up ? 2 : -1)}" fill="none" stroke="${c.ink}" stroke-width="3.6" stroke-linecap="round"/>`;
   switch (expr) {
-    case 'calm': case 'celebrate': return arc(L) + arc(R);
+    case 'calm': case 'celebrate': case 'joy': return arc(L) + arc(R);
     case 'sleep': return `<path d="M${L - 8} ${Y + 1} Q${L} ${Y + 6} ${L + 8} ${Y + 1}" fill="none" stroke="${c.ink}" stroke-width="3.2" stroke-linecap="round"/><path d="M${R - 8} ${Y + 1} Q${R} ${Y + 6} ${R + 8} ${Y + 1}" fill="none" stroke="${c.ink}" stroke-width="3.2" stroke-linecap="round"/>`;
     case 'wink': case 'cheer': return open(L) + arc(R);
     case 'surprised': return open(L, 1.12) + open(R, 1.12);
@@ -35,7 +60,7 @@ function eyes(expr, c, id) {
 }
 function mouth(expr, c, kind) {
   const Y = 131;
-  if (kind === 'mochi' && (expr === 'happy' || expr === 'calm' || expr === 'curious' || expr === 'cook' || expr === 'wink' || expr === 'think')) {
+  if (kind === 'mochi' && (expr === 'calm' || expr === 'curious' || expr === 'cook' || expr === 'wink' || expr === 'think')) {
     return `<path d="M93 ${Y - 1} q3.5 4.5 7 0 q3.5 4.5 7 0" fill="none" stroke="${c.ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
   switch (expr) {
@@ -45,10 +70,10 @@ function mouth(expr, c, kind) {
     case 'sleep': return `<ellipse cx="100" cy="${Y + 2}" rx="3.6" ry="2.6" fill="${c.ink}" opacity=".8"/>`;
     case 'celebrate': case 'cheer': return `<path d="M88 ${Y - 2} Q100 ${Y + 17} 112 ${Y - 2} Z" fill="${c.ink}"/><path d="M93 ${Y + 6} Q100 ${Y + 12} 107 ${Y + 6} Q100 ${Y + 3} 93 ${Y + 6}Z" fill="#E98A7E"/>`;
     case 'calm': return `<path d="M93 ${Y} Q100 ${Y + 6} 107 ${Y}" fill="none" stroke="${c.ink}" stroke-width="2.8" stroke-linecap="round"/>`;
-    default: return `<path d="M91 ${Y - 1} Q100 ${Y + 11} 109 ${Y - 1} Z" fill="${c.ink}"/><path d="M95 ${Y + 4} Q100 ${Y + 8} 105 ${Y + 4} Q100 ${Y + 2} 95 ${Y + 4}Z" fill="#E98A7E"/>`;
+    default: return `<path d="M88.5 ${Y - 2} Q100 ${Y - 3.5} 111.5 ${Y - 2} Q110.5 ${Y + 12.5} 100 ${Y + 12.5} Q89.5 ${Y + 12.5} 88.5 ${Y - 2}Z" fill="${c.ink}"/><path d="M93.5 ${Y + 7.5} Q100 ${Y + 2.5} 106.5 ${Y + 7.5} Q104.5 ${Y + 12.2} 100 ${Y + 12.2} Q95.5 ${Y + 12.2} 93.5 ${Y + 7.5}Z" fill="#F2857A"/>`;
   }
 }
-const cheeks = (c) => `<ellipse cx="68" cy="126" rx="9" ry="5.6" fill="${c.cheek}" opacity=".62"/><ellipse cx="132" cy="126" rx="9" ry="5.6" fill="${c.cheek}" opacity=".62"/>`;
+const cheeks = (c) => `<ellipse cx="67" cy="126" rx="10" ry="6.4" fill="${c.cheek}" opacity=".72"/><ellipse cx="133" cy="126" rx="10" ry="6.4" fill="${c.cheek}" opacity=".72"/>`;
 
 // ------------------------------------------------------------------ limbs
 function arms(pose, c, g) {
@@ -66,16 +91,16 @@ const feet = (c) => `<ellipse cx="80" cy="176" rx="14" ry="7.5" fill="${c.foot}"
 // ------------------------------------------------------------------ bodies
 function brote(c, g, stage) {
   const leaves = [
-    `<path d="M100 54 C99 44 99 38 101 30" stroke="#6F955E" stroke-width="4" fill="none" stroke-linecap="round"/>`,
-    `<g class="m-leaf-l" style="transform-origin:100px 34px"><path d="M100 34 C88 20 70 22 66 30 C72 40 90 42 100 34Z" fill="url(#${g}l)"/><path d="M98 34 C88 30 78 29 70 30" stroke="#6E9A58" stroke-width="1.6" fill="none" opacity=".6"/></g>`,
-    `<g class="m-leaf-r" style="transform-origin:101px 30px"><path d="M101 30 C108 14 128 12 134 19 C130 30 112 36 101 30Z" fill="url(#${g}l)"/><path d="M103 29 C112 24 122 21 130 20" stroke="#6E9A58" stroke-width="1.6" fill="none" opacity=".6"/></g>`,
+    `<path d="M100 54 C99 44 99 38 101 30" stroke="${c.stem}" stroke-width="4.4" fill="none" stroke-linecap="round"/>`,
+    `<g class="m-leaf-l" style="transform-origin:100px 34px"><path d="M100 34 C88 18 68 20 63 29 C70 41 90 43 100 34Z" fill="url(#${g}l)"/><path d="M98 34 C88 30 77 28 68 29" stroke="${c.vein}" stroke-width="1.7" fill="none" opacity=".55" stroke-linecap="round"/></g>`,
+    `<g class="m-leaf-r" style="transform-origin:101px 30px"><path d="M101 30 C108 12 130 10 137 18 C132 31 112 37 101 30Z" fill="url(#${g}l)"/><path d="M103 29 C112 24 123 20 132 19" stroke="${c.vein}" stroke-width="1.7" fill="none" opacity=".55" stroke-linecap="round"/></g>`,
   ];
   if (stage >= 2) leaves.push(`<g class="m-leaf-l" style="transform-origin:100px 42px"><path d="M100 44 C92 40 84 44 82 48 C88 52 96 50 100 44Z" fill="url(#${g}l)"/></g>`);
   if (stage >= 3) leaves.push(`<g class="m-bud"><circle cx="101" cy="22" r="7.5" fill="#EFA99B"/><circle cx="101" cy="22" r="3.4" fill="#F6D88E"/></g>`);
   if (stage >= 4) leaves.push(`<g><circle cx="93" cy="19" r="5" fill="#F3B9AD"/><circle cx="109" cy="19" r="5" fill="#F3B9AD"/><circle cx="101" cy="12" r="5" fill="#F3B9AD"/><circle cx="101" cy="26" r="5" fill="#F3B9AD"/><circle cx="101" cy="19" r="4" fill="#F6D88E"/></g>`);
   return `<g class="m-sprout">${leaves.join('')}</g>
     <path d="M100 50 C142 50 162 88 162 124 C162 160 134 178 100 178 C66 178 38 160 38 124 C38 88 58 50 100 50Z" fill="url(#${g}b)"/>
-    <ellipse cx="100" cy="150" rx="38" ry="22" fill="#fff" opacity=".12"/>`;
+    <ellipse cx="100" cy="150" rx="38" ry="22" fill="#fff" opacity=".12"/><ellipse cx="74" cy="78" rx="16" ry="9" fill="#fff" opacity=".22" transform="rotate(-28 74 78)"/>`;
 }
 function mochi(c, g, stage) {
   return `<g class="m-tail" style="transform-origin:150px 160px"><path d="M146 162 C176 160 184 126 168 112 C162 108 156 114 162 120 C170 130 164 150 144 152Z" fill="url(#${g}b)"/><path d="M166 113 C162 109 157 113 160 118 C164 116 167 117 168 120 C170 117 169 114 166 113Z" fill="${c.patch[1]}"/></g>
@@ -83,7 +108,7 @@ function mochi(c, g, stage) {
     <path d="M142 76 L146 38 C146 34 142 32 139 35 L112 58Z" fill="${c.patch[0]}"/><path d="M138 64 L140 44 L122 58Z" fill="${c.ear}"/>
     <path d="M100 54 C144 54 164 90 164 126 C164 162 136 178 100 178 C64 178 36 162 36 126 C36 90 56 54 100 54Z" fill="url(#${g}b)"/>
     <path d="M118 57 C138 60 154 74 160 92 C146 92 130 86 122 74 C118 68 116 62 118 57Z" fill="url(#${g}p)" opacity=".95"/>
-    <g stroke="#C8B49A" stroke-width="1.6" stroke-linecap="round" opacity=".7"><path d="M60 124 L46 121"/><path d="M60 130 L46 132"/><path d="M140 124 L154 121"/><path d="M140 130 L154 132"/></g>
+    <g stroke="${c.whisker}" stroke-width="1.6" stroke-linecap="round" opacity=".75"><path d="M60 124 L46 121"/><path d="M60 130 L46 132"/><path d="M140 124 L154 121"/><path d="M140 130 L154 132"/></g>
     <path d="M96.5 123.5 h7 l-3.5 3.6z" fill="#D98C7E" stroke="#D98C7E" stroke-width="2" stroke-linejoin="round"/>
     ${stage >= 3 ? `<path d="M76 154 C88 162 112 162 124 154 L120 166 C108 170 92 170 80 166Z" fill="#E5A59A"/><circle cx="100" cy="166" r="4" fill="#F6D88E"/>` : ''}`;
 }
@@ -94,7 +119,7 @@ function oli(c, g, stage) {
     <path d="M100 56 C144 56 164 92 164 128 C164 162 136 178 100 178 C64 178 36 162 36 128 C36 92 56 56 100 56Z" fill="url(#${g}b)"/>
     <path d="M100 116 C122 110 146 118 150 134 C150 160 128 176 100 176 C72 176 50 160 50 134 C54 118 78 110 100 116Z" fill="url(#${g}m)"/>
     <ellipse cx="100" cy="124" rx="5.4" ry="3.9" fill="${c.tip}"/><ellipse cx="98.6" cy="122.8" rx="1.6" ry="1" fill="#fff" opacity=".6"/>
-    ${stage >= 3 ? `<path d="M64 150 C80 160 120 160 136 150 L138 160 C120 170 80 170 62 160Z" fill="#78947A"/><path d="M126 156 l10 18 l6 -3 l-8 -16z" fill="#6C8A6E"/>` : ''}`;
+    ${stage >= 3 ? `<path d="M64 150 C80 160 120 160 136 150 L138 160 C120 170 80 170 62 160Z" fill="#45B07A"/><path d="M126 156 l10 18 l6 -3 l-8 -16z" fill="#2E9A63"/>` : ''}`;
 }
 
 // ------------------------------------------------------------------ wearables
@@ -128,23 +153,24 @@ export function mascotSVG(kind = 'brote', o = {}) {
   const g = (o.uid || 'm' + (++n)) + k;
   const expr = o.expr || 'happy';
   const pose = o.pose || (expr === 'celebrate' || expr === 'cheer' ? 'cheer' : expr === 'think' ? 'think' : 'idle');
+  const showArms = o.arms !== false, showFeet = o.feet !== false, showShadow = o.shadow !== false;
   const stage = o.stage || 1;
   const body = k === 'brote' ? brote(c, g, stage) : k === 'mochi' ? mochi(c, g, stage) : oli(c, g, stage);
   const sparkles = expr === 'celebrate' ? `<g class="m-spark"><path d="M34 60 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z" fill="#F6D88E"/><path d="M164 50 l2.4 5.6 5.6 2.4 -5.6 2.4 -2.4 5.6 -2.4 -5.6 -5.6 -2.4 5.6 -2.4z" fill="#E5A59A"/><circle cx="150" cy="84" r="3" fill="#B9D3B2"/><circle cx="48" cy="92" r="2.5" fill="#E5A59A"/></g>` : '';
   const zzz = expr === 'sleep' ? `<g class="m-z" fill="#8C9A90" font-family="Bricolage Grotesque, system-ui, sans-serif" font-weight="700"><text x="146" y="70" font-size="16">z</text><text x="160" y="54" font-size="12">z</text></g>` : '';
-  return `<svg viewBox="0 0 200 200" class="mascot m-${k} e-${expr}${o.still ? ' still' : ''}" role="img" aria-label="${MASCOTS[k].name}" xmlns="http://www.w3.org/2000/svg">
+  return `<svg viewBox="0 0 200 200" class="mascot m-${k} e-${expr}${o.still ? ' still' : ''}${o.cls ? ' ' + o.cls : ''}" ${o.attrs || ''} role="img" aria-label="${MASCOTS[k].name}" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <radialGradient id="${g}b" cx="38%" cy="30%" r="78%"><stop offset="0" stop-color="${c.body[0]}"/><stop offset=".55" stop-color="${c.body[1]}"/><stop offset="1" stop-color="${c.body[2]}"/></radialGradient>
     <radialGradient id="${g}a" cx="35%" cy="25%" r="90%"><stop offset="0" stop-color="${c.body[0]}"/><stop offset="1" stop-color="${c.arm}"/></radialGradient>
-    <linearGradient id="${g}l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B5D896"/><stop offset="1" stop-color="#7FAA66"/></linearGradient>
+    <linearGradient id="${g}l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${(c.leaf || ['#B2E188'])[0]}"/><stop offset="1" stop-color="${(c.leaf || ['', '#5EA443'])[1]}"/></linearGradient>
     ${c.patch ? `<linearGradient id="${g}p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.patch[0]}"/><stop offset="1" stop-color="${c.patch[1]}"/></linearGradient>` : ''}
     ${c.mask ? `<radialGradient id="${g}m" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="${c.mask[0]}"/><stop offset="1" stop-color="${c.mask[1]}"/></radialGradient>` : ''}
   </defs>
-  <ellipse cx="100" cy="184" rx="52" ry="7" fill="#333C35" opacity=".10" class="m-shadow"/>
+  ${showShadow ? `<ellipse cx="100" cy="184" rx="52" ry="7" fill="#1B3426" opacity=".10" class="m-shadow"/>` : ''}
   <g class="m-body">
-    ${feet(c)}
+    ${showFeet ? feet(c) : ''}
     ${body}
-    ${arms(pose, c, g)}
+    ${showArms ? arms(pose, c, g) : ''}
     <g class="m-face">${cheeks(c)}${eyes(expr, c, g)}${mouth(expr, c, k)}</g>
     ${wear(k, o.wear || [], g)}
     ${propSvg(o.prop)}

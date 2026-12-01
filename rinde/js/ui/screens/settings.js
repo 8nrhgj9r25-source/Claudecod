@@ -1,12 +1,13 @@
 // Rinde — settings, notices and credits.
 import { html, useState } from '../h.js';
 import { Screen, Em, EmTile, Icon, Tag, Sheet, Switch, Stepper, Mascot, Notice, Confirm, Actions } from '../kit.js';
+import { CompanionPicker } from './onboarding.js';
+import { NameSheet } from './mes.js';
 import { push, go, openSheet, closeSheet, toast, back } from '../nav.js';
 import { S, meta, setMeta, setProfile, setSettings, setMascot, setGame, exportData, importData, resetAll, all, patch, put } from '../../core/store.js';
 import { money, relDays, today } from '../../core/util.js';
 import { STORES, DIETS, DISLIKE_OPTIONS, INGREDIENTS, DEFAULT_STAPLES } from '../../data/catalog.js';
 import { MASCOTS } from '../../mascot/art.js';
-import { SLOTS, SLOT_LABEL } from '../../domain/planner.js';
 import { importSeed, seedSummary } from '../../domain/purchases.js';
 import { noticesList, refreshNotices } from '../../domain/insights.js';
 import { BudgetSheet } from './mes.js';
@@ -17,6 +18,13 @@ import { cloudStatus } from '../../core/db.js';
 const Row = ({ icon, em, title, sub, right, onClick }) => html`<${onClick ? 'button' : 'div'} class="li" onClick=${onClick}>
   ${em ? html`<${EmTile} n=${em} s=${24} />` : html`<span class="em-tile"><${Icon} n=${icon} /></span>`}
   <div class="li-main"><div class="li-title">${title}</div>${sub ? html`<div class="li-sub">${sub}</div>` : null}</div>${right !== undefined ? right : onClick ? html`<${Icon} n="right" className="chev" />` : null}</${onClick ? 'button' : 'div'}>`;
+
+function CompanionSheet() {
+  const [k, setK] = useState(meta().mascot.kind || 'oli');
+  return html`<${Sheet} title="Tu compañero" foot=${html`<button class="btn block" onClick=${() => { setMascot({ kind: k, visible: true }); closeSheet(); toast(`${MASCOTS[k].name} te acompaña`); }}>Elegir a ${MASCOTS[k].name}</button>`}>
+    <${CompanionPicker} value=${k} onChange=${setK} />
+  </${Sheet}>`;
+}
 
 function StaplesSheet() {
   const [sel, setSel] = useState(new Set(meta().profile.staples || []));
@@ -69,12 +77,12 @@ export function SettingsScreen() {
   return html`<${Screen} title="Ajustes">
     <div class="g-title">Tu casa</div>
     <div class="group" style="margin:0 var(--gutter)">
+      <${Row} em="corazon" title="Tu nombre" sub=${p.name ? p.name : 'Para saludarte cada día'} onClick=${() => openSheet(NameSheet)} />
       <${Row} em="casa" title="Personas" right=${html`<${Stepper} value=${p.people} min=${1} max=${10} onChange=${(v) => setProfile({ people: v })} />`} />
       <${Row} em="hucha" title="Presupuesto mensual" sub=${p.budget ? money(p.budget) : 'Sin presupuesto'} onClick=${() => openSheet(BudgetSheet)} />
       <${Row} em="sal" title="Básicos de despensa" sub=${`${(p.staples || []).length} básicos que siempre tienes`} onClick=${() => openSheet(StaplesSheet)} />
     </div>
     <div class="pad mt-m"><p class="muted" style="font-size:13px;margin-bottom:8px">Supermercados habituales</p><div class="chips wrap" style="padding:0">${STORES.filter((s) => s !== 'Otro').map((s) => html`<button class=${'chip' + (p.stores.includes(s) ? ' on' : '')} onClick=${() => setProfile({ stores: toggleArr(p.stores, s) })}>${s}</button>`)}</div></div>
-    <div class="pad mt-m"><p class="muted" style="font-size:13px;margin-bottom:8px">Comidas que planificas</p><div class="chips wrap" style="padding:0">${SLOTS.map((s) => html`<button class=${'chip' + (p.slots[s] ? ' on' : '')} onClick=${() => setProfile({ slots: { ...p.slots, [s]: !p.slots[s] } })}>${SLOT_LABEL[s]}</button>`)}</div></div>
 
     <div class="g-title mt-m">Ahorro</div>
     <div class="group" style="margin:0 var(--gutter)">
@@ -89,8 +97,11 @@ export function SettingsScreen() {
       <p class="muted" style="font-size:13px;margin:14px 0 8px">Tiempo para cocinar</p><div class="chips wrap" style="padding:0">${[['rapido', 'Poco'], ['normal', 'Normal'], ['disfruto', 'Sin prisa']].map(([v, l]) => html`<button class=${'chip' + (p.cookTime === v ? ' on' : '')} onClick=${() => setProfile({ cookTime: v })}>${l}</button>`)}</div></div>
 
     <div class="g-title mt-m">Compañero</div>
-    <div class="pad"><div class="row-flex" style="gap:10px">${['brote', 'mochi', 'oli'].map((k) => html`<button class=${'pick' + (mc.kind === k ? ' on' : '')} style="flex-direction:column;gap:2px;padding:8px 4px;text-align:center" onClick=${() => setMascot({ kind: k, visible: true })} aria-pressed=${mc.kind === k}><${Mascot} kind=${k} expr=${mc.kind === k ? 'happy' : 'calm'} still size=${72} /><b style="font-size:14px">${MASCOTS[k].name}</b></button>`)}</div>
-      ${mc.kind ? html`<button class="link mt-s" onClick=${() => setMascot({ kind: null })}>Usar la app sin mascota</button>` : null}</div>
+    <div class="pad"><button class="card press row-flex" style="width:100%;text-align:left;gap:12px;padding:10px 14px 10px 8px" onClick=${() => openSheet(CompanionSheet)}>
+      ${mc.kind ? html`<${Mascot} kind=${mc.kind} expr="happy" still size=${76} /><div style="flex:1;min-width:0"><b style="font-size:17px">${MASCOTS[mc.kind].name}</b><div class="muted" style="font-size:13.5px">${MASCOTS[mc.kind].traits.join(' · ')}</div><div class="link" style="padding:4px 0 0;font-size:13.5px">Cambiar de compañero</div></div>`
+        : html`<${Em} n="regalo" s=${44} /><div style="flex:1"><b>Sin compañero</b><div class="muted" style="font-size:13.5px">Elige a Oli, Monchi o Brote cuando quieras</div></div>`}
+      <${Icon} n="right" className="chev" /></button>
+      ${mc.kind ? html`<button class="link mt-s" onClick=${() => setMascot({ kind: null })}>Usar la app sin compañero</button>` : null}</div>
     ${mc.kind ? html`<div class="group mt-m" style="margin:12px var(--gutter) 0">
       <${Row} icon="eye" title="Mostrar a ${MASCOTS[mc.kind].name}" right=${html`<${Switch} on=${mc.visible !== false} onChange=${(v) => setMascot({ visible: v })} label="Mostrar mascota" />`} />
       <${Row} icon="sparkle" title="Mensajes y consejos" sub="Aparece de vez en cuando, nunca insiste" right=${html`<${Switch} on=${mc.messages !== false} onChange=${(v) => setMascot({ messages: v })} label="Mensajes" />`} />
@@ -151,7 +162,7 @@ export function CreditsScreen() {
     <div class="group mt-m" style="margin:12px var(--gutter) 0">${photos.map(([slug, c]) => { const r = getRecipe(slug); return html`<div class="li noicon"><div class="li-main"><div class="li-title" style="font-size:14px">${r ? r.short || r.name : slug}</div><div class="li-sub">${c.author || 'Autor desconocido'} · ${c.license}${c.url ? html` · <a href=${c.url} target="_blank" rel="noopener" style="color:var(--sage-ink)">origen</a>` : ''}</div></div></div>`; })}</div>
     <div class="pad stack mt-m">
       <div class="card flat"><b>Ilustraciones 3D</b><p class="muted" style="font-size:14px;margin-top:4px">Fluent Emoji de Microsoft (licencia MIT).</p></div>
-      <div class="card flat"><b>Mascotas</b><p class="muted" style="font-size:14px;margin-top:4px">Brote, Mochi y Oli son ilustraciones originales dibujadas para Rinde.</p></div>
+      <div class="card flat"><b>Mascotas</b><p class="muted" style="font-size:14px;margin-top:4px">Oli, Monchi y Brote son ilustraciones originales dibujadas para Rinde. El logo los reúne a los tres.</p></div>
       <div class="card flat"><b>Tipografías</b><p class="muted" style="font-size:14px;margin-top:4px">Bricolage Grotesque y Figtree (SIL Open Font License).</p></div>
       <div class="card flat"><b>Software</b><p class="muted" style="font-size:14px;margin-top:4px">Preact (MIT), htm (Apache 2.0), Tesseract.js y su modelo de español (Apache 2.0), pdf.js (Apache 2.0).</p></div>
     </div>

@@ -353,6 +353,48 @@ r({ id: 'crema-puerro', name: 'Crema de puerro y patata', short: 'Crema de puerr
   steps: [['Pocha el puerro y la cebolla.', 8], ['Añade la patata, cubre con agua y el caldo.', 20], ['Tritura con la leche.']],
   tip: 'Usa también la parte verde del puerro en el caldo: más sabor y nada se tira.', tools: ['Olla', 'Batidora'] });
 
+r({ id: 'flan-huevo', name: 'Flan de huevo casero', short: 'Flan de huevo',
+  desc: 'El de toda la vida: cuatro ingredientes, caramelo casero y una textura que tiembla al servirlo.',
+  type: 'postre', meals: ['merienda'], cuisine: 'española', time: [15, 45], diff: 2, serves: 6, tags: ['horno'],
+  ings: [['huevo', 4, 'ud'], ['leche', 500, 'ml'], ['azucar', 200, 'g', { note: '120 g para el flan y 80 g para el caramelo' }], ['limon', 1, 'ud', { opt: true, note: 'la piel' }], ['canela', 1, 'pizca', { opt: true }]],
+  steps: [['Haz el caramelo: funde 80 g de azúcar a fuego medio sin remover hasta que esté dorado y cúbrelo en el fondo de la flanera.', 6], ['Calienta la leche con la piel de limón y deja que repose unos minutos.', 5], ['Bate los huevos con el resto del azúcar, añade la leche colada y vierte sobre el caramelo.'], ['Cuece al baño maría en el horno a 170 °C hasta que al pinchar salga limpio.', 45], ['Deja que enfríe y guárdalo en la nevera al menos 4 horas antes de desmoldar.']],
+  tip: 'De un día para otro está todavía mejor: el caramelo se vuelve salsa.', tools: ['Horno', 'Flanera o moldes'] });
+
+r({ id: 'natillas', name: 'Natillas caseras con galleta', short: 'Natillas caseras',
+  desc: 'Cremosas, con su canela y la galleta encima. En veinte minutos y con lo que suele haber en casa.',
+  type: 'postre', meals: ['merienda'], cuisine: 'española', time: [10, 18], diff: 1, serves: 4, tags: [],
+  ings: [['leche', 500, 'ml'], ['huevo', 3, 'ud', { note: 'solo las yemas' }], ['azucar', 100, 'g'], ['harina', 25, 'g', { note: 'mejor maicena' }], ['canela', 1, 'rama'], ['limon', 1, 'ud', { opt: true, note: 'la piel' }], ['galletas', 4, 'ud', { opt: true }]],
+  steps: [['Calienta la leche con la canela y la piel de limón, sin que llegue a hervir, y déjala reposar.', 8], ['Mezcla las yemas con el azúcar y la maicena hasta que no queden grumos.'], ['Cuela la leche sobre la mezcla y cocina a fuego bajo sin dejar de remover hasta que espese.', 8], ['Reparte en cuencos, pon una galleta encima y deja enfriar.']],
+  tip: 'Guarda las claras: valen para una tortilla o unos merengues. Aquí no se tira nada.', tools: ['Cazo', 'Varillas'] });
+
+r({ id: 'galletas-avena', name: 'Galletas de avena y plátano', short: 'Galletas de avena',
+  desc: 'Dos ingredientes y un horno: la mejor salida para los plátanos con manchas.',
+  type: 'postre', meals: ['merienda', 'desayuno'], cuisine: 'casera', time: [10, 15], diff: 1, serves: 4, tags: ['aprovechamiento', 'horno'],
+  ings: [['platano', 2, 'ud', { note: 'cuanto más maduros, mejor' }], ['avena', 150, 'g'], ['chocolate', 40, 'g', { opt: true }], ['canela', 1, 'pizca', { opt: true }]],
+  steps: [['Precalienta el horno a 180 °C y chafa los plátanos con un tenedor.', 3], ['Mezcla con la avena, la canela y el chocolate troceado.'], ['Forma bolitas, aplánalas sobre papel de horno y hornea hasta que se doren.', 15]],
+  tip: 'Aguantan cinco días en un bote cerrado. Si las quieres más crujientes, dales 3 minutos más.', tools: ['Horno', 'Bandeja'] });
+
+r({ id: 'magdalenas', name: 'Magdalenas caseras', short: 'Magdalenas',
+  desc: 'Esponjosas y con su copete de azúcar, como las de la panadería pero hechas en casa.',
+  type: 'postre', meals: ['desayuno', 'merienda'], cuisine: 'española', time: [15, 16], diff: 1, serves: 6, tags: ['horno'],
+  ings: [['huevo', 3, 'ud'], ['azucar', 150, 'g'], ['aceite', 150, 'ml'], ['leche', 75, 'ml'], ['harina', 200, 'g'], ['levadura', 1, 'sobre'], ['limon', 1, 'ud', { opt: true, note: 'la ralladura' }]],
+  steps: [['Bate los huevos con el azúcar hasta que blanqueen y doblen su volumen.', 5], ['Añade el aceite, la leche y la ralladura de limón.'], ['Incorpora la harina con la levadura y deja la masa 30 minutos en la nevera.', 30], ['Llena las cápsulas hasta dos tercios, espolvorea azúcar y hornea a 200 °C.', 16]],
+  tip: 'El secreto del copete: masa bien fría y horno muy caliente.', tools: ['Horno', 'Cápsulas', 'Varillas'] });
+
+r({ id: 'tarta-queso', name: 'Tarta de queso al horno', short: 'Tarta de queso',
+  desc: 'Cremosa por dentro y tostada por fuera, sin base ni complicaciones.',
+  type: 'postre', meals: ['merienda'], cuisine: 'española', time: [10, 35], diff: 1, serves: 8, tags: ['horno'],
+  ings: [['queso-crema', 400, 'g'], ['huevo', 3, 'ud'], ['nata', 200, 'ml'], ['azucar', 120, 'g'], ['harina', 15, 'g'], ['galletas', 8, 'ud', { opt: true, note: 'si quieres base' }], ['mantequilla', 40, 'g', { opt: true, alt: ['margarina'] }]],
+  steps: [['Precalienta el horno a 200 °C y forra el molde con papel de horno arrugado.', 3], ['Bate el queso con el azúcar; añade los huevos de uno en uno.'], ['Incorpora la nata y la harina tamizada sin batir de más.'], ['Hornea hasta que esté dorada por fuera y aún tiemble en el centro.', 32], ['Deja enfriar a temperatura ambiente y después en la nevera.']],
+  tip: 'Debe salir del horno temblando: termina de cuajar mientras se enfría.', tools: ['Horno', 'Molde redondo', 'Varillas'] });
+
+r({ id: 'compota-manzana', name: 'Compota de manzana con canela', short: 'Compota de manzana',
+  desc: 'Para las manzanas arrugadas o con golpes: quince minutos al fuego y un postre que huele a casa.',
+  type: 'postre', meals: ['merienda', 'desayuno'], cuisine: 'casera', time: [10, 15], diff: 1, serves: 4, tags: ['aprovechamiento'],
+  ings: [['manzana', 4, 'ud'], ['azucar', 2, 'cda', { opt: true, alt: ['miel'] }], ['canela', 1, 'cdta'], ['limon', 1, 'ud', { opt: true, note: 'unas gotas' }]],
+  steps: [['Pela las manzanas, quítales el corazón y córtalas en dados.', 5], ['Cuécelas tapadas con la canela, el azúcar y un chorrito de agua a fuego bajo.', 15], ['Cháfalas con un tenedor o tritúralas, según te guste.']],
+  tip: 'Aguanta cinco días en la nevera y se congela muy bien. Va genial con yogur.', tools: ['Cazo'] });
+
 r({ id: 'arroz-con-leche', name: 'Arroz con leche',
   desc: 'Postre de cuchara con canela y limón, con ingredientes que casi siempre tienes.',
   type: 'postre', meals: ['merienda'], cuisine: 'española', time: [5, 40], diff: 1, serves: 4, tags: [],
