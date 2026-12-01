@@ -2,7 +2,7 @@
 import { html, useState, useRef, cx } from './h.js';
 import { Img, Em, Icon, Tag, Ring } from './kit.js';
 import { push } from './nav.js';
-import { analyze, tagsFor, imgOf, totalTime, recipeState } from '../domain/kitchen.js';
+import { analyze, imgOf, totalTime, recipeState, whyLine } from '../domain/kitchen.js';
 import { TYPE_LABEL } from '../data/recipes.js';
 import { toggleFav } from '../actions.js';
 import { money, monthName, dateShort } from '../core/util.js';
@@ -16,19 +16,19 @@ export function HaveLine({ a }) {
   return html`<span class="have some">Tienes ${a.have}/${a.needed}</span>`;
 }
 
-export function RecipeCard({ r, wide, servings, onOpen, showTags = 2 }) {
+export function RecipeCard({ r, wide, servings, onOpen }) {
   const a = analyze(r, servings);
-  const tags = tagsFor(r, a).filter(([k]) => k !== 'favorita').slice(0, showTags);
+  const why = whyLine(r, a);
   const fav = recipeState(r.id).fav;
   return html`<button class=${cx('rcard press', wide && 'wide')} onClick=${onOpen || (() => push('recipe', { id: r.id }))}>
     <${Img} src=${imgOf(r)} alt="" fallback=${typeEmoji(r)}>
-      <div class="tags">${tags.map(([k, l]) => html`<${Tag} kind="glass">${k === 'sin-compras' ? html`<${Icon} n="check" s=${13} w=${2.6} />` : null}${l}</${Tag}>`)}</div>
       <span class="icon-btn glass fav" role="button" aria-label=${fav ? 'Quitar de favoritas' : 'Guardar en favoritas'} onClick=${(e) => { e.stopPropagation(); if (toggleFav(r.id)) leafFly(1); }}>
         <${Icon} n=${fav ? 'heartFill' : 'heart'} s=${18} className=${fav ? 'up' : ''} />
       </span>
     </${Img}>
     <h4>${r.short || r.name}</h4>
-    <div class="meta"><span><${Icon} n="clock" s=${14} />${totalTime(r)} min</span><span>${money(a.perServing)}/ración</span><${HaveLine} a=${a} /></div>
+    <div class="meta"><span><${Icon} n="clock" s=${14} />${totalTime(r)} min</span><span>${money(a.perServing)}/ración</span></div>
+    <span class=${'why ' + why.kind}>${why.kind === 'have' ? html`<${Icon} n="check" s=${14} w=${2.8} />` : null}${why.text}</span>
   </button>`;
 }
 
@@ -53,14 +53,13 @@ export function ChallengeArt({ emoji, size = 1 }) {
 }
 export function ChallengeCard({ def, state, pr, onOpen }) {
   const active = state && (state.status === 'active' || state.status === 'paused');
+  const done = state && state.status === 'completed';
   return html`<button class=${'ch-card press tint-' + def.tint} onClick=${onOpen}>
     <${ChallengeArt} emoji=${def.emoji} />
     <h4>${def.name}</h4>
-    <div class="meta">
-      ${active ? html`<span style="font-weight:700;color:var(--ink)">${pr.value}/${pr.goal} ${def.unit}</span><span>${state.status === 'paused' ? 'En pausa' : ''}</span>`
-        : state && state.status === 'completed' ? html`<span class="down" style="font-weight:700"><${Icon} n="check" s=${14} w=${2.4} />Completado</span>`
-        : html`<span>${def.days} días</span><span><${Em} n="hoja" s=${16} />${def.pts}</span>`}
-    </div>
+    <p class="ch-goal">${def.goalText}</p>
+    ${active ? html`<div class="ch-prog"><div class="meter thin"><i style=${`width:${Math.round(pr.pct * 100)}%`}></i></div><span>${def.budget ? (state.status === 'paused' ? 'En pausa' : 'En curso') : `${pr.value}/${pr.goal}`}</span></div>`
+      : html`<div class="meta">${done ? html`<span class="down" style="font-weight:700"><${Icon} n="check" s=${14} w=${2.4} />Conseguido</span>` : html`<span><${Icon} n="clock" s=${13} />${def.days} días</span>`}<span><${Em} n="hoja" s=${16} />${def.pts}</span></div>`}
   </button>`;
 }
 

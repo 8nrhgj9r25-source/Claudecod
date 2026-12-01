@@ -5,8 +5,19 @@ import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, existsSy
 import { join, relative, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { splashHTML } from './splash.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+// opening screen: regenerate the inline block in index.html so it shows before any module loads
+{
+  const file = join(ROOT, 'index.html');
+  const html = readFileSync(file, 'utf8');
+  const a = html.indexOf('<!-- splash:start'), b = html.indexOf('<!-- splash:end -->');
+  if (a < 0 || b < 0) throw new Error('index.html: splash markers not found');
+  const next = html.slice(0, a) + splashHTML() + html.slice(b + '<!-- splash:end -->'.length);
+  if (next !== html) writeFileSync(file, next);
+}
 const walk = (d) => readdirSync(join(ROOT, d)).flatMap((f) => { const p = join(d, f); return statSync(join(ROOT, p)).isDirectory() ? walk(p) : [p]; });
 
 // app shell: everything needed to open the app offline
@@ -71,6 +82,7 @@ if (process.argv.includes('--artifact')) {
 ${css}
 </style>
 <div id="app"></div>
+${splashHTML()}
 <script type="module" src="js/main.js"></script>
 `;
   const out = join(ROOT, 'dist-artifact');

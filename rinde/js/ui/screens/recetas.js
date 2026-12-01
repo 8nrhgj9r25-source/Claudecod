@@ -4,23 +4,22 @@ import { Page, Em, Icon, Tag, SecH, Img, Notice, Sheet } from '../kit.js';
 import { RecipeCard, typeEmoji } from '../cards.js';
 import { push, openSheet, closeSheet, toast } from '../nav.js';
 import { S, all, put, meta } from '../../core/store.js';
-import { uid, money, hour } from '../../core/util.js';
-import { collections, search, analyze, imgOf, totalTime, tagsFor, recommended, favorites, getRecipe, allRecipes, cookableNow } from '../../domain/kitchen.js';
-import { pantryRows, useSoonRows } from '../../domain/pantry.js';
+import { uid, money } from '../../core/util.js';
+import { search, analyze, imgOf, totalTime, tagsFor, recommended, favorites, getRecipe, allRecipes, cookableNow, mainCollections } from '../../domain/kitchen.js';
+import { pantryRows } from '../../domain/pantry.js';
 import { mealNow, mealSlot } from '../../domain/insights.js';
 import { ING, INGREDIENTS } from '../../data/catalog.js';
 import { TYPE_LABEL } from '../../data/recipes.js';
 
-const QUICK = [['have', 'Sin comprar nada'], ['fast', 'Rápidas'], ['cheap', 'Económicas'], ['veggie', 'Vegetarianas'], ['few', '5 ingredientes'], ['fav', 'Favoritas']];
 
 function Feature({ r }) {
   const a = analyze(r);
-  const tags = tagsFor(r, a).slice(0, 2);
+  const tags = tagsFor(r, a).slice(0, 1);
   return html`<button class="feature press" onClick=${() => push('recipe', { id: r.id })}>
     <${Img} src=${imgOf(r, 'l')} eager alt="" fallback=${typeEmoji(r)} />
     <div class="tags">${tags.map(([k, l]) => html`<${Tag} kind="glass">${l}</${Tag}>`)}</div>
     <div class="over"><span class="eyebrow" style="color:rgba(255,255,255,.8)">Para hoy</span><h3 style="margin-top:4px">${r.name}</h3>
-      <div class="meta"><span><${Icon} n="clock" s=${14} />${totalTime(r)} min</span><span>${money(a.perServing)}/ración</span><span>${a.canCook ? 'Tienes todo' : `Faltan ${a.missing.length}`}</span></div></div>
+      <div class="meta"><span><${Icon} n="clock" s=${14} />${totalTime(r)} min</span><span>${money(a.perServing)}/ración</span><span>${a.canCook ? 'Tienes todo' : a.missing.length === 1 ? 'Te falta 1 cosa' : `Te faltan ${a.missing.length}`}</span></div></div>
   </button>`;
 }
 
@@ -74,37 +73,42 @@ Devuelve SOLO un array JSON de 4 objetos: {"name": string, "desc": string (una f
   </${Sheet}>`;
 }
 
+// each way in keeps its own photo, so the five tiles are always easy to tell apart
+const COVER = { 'sin-compras': 'tortilla-patatas', rapidas: 'shakshuka', poco: 'lentejas-chorizo', desayunos: 'tortitas-platano', dulces: 'flan-huevo' };
+function CatTile({ c, big }) {
+  const r = getRecipe(COVER[c.id]) || c.list.find((x) => !x.user);
+  const n = c.list.length;
+  return html`<button class=${'cat press' + (big ? ' big' : '')} onClick=${() => push('collection', { id: c.id })}>
+    <${Img} src=${r ? imgOf(r, big ? 'l' : 's') : ''} alt="" fallback="plato" />
+    <span class="cat-em"><${Em} n=${c.em} s=${big ? 30 : 26} /></span>
+    <span class="cat-txt"><b>${c.title}</b><small>${n ? `${n} ${n === 1 ? 'receta' : 'recetas'} · ${c.short.toLowerCase()}` : c.id === 'sin-compras' ? 'Registra tu compra y te lo digo' : c.short}</small></span>
+  </button>`;
+}
+
 export function RecetasTab() {
   const [q, setQ] = useState('');
-  const [f, setF] = useState(null);
   const sample = useSample();
   const meal = mealNow();
-  const filters = f === 'have' ? { have: 'all' } : f === 'fast' ? { time: 20 } : f === 'cheap' ? { cheap: true } : f === 'veggie' ? { veggie: true } : f === 'few' ? { few: true } : f === 'fav' ? { fav: true } : {};
-  const searching = q.trim() || f;
-  const results = useMemo(() => (searching ? search(q, filters) : []), [q, f, S.recipeState, S.pantry, S.userRecipes]);
-  const cols = collections();
+  const results = useMemo(() => (q.trim() ? search(q, {}) : []), [q, S.recipeState, S.pantry, S.userRecipes]);
+  const cols = mainCollections();
   const featSlot = meal === 'merienda' ? 'cena' : meal === 'desayuno' ? 'comida' : mealSlot(meal);
   const top = cookableNow(30).find((r) => r.meals.includes(featSlot)) || recommended({ meal: featSlot, limit: 1 })[0];
-  const soon = useSoonRows();
-  const SKIP = new Set(['cereales', 'galletas', 'chocolate', 'ajo', 'caldo', 'perejil', 'cilantro', 'vinagre', 'salsa-soja', 'colorante', 'comino', 'curry', 'levadura', 'margarina', 'mantequilla', 'leche']);
-  const pantryKeys = [...new Set(pantryRows().filter((p) => p.key && !SKIP.has(p.key) && (p.state === 'ok' || p.state === 'soon') && ING[p.key] && !ING[p.key].staple && ING[p.key].cat !== 'despensa').map((p) => p.key))];
-  const ingChips = [...soon.map((s) => s.key).filter((k) => k && !SKIP.has(k)), ...pantryKeys].filter((k, i, a) => a.indexOf(k) === i).slice(0, 14);
+  const favs = favorites();
   const mine = all('userRecipes');
   return html`<${Page} id="tab-recetas" title="Recetas" right=${html`<button class="icon-btn" aria-label="Favoritas" onClick=${() => push('collection', { id: 'favoritas' })}><${Icon} n="heart" /></button>`}>
-    <div class="search mt-s"><${Icon} n="search" s=${20} /><input class="input" id="recipe-search" type="search" placeholder="Busca por receta o ingrediente" value=${q} onInput=${(e) => setQ(e.currentTarget.value)} />
+    <div class="search mt-s"><${Icon} n="search" s=${20} /><input class="input" id="recipe-search" type="search" placeholder="Busca una receta o un ingrediente" value=${q} onInput=${(e) => setQ(e.currentTarget.value)} />
       ${q ? html`<button class="icon-btn flat clear" aria-label="Borrar búsqueda" onClick=${() => setQ('')}><${Icon} n="x" s=${18} /></button>` : null}</div>
-    <div class="chips mt-m">${QUICK.map(([v, l]) => html`<button class=${'chip' + (f === v ? ' on' : '')} onClick=${() => setF(f === v ? null : v)}>${l}</button>`)}</div>
-    ${searching ? html`<div class="mt-m">
+    ${q.trim() ? html`<div class="mt-m">
       <p class="muted pad" style="margin-bottom:12px">${results.length} ${results.length === 1 ? 'receta' : 'recetas'}</p>
-      ${results.length ? html`<div class="rgrid">${results.map((r) => html`<${RecipeCard} r=${r} />`)}</div>` : html`<p class="pad muted">No hay recetas con esos criterios. Prueba con otro ingrediente.</p>`}
+      ${results.length ? html`<div class="rgrid">${results.map((r) => html`<${RecipeCard} r=${r} />`)}</div>` : html`<p class="pad muted">No hay recetas con eso. Prueba con otro ingrediente.</p>`}
     </div>` : html`<div>
       ${top ? html`<div class="mt-m"><${Feature} r=${top} /></div>` : null}
-      ${ingChips.length ? html`<div class="mt-l"><${SecH} title="¿Qué hago con…?" sub="Lo que tienes en casa" /><div class="chips">${ingChips.map((k) => html`<button class="chip" onClick=${() => push('collection', { id: 'ing:' + k })}><${Em} n=${ING[k].emoji} s=${22} />${ING[k].name}</button>`)}</div></div>` : null}
-      ${cols.map((c) => html`<div class="mt-l"><${SecH} title=${c.title} sub=${c.sub} link="Ver todas" onLink=${() => push('collection', { id: c.id })} />
-        <div class="hscroll">${c.list.slice(0, 10).map((r) => html`<${RecipeCard} r=${r} />`)}</div></div>`)}
+      <div class="mt-l"><${SecH} title="¿Qué te apetece?" /></div>
+      <div class="cats">${cols.map((c, i) => html`<${CatTile} c=${c} big=${i === 0} />`)}</div>
+      ${favs.length ? html`<div class="mt-l"><${SecH} title="Tus favoritas" link="Ver todas" onLink=${() => push('collection', { id: 'favoritas' })} /><div class="hscroll">${favs.slice(0, 8).map((r) => html`<${RecipeCard} r=${r} />`)}</div></div>` : null}
       ${mine.length ? html`<div class="mt-l"><${SecH} title="Tus ideas de Claude" /><div class="hscroll">${mine.map((r) => html`<${RecipeCard} r=${getRecipe(r.id)} />`)}</div></div>` : null}
       ${sample ? html`<div class="pad mt-l"><button class="card tint-sand row-flex press" style="width:100%;text-align:left;gap:12px" onClick=${() => openSheet(IdeasSheet, { sample })}><${Em} n="chispas" s=${38} /><div style="flex:1"><b>Pide ideas a Claude</b><div class="muted" style="font-size:13.5px">Recetas nuevas con lo que hay en tu despensa</div></div><${Icon} n="right" className="chev" /></button></div>` : null}
-      <p class="foot-note">${allRecipes().length} recetas · fotos de Wikimedia Commons (ver créditos en Ajustes)</p>
+      <p class="foot-note">${allRecipes().length} recetas · fotos de Wikimedia Commons (créditos en Ajustes)</p>
     </div>`}
   </${Page}>`;
 }

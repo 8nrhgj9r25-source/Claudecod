@@ -5,13 +5,13 @@ import { RecipeCard, typeEmoji } from '../cards.js';
 import { push, back, openSheet, closeSheet, toast, celebrate, go, replaceTop, nav } from '../nav.js';
 import { S, meta } from '../../core/store.js';
 import { money, today, addDays, weekday, dateMed, cap, uid, fromISO, startOfWeek, weekDays } from '../../core/util.js';
-import { getRecipe, analyze, tagsFor, imgOf, totalTime, recipeState, similar, collections, recipesWith, search, isVeggie } from '../../domain/kitchen.js';
+import { getRecipe, analyze, tagsFor, imgOf, totalTime, recipeState, similar, collections, mainCollections, recipesWith, search, isVeggie } from '../../domain/kitchen.js';
 import { DIFF_LABEL, TYPE_LABEL, CUISINE_LABEL, MEAL_LABEL } from '../../data/recipes.js';
 import { ING } from '../../data/catalog.js';
 import { qtyLabel } from '../../domain/units.js';
 import { addRecipeMissing } from '../../domain/list.js';
 import { pantryRows } from '../../domain/pantry.js';
-import { SLOT_LABEL, activeSlots, entries } from '../../domain/planner.js';
+import { SLOT_LABEL, MAIN_SLOTS, entries } from '../../domain/planner.js';
 import { toggleFav, markSeen, cooked, planRecipe } from '../../actions.js';
 import { say } from '../../mascot/voice.js';
 import { listReady } from '../../actions.js';
@@ -20,7 +20,8 @@ const STATUS_ICON = { have: 'check', alt: 'swap', missing: 'plus', staple: 'chec
 
 export function PlanRecipeSheet({ id, servings }) {
   const r = getRecipe(id);
-  const slots = activeSlots().filter((s) => r.meals.includes(s)).concat(activeSlots().filter((s) => !r.meals.includes(s)));
+  // the three main meals, the ones this recipe suits first; snack when it works as a merienda
+  const slots = [...MAIN_SLOTS.filter((s) => r.meals.includes(s)), ...MAIN_SLOTS.filter((s) => !r.meals.includes(s)), ...(r.meals.includes('merienda') ? ['snack'] : [])];
   const [slot, setSlot] = useState(slots[0] || 'comida');
   const days = Array.from({ length: 10 }, (_, i) => addDays(today(), i));
   const [day, setDay] = useState(today());
@@ -104,7 +105,7 @@ export function RecipeScreen({ id, servings: s0, planned }) {
       </div>
       <div class="r-body">
         <div class="pad">
-          <div class="tags" style="margin-bottom:10px">${tags.slice(0, 4).map(([k, l]) => html`<${Tag} kind=${k === 'sin-compras' ? 'sage' : k === 'aprovecha' ? 'terra' : k === 'economica' ? 'sand' : ''}>${l}</${Tag}>`)}${r.mine ? html`<${Tag}>De tu recetario</${Tag}>` : null}${r.user ? html`<${Tag} kind="sand">Idea de Claude</${Tag}>` : null}</div>
+          <div class="tags" style="margin-bottom:10px">${tags.slice(0, 2).map(([k, l]) => html`<${Tag} kind=${k === 'sin-compras' ? 'sage' : k === 'aprovecha' ? 'terra' : k === 'economica' ? 'sand' : ''}>${l}</${Tag}>`)}${r.mine ? html`<${Tag}>De tu recetario</${Tag}>` : null}${r.user ? html`<${Tag} kind="sand">Idea de Claude</${Tag}>` : null}</div>
           <h1 class="r-title">${r.name}</h1>
           ${r.desc ? html`<p class="muted" style="margin-top:8px;font-size:15.5px">${r.desc}</p>` : null}
           <div class="facts mt-m">
@@ -131,9 +132,9 @@ export function RecipeScreen({ id, servings: s0, planned }) {
         <div class="sec-h mt-l"><h2>Preparación</h2></div>
         <div class="pad">${r.steps.map(([t, m], i) => html`<div class="step"><span class="n">${i + 1}</span><div style="flex:1;display:flex;flex-direction:column;gap:10px"><p>${t}</p>${m ? html`<${Timer} minutes=${m} />` : null}</div></div>`)}</div>
         ${r.tip ? html`<div class="pad mt-m"><div class="tipbox">${meta().mascot.kind && meta().mascot.visible !== false ? html`<${Mascot} expr="wink" still />` : html`<${Em} n="bombilla" s=${40} />`}<div><b>Truco para que rinda</b><p style="font-size:14.5px;margin-top:2px">${r.tip}</p></div></div></div>` : null}
-        ${(r.swaps && r.swaps.length) || (r.tools && r.tools.length) ? html`<div class="pad mt-m stack" style="gap:8px">
+        ${(r.swaps && r.swaps.length) || (r.tools && r.tools.length) ? html`<details class="more pad mt-m"><summary>${r.swaps && r.swaps.length ? 'Utensilios y alternativas' : 'Utensilios'}</summary><div class="stack" style="gap:8px;padding-top:8px">
           ${r.tools && r.tools.length ? html`<p class="muted" style="font-size:14px"><b style="color:var(--ink)">Utensilios:</b> ${r.tools.join(', ').toLowerCase()}.</p>` : null}
-          ${(r.swaps || []).map((s) => html`<p class="muted" style="font-size:14px"><b style="color:var(--ink)">Alternativa:</b> ${s}</p>`)}</div>` : null}
+          ${(r.swaps || []).map((s) => html`<p class="muted" style="font-size:14px"><b style="color:var(--ink)">Alternativa:</b> ${s}</p>`)}</div></details>` : null}
         ${st.cooked ? html`<p class="pad faint mt-m" style="font-size:13px">La has cocinado ${st.cooked} ${st.cooked === 1 ? 'vez' : 'veces'}${st.lastCooked ? `, la última el ${dateMed(st.lastCooked)}` : ''}.</p>` : null}
         ${sims.length ? html`<div class="mt-l"><${SecH} title="Parecidas" /><div class="hscroll">${sims.map((x) => html`<${RecipeCard} r=${x} />`)}</div></div>` : null}
         <p class="foot-note">Sin información nutricional: preferimos no mostrar datos que no sean fiables.</p>
@@ -187,11 +188,15 @@ export function CollectionScreen({ id, q }) {
     list = recipesWith(k, 40);
   } else if (id === 'favoritas') { title = 'Tus favoritas'; list = search('', { fav: true }); sub = 'Guardadas con el corazón'; }
   else {
-    const c = collections().find((x) => x.id === id);
+    const c = mainCollections().find((x) => x.id === id) || collections().find((x) => x.id === id);
     if (c) { title = c.title; sub = c.sub; list = c.list; }
   }
   return html`<${Screen} title=${title}>
-    ${sub ? html`<p class="muted pad" style="margin:-4px 0 14px">${sub} · ${list.length} ${list.length === 1 ? 'receta' : 'recetas'}</p>` : null}
-    ${list.length ? html`<div class="rgrid">${list.map((r) => html`<${RecipeCard} r=${r} />`)}</div>` : html`<p class="pad muted">No hay recetas aquí todavía.</p>`}
+    ${sub && list.length ? html`<p class="muted pad" style="margin:-4px 0 14px">${sub} · ${list.length} ${list.length === 1 ? 'receta' : 'recetas'}</p>` : null}
+    ${list.length ? html`<div class="rgrid">${list.map((r) => html`<${RecipeCard} r=${r} />`)}</div>`
+      : id === 'sin-compras' ? html`<div class="empty"><${Mascot} expr="think" /><h3>Aún no sé qué hay en tu despensa</h3><p>Registra una compra o revisa tu despensa y aquí verás lo que puedes cocinar sin comprar nada.</p>
+          <div class="btn-row" style="width:100%"><button class="btn" onClick=${() => push('ticket')}><${Icon} n="camera" />Escanear ticket</button><button class="btn ghost" onClick=${() => go('compra', 'despensa')}>Ver despensa</button></div></div>`
+      : id === 'favoritas' ? html`<div class="empty"><${Em} n="corazon" s=${72} /><h3>Aún no tienes favoritas</h3><p>Toca el corazón de una receta para guardarla aquí.</p></div>`
+      : html`<p class="pad muted">No hay recetas aquí todavía.</p>`}
   </${Screen}>`;
 }

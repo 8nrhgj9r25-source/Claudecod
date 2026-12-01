@@ -311,5 +311,41 @@ export const PHOTO_CREDITS = {
 "author": "Brian Boucheron from Rochester, New York, United States of America",
 "license": "CC BY 2.0",
 "url": "https://commons.wikimedia.org/wiki/File%3AToasted_bagel_with_cream_cheese.jpg"
+},
+"compota-manzana": {
+"title": "Apfelkompott.mit.Zimt.JPG",
+"author": "Chris.urs-o",
+"license": "CC BY-SA 3.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AApfelkompott.mit.Zimt.JPG"
+},
+"flan-huevo": {
+"title": "Crème au caramel 2.jpg",
+"author": "muriel amaury from France",
+"license": "CC BY 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ACr%C3%A8me_au_caramel_2.jpg"
+},
+"galletas-avena": {
+"title": "Oatmeal Cookies with orange zest, golden raisins, and chocolate chips.jpg",
+"author": "Paul Martin",
+"license": "CC BY 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AOatmeal_Cookies_with_orange_zest%2C_golden_raisins%2C_and_chocolate_chips.jpg"
+},
+"magdalenas": {
+"title": "Plain vanilla muffin in Tuntorp.jpg",
+"author": "W.carter",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3APlain_vanilla_muffin_in_Tuntorp.jpg"
+},
+"natillas": {
+"title": "Natilla, postre popular de la gastronomia española.jpg",
+"author": "Juan Emilio Prades Bel",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ANatilla%2C_postre_popular_de_la_gastronomia_espa%C3%B1ola.jpg"
+},
+"tarta-queso": {
+"title": "Basque-style cheesecake in Pepito, Tokyo.jpg",
+"author": "さえぼー",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ABasque-style_cheesecake_in_Pepito%2C_Tokyo.jpg"
 }
 };

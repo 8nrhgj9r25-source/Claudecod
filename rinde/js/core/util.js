@@ -92,13 +92,14 @@ export function relDays(iso) {
   return `en ${-d} días`;
 }
 export const hour = () => now().getHours();
-export function greeting() {
-  const h = hour();
-  if (h < 6) return 'Buenas noches';
-  if (h < 13) return 'Buenos días';
-  if (h < 21) return 'Buenas tardes';
+/** Spanish greeting by the device's local hour: días until lunch (14 h), tardes until 21 h, noches after. */
+export function greeting(h = hour()) {
+  if (h >= 6 && h < 14) return 'Buenos días';
+  if (h >= 14 && h < 21) return 'Buenas tardes';
   return 'Buenas noches';
 }
+/** "¡Buenas noches, Alex!" — or without a name */
+export const greetingFor = (name, h) => `¡${greeting(h)}${name ? ', ' + name : ''}!`;
 
 // ---------- misc ----------
 export function debounce(fn, ms = 250) {

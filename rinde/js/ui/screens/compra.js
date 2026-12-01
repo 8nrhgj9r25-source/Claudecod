@@ -183,12 +183,10 @@ function DespensaView() {
   if (!rows.length && !outRows.length) return html`<${Empty} expr="calm" title="Tu despensa está vacía" text="Se llena sola cuando registras una compra. También puedes añadir cosas a mano.">
     <button class="btn" onClick=${() => push('ticket')}>Escanear ticket</button><button class="btn ghost" onClick=${() => openSheet(AddPantrySheet)}>Añadir a mano</button></${Empty}>`;
   return html`<div>
-    <div class="pad"><div class="kpis">
-      <div class="kpi"><small>Probablemente en casa</small><b>${counts.ok + counts.low + counts.soon}</b><span>${counts.soon ? `${counts.soon} para usar pronto` : 'nada urgente'}</span></div>
-      <div class="kpi"><small>Por confirmar</small><b>${counts['maybe-out']}</b><span>compras antiguas</span></div>
-    </div>
-    ${counts['maybe-out'] ? html`<button class="btn block mt-m" onClick=${() => push('pantry-review')}><${Icon} n="hand" />Revisar en un minuto</button>` : null}
-    <p class="faint" style="font-size:12.5px;margin-top:10px">Lo que ves sale de tus compras. No tienes que registrar lo que consumes: confirma o corrige cuando te venga bien.</p></div>
+    <div class="pad"><div class="card summary-card"><${Em} n="cesta" s=${44} /><div style="flex:1"><b>Tienes unas ${counts.ok + counts.low + counts.soon} cosas en casa</b>
+      <p>${counts.soon ? html`<span class="up" style="font-weight:700">${counts.soon === 1 ? '1 conviene usarla pronto' : `${counts.soon} conviene usarlas pronto`}</span>` : 'Nada urgente que usar'}</p></div></div>
+    ${counts['maybe-out'] ? html`<button class="btn block mt-m" onClick=${() => push('pantry-review')}><${Icon} n="hand" />¿Sigue en casa? Revisa ${counts['maybe-out']} cosas</button>` : null}
+    <p class="faint" style="font-size:12.5px;margin-top:10px">Se llena sola con tus compras. No hace falta apuntar lo que gastas.</p></div>
     <div class="chips mt-m">${PANTRY_FILTERS.map(([v, l]) => html`<button class=${'chip' + (f === v ? ' on' : '')} onClick=${() => setF(v)}>${l}</button>`)}</div>
     ${soon.length ? html`<div><div class="g-title"><${Em} n="reloj-arena" s=${20} />Usar pronto<span class="count">${soon.length}</span></div><div class="group" style="margin:0 var(--gutter)">${soon.map((r) => html`<${Row} key=${r.id} r=${r} />`)}</div></div>` : null}
     ${byLoc.map((g) => html`<div><div class="g-title"><${Icon} n=${LOC_LABEL[g.loc][1]} s=${17} />${LOC_LABEL[g.loc][0]}<span class="count">${g.items.length}</span></div><div class="group" style="margin:0 var(--gutter)">${g.items.map((r) => html`<${Row} key=${r.id} r=${r} />`)}</div></div>`)}
@@ -209,19 +207,22 @@ function ComprasView() {
   const series = spendSeries(6);
   const ds = drafts();
   const maxCat = Math.max(1, ...ms.byCat.map((c) => c.total));
+  const [showAllCats, setShowAllCats] = useState(false);
   return html`<div>
     <div class="month-nav"><button class="icon-btn" aria-label="Mes anterior" onClick=${() => setM(shiftMonth(m, -1))}><${Icon} n="back" /></button>
       <div class="label">${monthLabel(m)}</div>
       <button class="icon-btn" aria-label="Mes siguiente" disabled=${m >= thisMonth()} onClick=${() => setM(shiftMonth(m, 1))}><${Icon} n="right" /></button></div>
     <div class="pad mt-m"><div class="card">
-      <div class="row-flex" style="align-items:flex-end"><div style="flex:1"><div class="muted" style="font-size:13px;font-weight:600">Gasto del mes</div><div class="num" style="font:700 32px/1.1 var(--font-body);letter-spacing:-.02em"><${CountUp} value=${ms.spent} /></div></div>
-        ${ms.diff != null ? html`<div style="text-align:right"><div class="faint" style="font-size:12px">vs ${monthName(ms.prevMonth)}</div><${Delta} v=${ms.diff} /></div>` : null}</div>
-      <div class="kpis mt-m"><div class="kpi"><small>Compras</small><b>${ms.purchases.length}</b><span>${ms.items} productos</span></div>
-        <div class="kpi"><small>Ahorro en ofertas</small><b>${money(ms.savings)}</b><span>${ms.coupon ? `incluye cupón de ${money(ms.coupon)}` : 'descuentos del ticket'}</span></div>
-        <div class="kpi"><small>Por persona y día</small><b>${ms.spent ? money(ms.spent / (Math.max(1, meta().profile.people || 1) * ms.daysInMonth)) : '—'}</b><span>${meta().profile.people} ${meta().profile.people === 1 ? 'persona' : 'personas'}, ${ms.daysInMonth} días</span></div>
-        <div class="kpi"><small>Sin precio</small><b>${ms.noPrice}</b><span>${ms.noPrice ? 'no cuentan en el gasto' : 'todo tiene precio'}</span></div></div>
+      <h2 class="month-line">${ms.spent ? html`En ${monthName(m)} has gastado <b>${Math.round(ms.spent)} €</b>` : html`En ${monthName(m)} aún no hay compras`}</h2>
+      ${ms.spent ? html`<div class="hero-chips" style="margin-top:10px">
+        <span class="tag">${ms.purchases.length === 1 ? '1 compra' : `${ms.purchases.length} compras`} · ${ms.items} productos</span>
+        ${ms.savings > 0 ? html`<span class="tag sand">Has ahorrado ${money(ms.savings)} en ofertas</span>` : null}
+        <span class="tag">${money(ms.spent / (Math.max(1, meta().profile.people || 1) * ms.daysInMonth))} por persona al día</span>
+        ${ms.diff != null && !ms.coupon && !(ms.prevSpent != null && monthStats(ms.prevMonth).coupon) && Math.abs(ms.diff) >= 5 ? html`<span class="tag">${ms.diff > 0 ? `${Math.round(ms.diff)} € más que en ${monthName(ms.prevMonth)}` : `${Math.round(-ms.diff)} € menos que en ${monthName(ms.prevMonth)}`}</span>` : null}
+      </div>` : null}
       <div class="mt-m"><${MonthBars} series=${series} selected=${m} onPick=${setM} budget=${ms.budget} /></div>
-      ${ms.stockUps.length ? html`<p class="faint" style="font-size:12.5px;margin-top:8px">Este mes incluye compras que duran varios meses: ${ms.stockUps.slice(0, 3).map((s) => s.name.toLowerCase()).join(', ')}.</p>` : null}
+      ${ms.stockUps.length ? html`<p class="faint" style="font-size:12.5px;margin-top:8px">Incluye cosas que duran meses: ${ms.stockUps.slice(0, 2).map((s) => s.name.toLowerCase()).join(' y ')}.</p>` : null}
+      ${ms.noPrice ? html`<p class="faint" style="font-size:12.5px;margin-top:4px">${ms.noPrice === 1 ? '1 producto sin precio no cuenta' : `${ms.noPrice} productos sin precio no cuentan`} en el gasto.</p>` : null}
     </div></div>
     ${ds.length ? html`<div><div class="g-title">Borradores</div><div class="group" style="margin:0 var(--gutter)">${ds.map((p) => html`<button class="li" onClick=${() => push('purchase-edit', { id: p.id })}><${Em} n="lapiz" s=${28} /><div class="li-main"><div class="li-title">${p.store || 'Compra sin terminar'}</div><div class="li-sub">${p.lines.length} productos · sin guardar</div></div><${Icon} n="right" className="chev" /></button>`)}</div></div>` : null}
     <div><div class="g-title">Compras de ${monthName(m)}<span class="count">${shown.length}</span></div>
@@ -232,9 +233,10 @@ function ComprasView() {
         <div class="li-end"><b>${money(p.total)}</b>${p.savings > 0 ? html`<small class="down">−${money(p.savings)}</small>` : null}</div></button>`)}</div>`
         : html`<p class="muted pad">No hay compras en ${monthName(m)}.</p>`}</div>
     <div class="pad mt-m btn-row"><button class="btn" onClick=${() => push('ticket')}><${Icon} n="camera" />Escanear ticket</button><button class="btn ghost" onClick=${() => push('purchase-edit', { month: m })}>Añadir a mano</button></div>
-    ${ms.byCat.length ? html`<div class="mt-l"><${SecH} title="En qué se fue" sub="Por sección, con lo que tiene precio" />
-      <div class="pad"><div class="card">${ms.byCat.filter((c) => c.total > 0).map((c) => html`<div class="hbar"><span class="t"><${Em} n=${CAT[c.cat] ? CAT[c.cat].emoji : 'bolsas'} s=${20} />${c.name}</span><span class="v">${money(c.total)}</span>
-        <div class="track"><i style=${`width:${(c.total / maxCat) * 100}%`}></i></div></div>`)}</div></div></div>` : null}
+    ${ms.byCat.length ? html`<div class="mt-l"><${SecH} title="¿En qué se fue?" />
+      <div class="pad"><div class="card">${ms.byCat.filter((c) => c.total > 0).slice(0, showAllCats ? 99 : 5).map((c) => html`<div class="hbar"><span class="t"><${Em} n=${CAT[c.cat] ? CAT[c.cat].emoji : 'bolsas'} s=${20} />${c.name}</span><span class="v">${money(c.total)}</span>
+        <div class="track"><i style=${`width:${(c.total / maxCat) * 100}%`}></i></div></div>`)}
+        ${ms.byCat.filter((c) => c.total > 0).length > 5 ? html`<button class="link mt-s" onClick=${() => setShowAllCats(!showAllCats)}>${showAllCats ? 'Ver menos' : 'Ver todas las secciones'}</button>` : null}</div></div></div>` : null}
   </div>`;
 }
 
@@ -246,10 +248,11 @@ function PriceRow({ p }) {
     : sameUnit ? `Pagaste ${money(Math.abs(c.diffPack))} ${c.diffPack > 0 ? 'más' : 'menos'}, pero el precio por ${c.unit} es el mismo`
     : c.kind === 'unit' ? `${money(c.from.unit.shelf)} → ${money(c.to.unit.shelf)} ${unitLabel(c.unit)}`
     : `${money(c.from.price)} → ${money(c.to.price)}${formatLabel(c.to.format) ? ' · ' + formatLabel(c.to.format) : ''}`;
+  const v = c.kind === 'unit' ? c.diffUnit : c.diffPack;
   return html`<button class="li" onClick=${() => push('product', { id: p.id })}>
     <${EmTile} n=${emojiForProduct(p)} s=${24} />
     <div class="li-main"><div class="li-title">${p.name}</div><div class="li-sub">${line}</div></div>
-    ${sameUnit ? html`<${Tag}>= €/${c.unit}</${Tag}>` : c.kind === 'different' ? html`<${Tag} kind="warn">Revisar</${Tag}>` : html`<${Delta} v=${c.kind === 'unit' ? c.diffUnit : c.diffPack} unit=${c.kind === 'unit' ? c.unit : ''} />`}
+    ${sameUnit ? html`<${Tag}>Igual</${Tag}>` : c.kind === 'different' ? html`<${Tag} kind="warn">Revisar</${Tag}>` : html`<span class=${'price-move ' + (v < 0 ? 'down' : 'up')}><${Icon} n=${v < 0 ? 'arrowDown' : 'arrowUp'} s=${14} w=${2.4} />${money(Math.abs(v))}</span>`}
   </button>`;
 }
 function PreciosView() {
@@ -262,20 +265,24 @@ function PreciosView() {
   const minSaving = meta().settings.minSaving || 2;
   return html`<div>
     <div class="pad" style="margin-bottom:12px"><button class="card tight tint-sand row-flex press" style="width:100%;text-align:left;gap:12px" onClick=${() => push('ahorro')}><${Em} n="hucha" s=${34} /><div style="flex:1"><b>Quiero gastar menos</b><div class="muted" style="font-size:13px">Cambios que ahorran, recetas baratas y temporada</div></div><${Icon} n="right" className="chev" /></button></div>
-    <div class="pad"><${Notice} kind="sage" icon="info">Comparamos cada producto con tu compra anterior usando tus tickets. Cuando el tamaño cambia, comparamos el precio por kilo o litro. No hay ofertas inventadas.</${Notice}></div>
-    ${mv.compared ? html`<div class="pad mt-m"><div class="kpis">
-      <div class="kpi"><small>Han bajado</small><b class="down">${mv.downs.length}</b><span>de ${mv.compared} que repites</span></div>
-      <div class="kpi"><small>Han subido</small><b class=${mv.ups.length ? 'up' : ''}>${mv.ups.length}</b><span>${mv.same.length} siguen igual</span></div></div></div>`
+    ${mv.compared ? html`<div class="pad"><div class="card">
+      <h2 class="month-line">${mv.ups.length === 0 && mv.downs.length ? html`Buenas noticias: <b>nada ha subido</b>` : mv.ups.length > mv.downs.length ? html`<b>${mv.ups.length === 1 ? 'Un producto ha subido' : `${mv.ups.length} productos han subido`}</b>` : html`<b>${mv.downs.length === 1 ? 'Un producto ha bajado' : `${mv.downs.length} productos han bajado`}</b>`}</h2>
+      <div class="move-row">
+        <span class="move down"><${Icon} n="arrowDown" s=${18} w=${2.4} /><b>${mv.downs.length}</b> más baratos</span>
+        <span class="move up"><${Icon} n="arrowUp" s=${18} w=${2.4} /><b>${mv.ups.length}</b> más caros</span>
+        <span class="move same"><b>${mv.same.length + mv.formatOnly.length}</b> igual</span>
+      </div>
+      <p class="faint" style="font-size:12.5px;margin-top:10px">Comparado con la vez anterior que los compraste, según tus tickets.</p></div></div>`
       : html`<div class="pad mt-m"><div class="card flat"><b>Aún no hay comparaciones</b><p class="muted" style="font-size:14px;margin-top:4px">Cuando compres un producto por segunda vez verás aquí si ha subido o bajado, en euros.</p></div></div>`}
     ${mv.ups.length ? html`<div><div class="g-title"><${Icon} n="trendUp" s=${17} />Han subido</div><div class="group" style="margin:0 var(--gutter)">${mv.ups.map((p) => html`<${PriceRow} p=${p} />`)}</div></div>` : null}
     ${mv.downs.length ? html`<div><div class="g-title"><${Icon} n="trendDown" s=${17} />Han bajado</div><div class="group" style="margin:0 var(--gutter)">${mv.downs.map((p) => html`<${PriceRow} p=${p} />`)}</div></div>` : null}
-    ${mv.formatOnly.length ? html`<div><div class="g-title"><${Icon} n="scale" s=${17} />Mismo precio por kilo, otro tamaño</div><div class="group" style="margin:0 var(--gutter)">${mv.formatOnly.map((p) => html`<${PriceRow} p=${p} />`)}</div>
-      <p class="faint pad" style="font-size:12.5px;margin-top:8px">El ticket marca más o menos euros porque el paquete pesaba distinto, no porque cambiara el precio.</p></div>` : null}
-    ${mv.different.length ? html`<div><div class="g-title">Sin comparar del todo</div><div class="group" style="margin:0 var(--gutter)">${mv.different.map((p) => html`<${PriceRow} p=${p} />`)}</div></div>` : null}
-    ${alts.length ? html`<div class="mt-m"><${SecH} title="Más barato en tu historial" sub="Productos parecidos que ya has comprado, por precio comparable" />
+    ${mv.formatOnly.length || mv.different.length ? html`<details class="more pad mt-m"><summary>Otros cambios (${mv.formatOnly.length + mv.different.length})</summary>
+      ${mv.formatOnly.length ? html`<p class="muted" style="font-size:13.5px;margin:8px 0">Mismo precio por kilo: solo cambió el tamaño del paquete.</p><div class="group">${mv.formatOnly.map((p) => html`<${PriceRow} p=${p} />`)}</div>` : null}
+      ${mv.different.length ? html`<p class="muted" style="font-size:13.5px;margin:12px 0 8px">No se pueden comparar del todo (formato distinto o sin confirmar).</p><div class="group">${mv.different.map((p) => html`<${PriceRow} p=${p} />`)}</div>` : null}</details>` : null}
+    ${alts.length ? html`<div class="mt-m"><${SecH} title="Cambios que ahorran" sub="Con productos parecidos que ya has comprado" />
       <div class="stack pad">${alts.slice(0, 4).map((a) => html`<div class="card tight"><div class="row-flex" style="gap:12px;align-items:flex-start"><${EmTile} n=${ING[a.ingredient] ? ING[a.ingredient].emoji : 'etiqueta'} />
-        <div style="flex:1"><b>${a.cheap.name}</b> sale <b class="down">${money(a.diff)}/${a.unit}</b> más barato que ${a.expensive.name}.
-        <div class="muted" style="font-size:13px;margin-top:4px">${a.cheap.last.unit.shelf.toFixed(2).replace('.', ',')} €/${a.unit} frente a ${a.expensive.last.unit.shelf.toFixed(2).replace('.', ',')} €/${a.unit}${a.expensive.last.format && a.expensive.last.format.assumed || a.cheap.last.format && a.cheap.last.format.assumed ? ' (suponiendo formato de 1 l)' : ''}${a.perMonth ? ` · unos ${money(a.perMonth)} al mes con tu consumo` : ''}.</div></div></div></div>`)}</div></div>` : null}
+        <div style="flex:1">${a.perMonth ? html`<b>Ahorra unos ${money(a.perMonth)} al mes</b><br/>` : null}Con <b>${a.cheap.name}</b> en vez de ${a.expensive.name}.
+        <div class="muted" style="font-size:13px;margin-top:4px">${a.cheap.last.unit.shelf.toFixed(2).replace('.', ',')} €/${a.unit} frente a ${a.expensive.last.unit.shelf.toFixed(2).replace('.', ',')} €/${a.unit}${a.expensive.last.format && a.expensive.last.format.assumed || a.cheap.last.format && a.cheap.last.format.assumed ? ' (suponiendo formato de 1 l)' : ''}.</div></div></div></div>`)}</div></div>` : null}
     <div class="mt-m"><${SecH} title="Comparar supermercados" />
       <div class="pad">${cmp.length ? html`<div class="group">${cmp.slice(0, 8).map((c) => html`<button class="li" onClick=${() => push('product', { id: c.product.id })}><${EmTile} n=${emojiForProduct(c.product)} s=${24} /><div class="li-main"><div class="li-title">${c.product.name}</div><div class="li-sub">${c.rows.map((r) => `${r.store} ${money(r.price)}`).join(' · ')}</div></div>${c.diff >= 0.01 ? html`<${Tag} kind="sand">−${money(c.diff)}</${Tag}>` : null}</button>`)}</div>
         <p class="faint" style="font-size:12.5px;margin-top:8px">Solo destacamos ahorros que compensen: por debajo de ${money(minSaving)} por compra no merece la pena desplazarse.</p>`

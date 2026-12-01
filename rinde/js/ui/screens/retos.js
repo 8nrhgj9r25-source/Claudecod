@@ -11,9 +11,9 @@ import { say } from '../../mascot/voice.js';
 import { collections } from '../../domain/kitchen.js';
 
 const SKY = {
-  brote: ['linear-gradient(180deg,#DCEBE2 0%,#F3EEDC 72%)', '#B7CFA8', '#9DBB8E'],
-  mochi: ['linear-gradient(180deg,#F6E6D3 0%,#FBF3E8 70%)', '#E8D2B6', '#D9BE9C'],
-  oli: ['linear-gradient(180deg,#E3D9C8 0%,#F2E6D2 72%)', '#C9B08B', '#B39A76'],
+  brote: ['linear-gradient(180deg,#DDF4E6 0%,#FFFBE0 72%)', '#B4E39A', '#8FCB72'],
+  mochi: ['linear-gradient(180deg,#FFF1DC 0%,#FFFBEA 70%)', '#F3DDBA', '#E5C796'],
+  oli: ['linear-gradient(180deg,#FFE5D2 0%,#FFF7DD 72%)', '#C6EED6', '#A6DDBB'],
 };
 
 export function Scene({ small, onTap, expr }) {
@@ -79,6 +79,7 @@ export function ChallengeScreen({ id }) {
     : html`<button class="btn" onClick=${() => { startChallenge(id); toast(`¡Empieza «${def.name}»!`); }}>${s && (s.status === 'completed' || s.status === 'ended') ? 'Empezar otra vez' : 'Empezar reto'}</button>`}>
     <div class=${'pad'}><div class=${'card tint-' + def.tint} style="padding:22px 18px"><${ChallengeArt} emoji=${def.emoji} size=${1.4} />
       <h1 style="font-size:27px;margin-top:14px;line-height:1.1">${def.name}</h1><p class="muted" style="margin-top:6px;font-size:15.5px">${def.desc}</p>
+      <div class="ch-objective"><${Icon} n="flameFill" s=${18} /><span><b>Objetivo:</b> ${def.goalText.toLowerCase()} en ${def.days} días</span></div>
       <div class="tags mt-m"><${Tag}>${def.days} días</${Tag}>${gameOn() ? html`<${Tag} kind="sand"><${Em} n="hoja" s=${15} />${def.pts} hojas</${Tag}>` : null}${reward ? html`<${Tag} kind="sage">Desbloquea: ${reward.name.toLowerCase()}</${Tag}>` : null}</div></div></div>
     ${active ? html`<div class="pad mt-m"><div class="card row-flex" style="gap:16px"><${Ring} pct=${pr.pct} size=${64}>${def.budget ? '' : `${pr.value}/${pr.goal}`}</${Ring}>
       <div style="flex:1"><b>${s.status === 'paused' ? 'En pausa' : `Quedan ${daysLeftOf(s)} días`}</b><p class="muted" style="font-size:14px">${def.budget ? (pr.limit ? `Llevas ${money(pr.spent)} de ${money(pr.limit)} esta semana.` : 'Fija un presupuesto mensual para seguir este reto.') : `${pr.value} de ${pr.goal} ${def.unit}.`}</p></div></div>
@@ -99,15 +100,15 @@ export function RetosTab() {
   const evs = recentEvents(6);
   const k = m.mascot.kind;
   if (!on) return html`<${Page} id="tab-retos" title="Retos"><div class="empty"><${Em} n="trofeo" s=${80} /><h3>Retos desactivados</h3><p>Los retos y las hojas son opcionales. Puedes activarlos cuando te apetezca.</p><button class="btn" onClick=${() => setGame({ enabled: true })}>Activar retos</button></div></${Page}>`;
-  return html`<${Page} id="tab-retos" title="Retos" right=${html`<span class="leaves" aria-label=${`${li.pts} hojas`}><${Em} n="hoja" s=${22} />${li.pts}</span>`}>
+  return html`<${Page} id="tab-retos" title=${html`Retos <${Em} n="fuego" s=${34} className="title-em" />`} compact="Retos" sub="Pequeños desafíos para cocinar, ahorrar y aprovechar. Sin presión." right=${html`<span class="leaves" aria-label=${`${li.pts} hojas`}><${Em} n="hoja" s=${22} />${li.pts}</span>`}>
     ${k ? html`<div class="pad mt-s"><button class="card press" style="width:100%;text-align:left;padding:10px" onClick=${() => push('space')}>
       <${Scene} small />
       <div class="row-flex" style="padding:12px 6px 4px;gap:12px"><div style="flex:1"><b style="font-size:17px">${MASCOTS[k].space}</b><div class="muted" style="font-size:13.5px">Nivel ${li.level} · ${li.toNext} hojas para el siguiente</div>
         <div class="mt-s"><${Meter} pct=${li.progress} thin /></div></div><${Icon} n="right" className="chev" /></div></button></div>`
       : html`<div class="pad mt-s"><div class="card row-flex"><${Em} n="hoja" s=${40} /><div style="flex:1"><b>Nivel ${li.level}</b><div class="muted" style="font-size:13.5px">${li.pts} hojas</div></div></div></div>`}
     ${act.length ? html`<div class="mt-l"><${SecH} title="En curso" /><div class="stack pad">${act.map(({ def, s, pr }) => html`<button class=${'card press row-flex tint-' + def.tint} style="width:100%;text-align:left;gap:14px" onClick=${() => push('challenge', { id: def.id })}>
-      <${Ring} pct=${pr.pct} size=${56}>${def.budget ? '' : `${pr.value}/${pr.goal}`}</${Ring}><div style="flex:1"><b style="font-size:16px">${def.name}</b><div class="muted" style="font-size:13.5px">${s.status === 'paused' ? 'En pausa' : `Quedan ${daysLeftOf(s)} días`} · ${def.pts} hojas</div></div><${Icon} n="right" className="chev" /></button>`)}</div></div>` : null}
-    <div class="mt-l"><${SecH} title=${act.length ? 'Más retos' : 'Elige un reto'} sub="Opcionales, sin presión y sin castigos" />
+      <${Ring} pct=${pr.pct} size=${56}>${def.budget ? '' : `${pr.value}/${pr.goal}`}</${Ring}><div style="flex:1"><b style="font-size:16px">${def.name}</b><div class="muted" style="font-size:13.5px">${def.goalText} · ${s.status === 'paused' ? 'en pausa' : `quedan ${daysLeftOf(s)} días`}</div></div><${Icon} n="right" className="chev" /></button>`)}</div></div>` : null}
+    <div class="mt-l"><${SecH} title=${act.length ? 'Más retos' : 'Elige un reto'} sub=${act.length ? 'Puedes llevar varios a la vez' : `${CHALLENGES.length} retos · si no lo terminas, no pasa nada`} />
       <div class="cgrid">${CHALLENGES.filter((d) => !act.some((a) => a.def.id === d.id)).map((d) => html`<${ChallengeCard} def=${d} state=${challengeState(d.id)} onOpen=${() => push('challenge', { id: d.id })} />`)}</div></div>
     ${evs.length ? html`<div class="mt-l"><${SecH} title="Últimas hojas" /><div class="group" style="margin:0 var(--gutter)">${evs.map((e) => html`<div class="li"><${EmTile} n=${e.type === 'challenge' ? 'trofeo' : e.type === 'cook' ? 'olla' : e.type === 'use-soon' ? 'reciclar' : e.type === 'purchase' ? 'ticket' : e.type === 'plan' || e.type === 'meal-done' ? 'calendario' : 'hoja'} s=${22} />
       <div class="li-main"><div class="li-title" style="font-size:14.5px">${EVENT_LABEL[e.type] || 'Acción'}${e.info && e.info.name ? `: ${e.info.name}` : ''}</div><div class="li-sub">${relDays(e.date)}</div></div><span class="tag sand">+${e.pts}</span></div>`)}</div></div>` : null}

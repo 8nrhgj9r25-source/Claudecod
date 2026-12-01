@@ -1,5 +1,6 @@
 // Rinde — line icon set (24×24, 1.8 stroke, rounded). Drawn for this app.
 import { html } from './h.js';
+import { logoSVG } from '../mascot/brand.js';
 
 const P = {
   home: '<path d="M3.5 10.6 12 3.8l8.5 6.8"/><path d="M5.5 9.2V19a1.5 1.5 0 0 0 1.5 1.5h3.5v-5.2a1.5 1.5 0 0 1 3 0v5.2H17a1.5 1.5 0 0 0 1.5-1.5V9.2"/>',
@@ -31,7 +32,8 @@ const P = {
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
   euro: '<path d="M16.8 6.6A6.5 6.5 0 1 0 16.8 17.4"/><path d="M5 10.2h8M5 13.8h8"/>',
   users: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 6M17.5 14.4a5.5 5.5 0 0 1 3 5.1"/>',
-  flame: '<path d="M12 20.5c3.6 0 6-2.4 6-5.8 0-4-3.4-5.6-4.3-9.9-2.4 1.5-3.4 3.6-3.4 5.4-1-.6-1.6-1.6-1.8-2.9C6.9 9 6 11 6 14.7c0 3.4 2.4 5.8 6 5.8z"/>',
+  flame: '<path d="M12 21.3c-3.9 0-6.6-2.6-6.6-6.2 0-2.7 1.5-4.6 3-6.3.3 1.3.9 2.2 1.9 2.8-.2-3.4 1.6-6.2 4.2-8-.2 2.4.9 4.1 2.2 5.8 1.1 1.5 2 3.1 2 5.4 0 3.8-2.8 6.5-6.7 6.5z"/><path d="M12 21.3c-1.8 0-3-1.2-3-2.8 0-1.4.9-2.4 1.8-3.3.2.7.5 1.1 1.1 1.4 0-1.4.7-2.6 1.9-3.4.1 1.2.6 1.9 1.1 2.7.5.7.9 1.3.9 2.2 0 1.8-1.4 3.2-3.8 3.2z"/>',
+  flameFill: '<path d="M12 21.3c-3.9 0-6.6-2.6-6.6-6.2 0-2.7 1.5-4.6 3-6.3.3 1.3.9 2.2 1.9 2.8-.2-3.4 1.6-6.2 4.2-8-.2 2.4.9 4.1 2.2 5.8 1.1 1.5 2 3.1 2 5.4 0 3.8-2.8 6.5-6.7 6.5z" fill="currentColor" fill-opacity=".16"/><path d="M12 21.3c-1.8 0-3-1.2-3-2.8 0-1.4.9-2.4 1.8-3.3.2.7.5 1.1 1.1 1.4 0-1.4.7-2.6 1.9-3.4.1 1.2.6 1.9 1.1 2.7.5.7.9 1.3.9 2.2 0 1.8-1.4 3.2-3.8 3.2z" fill="currentColor" fill-opacity=".9"/>',
   shuffle: '<path d="M4 7.5h3.4c1.6 0 3 .8 3.9 2.1l2.4 3.8c.9 1.3 2.3 2.1 3.9 2.1H20M4 16.5h3.4c1.6 0 3-.8 3.9-2.1M13.7 9.6c.9-1.3 2.3-2.1 3.9-2.1H20"/><path d="m17.5 5 2.5 2.5-2.5 2.5M17.5 13l2.5 2.5-2.5 2.5"/>',
   share: '<path d="M12 4v11M8 7.5 12 3.6 16 7.5"/><path d="M7 11H6a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-6A1.5 1.5 0 0 0 18 11h-1"/>',
   timer: '<circle cx="12" cy="13.5" r="7"/><path d="M12 9.8v3.7l2.4 1.6M10 3.5h4M18.5 7.2l1.3-1.3"/>',
@@ -72,4 +74,5 @@ const P = {
 export function Icon({ n, s = 22, w = 1.8, className = '', label }) {
   return html`<svg class=${'ic ' + className} width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${w} stroke-linecap="round" stroke-linejoin="round" aria-hidden=${label ? undefined : 'true'} role=${label ? 'img' : undefined} aria-label=${label} dangerouslySetInnerHTML=${{ __html: P[n] || '' }}></svg>`;
 }
-export const LOGO = `<svg viewBox="0 0 64 64" class="logo" aria-hidden="true"><defs><linearGradient id="lg-r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8FB08F"/><stop offset="1" stop-color="#5E7F62"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lg-r)"/><path d="M32 50V30" stroke="#F5F1E8" stroke-width="4.5" stroke-linecap="round"/><path d="M32 31C32 21 24.5 14.5 14.5 15c-.4 10 7 16.4 17.5 16z" fill="#F5F1E8"/><path d="M32 36c0-8.6 6.4-14.4 15.6-14 .4 8.6-6.2 14.3-15.6 14z" fill="#E7CDA8"/></svg>`;
+// the app symbol: Brote, Monchi and Oli together (see js/mascot/brand.js)
+export const LOGO = logoSVG({ uid: 'lgo', rounded: true }).replace('<svg ', '<svg class="logo" ');
