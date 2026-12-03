@@ -90,15 +90,15 @@ function Companion() {
   };
   const n = messagesOn() ? nudge() : null;
   const back = m.prevOpen && daysBetween(m.prevOpen, t) >= 3;
-  return html`<section class="companion-wrap"><div class="companion">
-    <button class="comp-pet" aria-label=${`Hablar con ${name}`} onClick=${poke}><${Mascot} expr=${expr || (opened ? 'happy' : 'curious')} pose=${expr === 'celebrate' ? 'cheer' : opened ? 'idle' : 'wave'} /></button>
+  return html`<section class="companion-wrap"><div class=${'companion' + (opened ? '' : ' is-sealed')}>
     ${!opened ? html`<button class="comp-bubble sealed" onClick=${reveal}>
         <span class="comp-label">${back ? `${name} te echaba de menos` : `${name} tiene algo para ti`}</span>
-        <span class="comp-open"><${Em} n="regalo" s=${26} />Toca para ver tu frase de hoy</span></button>`
+        <span class="comp-open">Toca para ver tu frase de hoy</span><${Icon} n="right" s=${20} w=${2.4} className="comp-chev" /></button>`
       : html`<div class="comp-bubble" role="status" aria-live="polite">
-        <span class="comp-label">${tap ? name : `${name} te dice hoy`}</span>
+        <span class="comp-label">${tap ? name : `${name} · tu frase de hoy`}</span>
         <p class=${'comp-phrase' + (tap ? ' is-tap' : '')} key=${tap || 'day'}>${tap || dailyPhrase(k, t)}</p>
       </div>`}
+    <button class="comp-pet" aria-label=${`Hablar con ${name}`} onClick=${poke}><${Mascot} expr=${expr || (opened ? 'happy' : 'curious')} pose=${expr === 'celebrate' ? 'cheer' : opened ? 'idle' : 'wave'} /></button>
   </div>
   ${opened && n ? html`<button class="comp-nudge" onClick=${n.run}><${Em} n=${n.em} s=${26} /><span>${n.text}</span><${Icon} n="right" s=${17} /></button>` : null}
   </section>`;
@@ -110,23 +110,25 @@ function MonthHero() {
   const lp = lastPurchase();
   const prevCoupon = ms.prevSpent != null ? monthStats(ms.prevMonth).coupon : 0;
   const pace = ms.isCurrent ? ms.dayOfMonth / ms.daysInMonth : 1;
-  let mood = null, headline, detail;
+  let mood = null, headline, detail = null, foot = null;
   if (ms.budget) {
-    if (ms.remaining < 0) { mood = 'over'; headline = html`Te has pasado <b>${euros(-ms.remaining)}</b>`; }
-    else { mood = ms.pct > pace + 0.12 ? 'tight' : 'good'; headline = html`Te quedan <b>${euros(ms.remaining)}</b> para este mes`; }
-    detail = `Llevas ${euros(ms.spent)} de ${euros(ms.budget)}${ms.isCurrent && ms.daysLeft ? ` · quedan ${ms.daysLeft} días` : ''}`;
+    const days = ms.isCurrent ? ms.daysLeft + 1 : 0; // today counts
+    if (ms.remaining < 0) { mood = 'over'; headline = html`<span class="hl-lead">Te has pasado </span><b>${euros(-ms.remaining)}</b> <span class="hl-of">de ${euros(ms.budget)} este mes</span>`; }
+    else { mood = ms.pct > pace + 0.12 ? 'tight' : 'good'; headline = html`<span class="hl-lead">Te quedan </span><b>${euros(ms.remaining)}</b> <span class="hl-of">de ${euros(ms.budget)} este mes</span>`; }
+    foot = [`Gastado ${euros(ms.spent)}`, ms.remaining > 0 && days ? `≈ ${euros(ms.remaining / days)} al día · ${days === 1 ? 'último día' : days + ' días'}` : null];
   } else {
-    headline = ms.spent ? html`Este mes llevas <b>${euros(ms.spent)}</b>` : html`Aún no hay compras este mes`;
+    headline = ms.spent ? html`<span class="hl-lead">Este mes llevas </span><b>${euros(ms.spent)}</b> <span class="hl-of">en ${ms.purchases.length === 1 ? 'una compra' : ms.purchases.length + ' compras'}</span>` : html`<span class="hl-none">Aún no hay compras este mes</span>`;
     detail = !ms.spent && lp ? `La última fue hace ${daysBetween(lp.date, today())} días, en ${lp.store}.` : 'Ponte un presupuesto y te digo cada día si vas bien.';
   }
-  const MOOD = { good: ['check', 'Vas por buen camino'], tight: ['alert', 'Vas un poco justo'], over: ['alert', 'Te has pasado del presupuesto'] };
+  const MOOD = { good: ['leaf', 'Vas por buen camino'], tight: ['alert', 'Vas un poco justo'], over: ['alert', 'Por encima del presupuesto'] };
   const compare = ms.diff != null && !prevCoupon && ms.prevSpent > 0 && Math.abs(ms.diff) >= 5
     ? (ms.diff > 0 ? `${euros(ms.diff)} más que en ${monthName(ms.prevMonth)}` : `${euros(-ms.diff)} menos que en ${monthName(ms.prevMonth)}`) : null;
   return html`<section class=${'hero-budget press' + (mood ? ' m-' + mood : '')} onClick=${() => go('compra', 'compras')} role="button" aria-label="Ver tus compras del mes">
-    ${mood ? html`<span class=${'mood ' + mood}><${Icon} n=${MOOD[mood][0]} s=${16} w=${2.4} />${MOOD[mood][1]}</span>` : html`<span class="mood">${cap(monthName(ms.month))}</span>`}
+    <div class="hb-top"><span class="hb-month">${cap(monthName(ms.month))}</span>${mood ? html`<span class=${'mood ' + mood}><${Icon} n=${MOOD[mood][0]} s=${16} w=${2.4} />${MOOD[mood][1]}</span>` : null}</div>
     <h2 class="hero-line">${headline}</h2>
     ${ms.budget ? html`<div class="pace" aria-hidden="true"><i style=${`width:${Math.min(100, Math.round((ms.pct || 0) * 100))}%`}></i>${ms.isCurrent ? html`<span class="today-mark" style=${`left:${Math.round(pace * 100)}%`}><em>hoy</em></span>` : null}</div>` : null}
-    <p class="hero-detail">${detail}</p>
+    ${foot ? html`<p class="hb-foot">${foot.filter(Boolean).map((x) => html`<span>${x}</span>`)}</p>` : null}
+    ${detail ? html`<p class="hero-detail">${detail}</p>` : null}
     ${ms.savings > 0 || compare ? html`<div class="hero-chips">${ms.savings > 0 ? html`<span class="tag sand"><${Em} n="etiqueta" s=${15} />Has ahorrado ${money(ms.savings)} en ofertas</span>` : null}${compare ? html`<span class="tag">${compare}</span>` : null}</div>` : null}
     ${!ms.budget ? html`<button class="btn small dark mt-m" onClick=${(e) => { e.stopPropagation(); openSheet(BudgetSheet); }}><${Icon} n="sparkle" s=${17} />Ponerme un presupuesto</button>` : null}
   </section>`;
@@ -135,12 +137,12 @@ function MonthHero() {
 function QuickActions() {
   const lt = listTotals();
   const items = [
-    ['camara', 'Escanear ticket', () => push('ticket')],
-    ['lapiz', 'Añadir compra', () => push('purchase-edit', {})],
-    ['carrito', 'Mi lista', () => go('compra', 'lista'), lt.pending],
-    ['calendario', 'Mi menú', () => go('menu')],
+    ['scan', 'Escanear ticket', () => push('ticket')],
+    ['plus', 'Añadir compra', () => push('purchase-edit', {})],
+    ['checklist', 'Mi lista', () => go('compra', 'lista'), lt.pending],
+    ['calendar', 'Mi menú', () => go('menu')],
   ];
-  return html`<div class="qa">${items.map(([e, l, f, badge]) => html`<button onClick=${f}><${Em} n=${e} s=${34} />${l}${badge ? html`<span class="badge">${badge}</span>` : null}</button>`)}</div>`;
+  return html`<nav class="qa" aria-label="Acciones rápidas">${items.map(([ic, l, f, badge], i) => html`<button class=${i === 0 ? 'main' : ''} onClick=${f}><span class="qa-ic"><${Icon} n=${ic} s=${26} />${badge ? html`<span class="badge">${badge}</span>` : null}</span>${l}</button>`)}</nav>`;
 }
 
 const MEAL_Q = { desayuno: '¿Qué desayunamos?', comida: '¿Qué comemos hoy?', merienda: 'Algo para merendar', cena: '¿Qué cenamos hoy?', manana: 'Ideas para mañana' };
@@ -262,10 +264,10 @@ export function MesTab() {
   return html`<${Page} id="tab-mes" eyebrow=${cap(dateLong(t))} title=${greetingFor(name)} compact="Mi mes"
     sub=${!name ? html`<button class="name-ask" onClick=${() => openSheet(NameSheet)}><${Icon} n="edit" s=${15} />Dime tu nombre</button>` : null}
     right=${html`<button class="icon-btn" aria-label="Avisos" onClick=${() => push('notices')}><${Icon} n="bell" />${unread ? html`<span class="dot">${unread}</span>` : null}</button>
-      <button class="icon-btn" aria-label="Ajustes" onClick=${() => push('settings')}><${Icon} n="gear" /></button>`}>
+      <button class="icon-btn" aria-label="Ajustes" onClick=${() => push('settings')}><${Icon} n="sliders" /></button>`}>
     <${Companion} />
     <div class="mt-m"><${MonthHero} /></div>
-    <div class="mt-m"><${QuickActions} /></div>
+    <div class="qa-wrap"><${QuickActions} /></div>
     <div class="stack" style="gap:22px;margin-top:24px">${cards.slice(0, 6).map((c) => html`<${Insight} c=${c} />`)}</div>
     ${S.storage === 'memory' ? html`<div class="pad mt-l"><${Notice} kind="warn" icon="alert">${storage}</${Notice}></div>` : html`<p class="foot-note">${storage}</p>`}
   </${Page}>`;

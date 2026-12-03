@@ -166,7 +166,7 @@ export function CreditsScreen() {
     <div class="pad stack mt-m">
       <div class="card flat"><b>Ilustraciones 3D</b><p class="muted" style="font-size:14px;margin-top:4px">Fluent Emoji de Microsoft (licencia MIT).</p></div>
       <div class="card flat"><b>Mascotas</b><p class="muted" style="font-size:14px;margin-top:4px">Oli, Monchi y Brote son ilustraciones originales dibujadas para Rinde. El logo los reúne a los tres.</p></div>
-      <div class="card flat"><b>Tipografías</b><p class="muted" style="font-size:14px;margin-top:4px">Bricolage Grotesque y Figtree (SIL Open Font License).</p></div>
+      <div class="card flat"><b>Tipografías</b><p class="muted" style="font-size:14px;margin-top:4px">Gabarito y Figtree (SIL Open Font License).</p></div>
       <div class="card flat"><b>Software</b><p class="muted" style="font-size:14px;margin-top:4px">Preact (MIT), htm (Apache 2.0), Tesseract.js y su modelo de español (Apache 2.0), pdf.js (Apache 2.0).</p></div>
     </div>
   </${Screen}>`;

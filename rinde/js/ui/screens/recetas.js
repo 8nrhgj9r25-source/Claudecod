@@ -1,6 +1,7 @@
 // Rinde — RECETAS: discovery first, search when you want it.
 import { html, useState, useMemo, useEffect } from '../h.js';
-import { Page, Em, Icon, Tag, SecH, Img, Notice, Sheet } from '../kit.js';
+import { Page, Em, Icon, Tag, SecH, Img, Notice, Sheet, Mascot } from '../kit.js';
+import { mascotOn } from '../../mascot/voice.js';
 import { RecipeCard, typeEmoji } from '../cards.js';
 import { push, openSheet, closeSheet, toast } from '../nav.js';
 import { S, all, put, meta } from '../../core/store.js';
@@ -17,9 +18,11 @@ function Feature({ r }) {
   const tags = tagsFor(r, a).slice(0, 1);
   return html`<button class="feature press" onClick=${() => push('recipe', { id: r.id })}>
     <${Img} src=${imgOf(r, 'l')} eager alt="" fallback=${typeEmoji(r)} />
-    <div class="tags">${tags.map(([k, l]) => html`<${Tag} kind="glass">${l}</${Tag}>`)}</div>
-    <div class="over"><span class="eyebrow" style="color:rgba(255,255,255,.8)">Para hoy</span><h3 style="margin-top:4px">${r.name}</h3>
-      <div class="meta"><span><${Icon} n="clock" s=${14} />${totalTime(r)} min</span><span>${money(a.perServing)}/ración</span><span>${a.canCook ? 'Tienes todo' : a.missing.length === 1 ? 'Te falta 1 cosa' : `Te faltan ${a.missing.length}`}</span></div></div>
+    <span class="feat-body">
+      <span class="feat-top"><span class="eyebrow">Para hoy</span>${tags.map(([k, l]) => html`<${Tag} kind="tea">${l}</${Tag}>`)}</span>
+      <h3>${r.name}</h3>
+      <span class="feat-meta"><${Icon} n="clock" s=${16} />${totalTime(r)} min · ${money(a.perServing)}/ración · ${a.canCook ? 'tienes todo' : a.missing.length === 1 ? 'te falta 1' : `te faltan ${a.missing.length}`}</span>
+    </span>
   </button>`;
 }
 
@@ -78,10 +81,11 @@ const COVER = { 'sin-compras': 'tortilla-patatas', rapidas: 'shakshuka', poco: '
 function CatTile({ c, big }) {
   const r = getRecipe(COVER[c.id]) || c.list.find((x) => !x.user);
   const n = c.list.length;
+  const count = `${n} ${n === 1 ? 'receta' : 'recetas'}`;
   return html`<button class=${'cat press' + (big ? ' big' : '')} onClick=${() => push('collection', { id: c.id })}>
-    <${Img} src=${r ? imgOf(r, big ? 'l' : 's') : ''} alt="" fallback="plato" />
-    <span class="cat-em"><${Em} n=${c.em} s=${big ? 30 : 26} /></span>
-    <span class="cat-txt"><b>${c.title}</b><small>${n ? `${n} ${n === 1 ? 'receta' : 'recetas'} · ${c.short.toLowerCase()}` : c.id === 'sin-compras' ? 'Registra tu compra y te lo digo' : c.short}</small></span>
+    <${Img} src=${r ? imgOf(r, 's') : ''} alt="" fallback=${c.em || 'plato'} />
+    <span class="cat-txt"><b>${c.title}</b><small>${n ? (big ? `${count} · ${c.short.toLowerCase()}` : count) : c.id === 'sin-compras' ? 'Registra tu compra y te lo digo' : c.short}</small></span>
+    ${big ? html`<${Icon} n="right" s=${20} w=${2.2} />` : null}
   </button>`;
 }
 
@@ -103,7 +107,7 @@ export function RecetasTab() {
       ${results.length ? html`<div class="rgrid">${results.map((r) => html`<${RecipeCard} r=${r} />`)}</div>` : html`<p class="pad muted">No hay recetas con eso. Prueba con otro ingrediente.</p>`}
     </div>` : html`<div>
       ${top ? html`<div class="mt-m"><${Feature} r=${top} /></div>` : null}
-      <div class="mt-l"><${SecH} title="¿Qué te apetece?" /></div>
+      <div class="mt-l sec-pal"><${SecH} title="¿Qué te apetece?" />${mascotOn() ? html`<${Mascot} kind="mochi" expr="joy" className="pal" />` : null}</div>
       <div class="cats">${cols.map((c, i) => html`<${CatTile} c=${c} big=${i === 0} />`)}</div>
       ${favs.length ? html`<div class="mt-l"><${SecH} title="Tus favoritas" link="Ver todas" onLink=${() => push('collection', { id: 'favoritas' })} /><div class="hscroll">${favs.slice(0, 8).map((r) => html`<${RecipeCard} r=${r} />`)}</div></div>` : null}
       ${mine.length ? html`<div class="mt-l"><${SecH} title="Tus ideas de Claude" /><div class="hscroll">${mine.map((r) => html`<${RecipeCard} r=${getRecipe(r.id)} />`)}</div></div>` : null}

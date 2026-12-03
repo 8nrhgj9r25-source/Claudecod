@@ -54,12 +54,12 @@ export function ChallengeArt({ emoji, size = 1 }) {
 export function ChallengeCard({ def, state, pr, onOpen }) {
   const active = state && (state.status === 'active' || state.status === 'paused');
   const done = state && state.status === 'completed';
-  return html`<button class=${'ch-card press tint-' + def.tint} onClick=${onOpen}>
-    <${ChallengeArt} emoji=${def.emoji} />
+  return html`<button class=${'ch-card press' + (done ? ' done' : '')} onClick=${onOpen}>
+    <span class="ch-top"><span class=${'ch-ic tint-' + def.tint}><${Em} n=${def.emoji[0]} s=${22} /></span>${done ? html`<span class="ch-done"><${Icon} n="check" s=${14} w=${2.6} />Conseguido</span>` : html`<span class="ch-pts">+${def.pts} hojas</span>`}</span>
     <h4>${def.name}</h4>
     <p class="ch-goal">${def.goalText}</p>
     ${active ? html`<div class="ch-prog"><div class="meter thin"><i style=${`width:${Math.round(pr.pct * 100)}%`}></i></div><span>${def.budget ? (state.status === 'paused' ? 'En pausa' : 'En curso') : `${pr.value}/${pr.goal}`}</span></div>`
-      : html`<div class="meta">${done ? html`<span class="down" style="font-weight:700"><${Icon} n="check" s=${14} w=${2.4} />Conseguido</span>` : html`<span><${Icon} n="clock" s=${13} />${def.days} días</span>`}<span><${Em} n="hoja" s=${16} />${def.pts}</span></div>`}
+      : html`<span class="ch-days">${def.days} días</span>`}
   </button>`;
 }
 

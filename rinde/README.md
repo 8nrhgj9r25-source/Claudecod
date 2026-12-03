@@ -25,9 +25,9 @@ python3 -m http.server 8000
 
 ## Identidad
 
-- **Colores de marca**: Tea Green `#C6EED6` (principal: botones, selección, navegación, cabecera del mes) y Lemon Chiffon `#FFF9C8` (contraste: ahorro, recompensas, la voz del compañero), sobre neutros casi blancos. Coral solo para lo que sube de precio o pide atención. Modo claro y oscuro.
+- **Diseño «Huerto vivo»**: verde Huerta `#13382B` para textos y botones principales, Tea Green `#C6EED6` para selección y superficies tranquilas, Lemon Chiffon `#FFF9C8` para la voz del compañero y las recompensas, y Tomate `#E5533D` solo para lo que falta o sube de precio, sobre fondo Rocío `#F4F7F1`. Títulos y cifras en Gabarito, texto en Figtree. Iconos de línea propios (24 px, trazo 2) y una barra de pestañas flotante. Cada pestaña tiene una rama ilustrada (cítricos, tomatitos, fresas o zanahorias, `js/ui/botanica.js`) que asoma por una esquina sin tapar nada. Los compañeros se dibujan en estilo plano con la misma cara; cada uno lleva su zona: el tuyo en Mi mes y en Retos, Monchi en recetas y menú. Modo claro y oscuro.
 - **Logo**: Oli, Monchi y Brote juntos en una vaina crema sobre Tea Green (`js/mascot/brand.js`). Los iconos de la app salen de él (`node tools/make-icons.mjs`).
-- **Pantalla de apertura**: los tres compañeros cruzan en un carrito de derecha a izquierda llenando la barra de carga, con «Tu día a día, más fácil». Dura unos 3 segundos y va ligada a la carga real: si la app aún no está lista, el carrito espera al 88 %. Está en línea en `index.html` (la genera `tools/build.mjs`) para verse antes de que cargue nada más; con «reducir movimiento» el carrito no se desplaza.
+- **Pantalla de apertura**: sobre Tea Green, con una rama de cítricos y otra de fresas, los tres compañeros cruzan en un carrito de derecha a izquierda llenando la barra de carga, con «Tu día a día, más fácil». Dura unos 3 segundos y va ligada a la carga real: si la app aún no está lista, el carrito espera al 88 %. Está en línea en `index.html` (la genera `tools/build.mjs`) para verse antes de que cargue nada más; con «reducir movimiento» el carrito no se desplaza.
 
 ## Qué hay en cada sección
 
@@ -108,5 +108,5 @@ tools/                  build.mjs (service worker, pantalla de apertura y versi�
 
 - Fotos de recetas: Wikimedia Commons, con sus licencias libres (lista completa en Ajustes → Créditos).
 - Ilustraciones 3D: Fluent Emoji de Microsoft (MIT).
-- Tipografías: Bricolage Grotesque y Figtree (SIL OFL), las mismas que usaba Compra mensual.
+- Tipografías: Gabarito y Figtree (SIL OFL).
 - Software: Preact (MIT), htm (Apache 2.0), Tesseract.js y su modelo de español (Apache 2.0), pdf.js (Apache 2.0).

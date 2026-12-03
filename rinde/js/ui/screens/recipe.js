@@ -13,7 +13,8 @@ import { addRecipeMissing } from '../../domain/list.js';
 import { pantryRows } from '../../domain/pantry.js';
 import { SLOT_LABEL, MAIN_SLOTS, entries } from '../../domain/planner.js';
 import { toggleFav, markSeen, cooked, planRecipe } from '../../actions.js';
-import { say } from '../../mascot/voice.js';
+import { say, mascotOn } from '../../mascot/voice.js';
+import { Rama } from '../botanica.js';
 import { listReady } from '../../actions.js';
 
 const STATUS_ICON = { have: 'check', alt: 'swap', missing: 'plus', staple: 'check', optional: 'minus' };
@@ -99,28 +100,28 @@ export function RecipeScreen({ id, servings: s0, planned }) {
   return html`<div style="display:flex;flex-direction:column;height:100%">
     <div class="scroll with-bar" style="flex:1">
       <div class="r-hero"><${Img} src=${imgOf(r, 'l')} eager alt=${r.name} fallback=${typeEmoji(r)} />
-        <div class="btns"><button class="icon-btn glass" aria-label="Volver" onClick=${back}><${Icon} n="back" /></button><span style="flex:1"></span>
-          <button class="icon-btn glass" aria-label="Compartir" onClick=${share}><${Icon} n="share" /></button>
-          <button class="icon-btn glass" aria-label=${st.fav ? 'Quitar de favoritas' : 'Guardar'} onClick=${() => { const f = toggleFav(id); toast(f ? 'Guardada en favoritas' : 'Quitada de favoritas'); }}><${Icon} n=${st.fav ? 'heartFill' : 'heart'} className=${st.fav ? 'up' : ''} /></button></div>
+        <div class="btns"><button class="icon-btn" aria-label="Volver" onClick=${back}><${Icon} n="back" /></button><span style="flex:1"></span>
+          <button class="icon-btn" aria-label="Compartir" onClick=${share}><${Icon} n="share" /></button>
+          <button class="icon-btn" aria-label=${st.fav ? 'Quitar de favoritas' : 'Guardar'} onClick=${() => { const f = toggleFav(id); toast(f ? 'Guardada en favoritas' : 'Quitada de favoritas'); }}><${Icon} n=${st.fav ? 'heartFill' : 'heart'} className=${st.fav ? 'up' : ''} /></button></div>
       </div>
       <div class="r-body">
+        <${Rama} kind="tomates" mirror className="r-deco" />
         <div class="pad">
-          <div class="tags" style="margin-bottom:10px">${tags.slice(0, 2).map(([k, l]) => html`<${Tag} kind=${k === 'sin-compras' ? 'sage' : k === 'aprovecha' ? 'terra' : k === 'economica' ? 'sand' : ''}>${l}</${Tag}>`)}${r.mine ? html`<${Tag}>De tu recetario</${Tag}>` : null}${r.user ? html`<${Tag} kind="sand">Idea de Claude</${Tag}>` : null}</div>
+          <div class="tags r-tags">${tags.slice(0, 2).map(([k, l]) => html`<${Tag} kind=${k === 'aprovecha' ? 'terra' : k === 'economica' ? 'sand' : 'tea'}>${l}</${Tag}>`)}${r.mine ? html`<${Tag}>De tu recetario</${Tag}>` : null}${r.user ? html`<${Tag} kind="sand">Idea de Claude</${Tag}>` : null}</div>
           <h1 class="r-title">${r.name}</h1>
-          ${r.desc ? html`<p class="muted" style="margin-top:8px;font-size:15.5px">${r.desc}</p>` : null}
+          ${r.desc ? html`<p class="r-desc">${r.desc}</p>` : null}
           <div class="facts mt-m">
             <div class="fact"><b>${totalTime(r)} min</b><small>${r.time ? `${r.time[0]} prep. + ${r.time[1]} fuego` : 'en total'}</small></div>
             <div class="fact"><b>${DIFF_LABEL[r.diff] || 'Fácil'}</b><small>${TYPE_LABEL[r.type] || 'Receta'}</small></div>
             <button class="fact" onClick=${() => setShowCost(!showCost)}><b>${money(a.perServing)}</b><small>por ración ≈</small></button>
           </div>
           ${showCost ? html`<div class="mt-s"><${Notice} icon="euro">Unos ${money(a.cost)} en total para ${servings} raciones. ${a.costKnown} de ${a.costItems} ingredientes con el precio de tus tickets; el resto con precios orientativos.</${Notice}></div>` : null}
-          <div class="card mt-m avail">
-            <${Ring} pct=${a.ratio} size=${58}>${a.have}/${a.needed}</${Ring}>
-            <div style="flex:1"><b>${a.canCook ? 'Tienes todo lo necesario' : `Te ${a.missing.length === 1 ? 'falta' : 'faltan'} ${a.missing.length}`}</b>
-              <p class="muted" style="font-size:13.5px;margin-top:2px">${a.canCook ? (a.usesSoon.length ? `Y aprovechas ${a.usesSoon.join(', ').toLowerCase()}.` : 'Según tu despensa y los básicos que siempre tienes.') : a.missing.map((i) => i.name.toLowerCase()).join(', ')}</p>
-              ${!a.canCook ? html`<button class="btn small soft mt-s" onClick=${() => { const res = addRecipeMissing(id, servings); listReady(); toast(`${res.added + res.merged} en tu lista de la compra`, { action: 'Ver lista', onAction: () => go('compra', 'lista') }); }}><${Icon} n="cart" s=${17} />Añadir lo que falta</button>` : null}
-            </div>
-          </div>
+          <section class="card mt-s avail" aria-label="Ingredientes en casa">
+            <div class="avail-row"><${Ring} pct=${a.ratio} size=${56}>${a.have}/${a.needed}</${Ring}>
+              <div style="flex:1;min-width:0"><h2>${a.canCook ? 'Tienes todo lo necesario' : a.ratio >= 0.75 ? 'Tienes casi todo' : `Te ${a.missing.length === 1 ? 'falta' : 'faltan'} ${a.missing.length}`}</h2>
+                <p>${a.canCook ? (a.usesSoon.length ? `Y aprovechas ${a.usesSoon.join(', ').toLowerCase()}.` : 'Según tu despensa y los básicos que siempre tienes.') : html`Te falta: <strong>${a.missing.map((i) => i.name.toLowerCase()).join(', ')}</strong>`}</p></div></div>
+            ${!a.canCook ? html`<button class="btn soft block avail-btn" onClick=${() => { const res = addRecipeMissing(id, servings); listReady(); toast(`${res.added + res.merged} en tu lista de la compra`, { action: 'Ver lista', onAction: () => go('compra', 'lista') }); }}><${Icon} n="plus" s=${18} w=${2.4} />Añadir lo que falta</button>` : null}
+          </section>
         </div>
         <div class="sec-h mt-l" style="align-items:center"><h2>Ingredientes</h2><${Stepper} value=${servings} min=${1} max=${12} onChange=${setServings} label=${(v) => `${v} ${v === 1 ? 'ración' : 'raciones'}`} /></div>
         <div class="pad"><div class="card tight" style="padding:4px 12px">${a.ings.map((i) => html`<button class=${'ing' + (ticked.has(i.key) ? ' ticked' : '')} onClick=${() => { const n = new Set(ticked); n.has(i.key) ? n.delete(i.key) : n.add(i.key); setTicked(n); }}>
@@ -131,7 +132,7 @@ export function RecipeScreen({ id, servings: s0, planned }) {
           <span class=${'ing-status ' + i.status}><${Icon} n=${STATUS_ICON[i.status]} s=${13} w=${2.6} /></span></button>`)}</div></div>
         <div class="sec-h mt-l"><h2>Preparación</h2></div>
         <div class="pad">${r.steps.map(([t, m], i) => html`<div class="step"><span class="n">${i + 1}</span><div style="flex:1;display:flex;flex-direction:column;gap:10px"><p>${t}</p>${m ? html`<${Timer} minutes=${m} />` : null}</div></div>`)}</div>
-        ${r.tip ? html`<div class="pad mt-m"><div class="tipbox">${meta().mascot.kind && meta().mascot.visible !== false ? html`<${Mascot} expr="wink" still />` : html`<${Em} n="bombilla" s=${40} />`}<div><b>Truco para que rinda</b><p style="font-size:14.5px;margin-top:2px">${r.tip}</p></div></div></div>` : null}
+        ${r.tip ? html`<div class="pad mt-m"><aside class=${'tipbox' + (mascotOn() ? ' with-pal' : '')} aria-label="Truco">${mascotOn() ? html`<${Mascot} kind="mochi" expr="wink" prop="cuchara" still className="pal" />` : html`<${Em} n="bombilla" s=${40} />`}<div><span class="tip-label">Truco para que rinda</span><p>${r.tip}</p></div></aside></div>` : null}
         ${(r.swaps && r.swaps.length) || (r.tools && r.tools.length) ? html`<details class="more pad mt-m"><summary>${r.swaps && r.swaps.length ? 'Utensilios y alternativas' : 'Utensilios'}</summary><div class="stack" style="gap:8px;padding-top:8px">
           ${r.tools && r.tools.length ? html`<p class="muted" style="font-size:14px"><b style="color:var(--ink)">Utensilios:</b> ${r.tools.join(', ').toLowerCase()}.</p>` : null}
           ${(r.swaps || []).map((s) => html`<p class="muted" style="font-size:14px"><b style="color:var(--ink)">Alternativa:</b> ${s}</p>`)}</div></details>` : null}
@@ -141,8 +142,8 @@ export function RecipeScreen({ id, servings: s0, planned }) {
       </div>
     </div>
     <div class="bar">
-      <button class="btn ghost" style="flex:0 0 auto;padding:0 14px;gap:6px" onClick=${() => openSheet(PlanRecipeSheet, { id, servings })}><${Icon} n="calendar" s=${19} />Menú</button>
-      <button class="btn ghost" style="flex:0 0 auto;padding:0 14px;gap:6px" onClick=${() => openSheet(CookedSheet, { id, servings, planned })}><${Icon} n="check" s=${19} />Hecha</button>
+      <button class="btn vert" onClick=${() => openSheet(PlanRecipeSheet, { id, servings })}><${Icon} n="calendar" s=${22} />Menú</button>
+      <button class=${'btn vert' + (st.cooked ? ' on' : '')} onClick=${() => openSheet(CookedSheet, { id, servings, planned })}><${Icon} n="check" s=${22} w=${2.2} />Hecha</button>
       <button class="btn" onClick=${() => push('cook', { id, servings, planned })}><${Icon} n="pot" />Cocinar</button>
     </div>
   </div>`;
