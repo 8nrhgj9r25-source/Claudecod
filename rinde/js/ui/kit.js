@@ -6,6 +6,7 @@ import { mascotSVG, stageFor } from '../mascot/art.js';
 import { meta } from '../core/store.js';
 import { money } from '../core/util.js';
 import { levelInfo } from '../domain/game.js';
+import { Rama } from './botanica.js';
 
 export { Icon };
 
@@ -19,9 +20,15 @@ export function EmTile({ n, s = 26, lg, className = '' }) {
 /** Lazy image with shimmer placeholder and a graceful fallback */
 export function Img({ src, alt = '', fallback = 'plato', className = '', eager = false, children, style }) {
   const [st, setSt] = useState(src ? 'loading' : 'fallback');
-  useEffect(() => setSt(src ? 'loading' : 'fallback'), [src]);
+  const el = useRef(null), first = useRef(true);
+  // a cached photo can finish loading before this effect runs: only reset when the source really changes,
+  // and trust the element when it is already complete
+  useEffect(() => {
+    if (first.current) first.current = false; else setSt(src ? 'loading' : 'fallback');
+    if (el.current && el.current.complete && el.current.naturalWidth) setSt('loaded');
+  }, [src]);
   return html`<div class=${cx('ph', className, st === 'loaded' && 'loaded', st === 'fallback' && 'fallback')} style=${style}>
-    ${st !== 'fallback' && src && html`<img src=${src} alt=${alt} loading=${eager ? 'eager' : 'lazy'} decoding="async" class=${st === 'loaded' ? 'ok' : ''}
+    ${st !== 'fallback' && src && html`<img ref=${el} src=${src} alt=${alt} loading=${eager ? 'eager' : 'lazy'} decoding="async" class=${st === 'loaded' ? 'ok' : ''}
       onLoad=${() => setSt('loaded')} onError=${() => setSt('fallback')} />`}
     ${st === 'fallback' && html`<${Em} n=${fallback} s=${56} />`}
     ${children}
@@ -39,7 +46,10 @@ export function Mascot({ kind, expr = 'happy', pose, wear, stage, prop, still, c
 }
 
 /** Tab page: large title that hands over to a compact bar when scrolled */
-export function Page({ title, eyebrow, right, sub, children, id, compact, className = '', scrollRef }) {
+// each tab keeps its own branch peeking from the top-right corner, behind the header
+const DECO = { 'tab-mes': 'citricos', 'tab-compra': 'tomates', 'tab-menu': 'tomates', 'tab-recetas': 'citricos', 'tab-retos': 'citricos' };
+export function Page({ title, eyebrow, right, sub, children, id, compact, className = '', scrollRef, deco }) {
+  const branch = deco === false ? null : deco || DECO[id];
   const [on, setOn] = useState(false);
   const ref = useRef();
   useEffect(() => { if (scrollRef) scrollRef.current = ref.current; });
@@ -47,6 +57,7 @@ export function Page({ title, eyebrow, right, sub, children, id, compact, classN
     <div class=${cx('compact-bar', on && 'on')} aria-hidden=${!on}>${compact || title}</div>
     <div class=${'scroll ' + className} ref=${ref} onScroll=${(e) => { const o = e.currentTarget.scrollTop > 58; if (o !== on) setOn(o); }}>
       <header class="top">
+        ${branch ? html`<${Rama} kind=${branch} mirror className="deco-tr" />` : null}
         <div class="top-row">${eyebrow ? html`<div class="eyebrow" style="flex:1">${eyebrow}</div>` : html`<div style="flex:1"></div>`}${right}</div>
         <h1 class="lt">${title}${sub && html`<small>${sub}</small>`}</h1>
       </header>

@@ -8,7 +8,7 @@ const peek = (kind, x, y, size, expr, uid) => mascotSVG(kind, {
   attrs: `x="${x}" y="${y}" width="${size}" height="${size}"`,
 });
 // paws resting on a rim
-const PAW = { brote: ['#A8DC85', '#6FB352'], mochi: ['#FFFDF7', '#EEDFC6'], oli: ['#F7B07B', '#E0844A'] };
+const PAW = { brote: ['#8DD08F', '#5DAF64'], mochi: ['#FFFFFF', '#F1E5D5'], oli: ['#F59A55', '#E07A2E'] };
 function paw(kind, x, y, r, id, rot = 0) {
   const [a, b] = PAW[kind];
   return `<g transform="rotate(${rot} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.78}" fill="url(#${id}p-${kind})"/>

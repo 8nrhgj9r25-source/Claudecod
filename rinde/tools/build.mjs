@@ -23,7 +23,7 @@ const walk = (d) => readdirSync(join(ROOT, d)).flatMap((f) => { const p = join(d
 // app shell: everything needed to open the app offline
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
-  'css/app.css', 'css/fonts.css', 'fonts/bricolage.woff2', 'fonts/figtree.woff2', 'img/emoji.webp',
+  'css/app.css', 'css/fonts.css', 'fonts/gabarito.woff2', 'fonts/figtree.woff2', 'img/emoji.webp',
   'vendor/preact.mjs', 'vendor/hooks.mjs', 'vendor/htm.mjs',
   ...walk('js').filter((f) => f.endsWith('.js')),
 ].map((f) => f.replace(/\\/g, '/'));
@@ -77,7 +77,7 @@ if (process.argv.includes('--artifact')) {
 <meta name="rinde-device-ocr" content="off">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Figtree:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&family=Figtree:wght@400..800&display=swap">
 <style>
 ${css}
 </style>

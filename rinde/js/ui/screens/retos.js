@@ -8,31 +8,33 @@ import { money, relDays } from '../../core/util.js';
 import { CHALLENGES, CH, challengeState, progressOf, startChallenge, pauseChallenge, resumeChallenge, abandonChallenge, activeChallenges, daysLeftOf, levelInfo, gameOn, WEARABLES, DECOR, isUnlocked, completedChallengeIds, recentEvents, EVENT_LABEL } from '../../domain/game.js';
 import { MASCOTS, stageFor } from '../../mascot/art.js';
 import { say } from '../../mascot/voice.js';
+import { Rama } from '../botanica.js';
 import { collections } from '../../domain/kitchen.js';
 
-const SKY = {
-  brote: ['linear-gradient(180deg,#DDF4E6 0%,#FFFBE0 72%)', '#B4E39A', '#8FCB72'],
-  mochi: ['linear-gradient(180deg,#FFF1DC 0%,#FFFBEA 70%)', '#F3DDBA', '#E5C796'],
-  oli: ['linear-gradient(180deg,#FFE5D2 0%,#FFF7DD 72%)', '#C6EED6', '#A6DDBB'],
-};
+// the companion's garden: a calm tea sky, sun, a cloud, two hills with sprouts, and a branch in each lower corner
+const HILLS = `<svg viewBox="0 0 350 118" preserveAspectRatio="none" aria-hidden="true"><path d="M0 82C60 64 120 62 190 74S300 88 350 68V118H0z" fill="var(--hill-1)"/><path d="M0 100C70 88 160 86 230 96S320 104 350 96V118H0z" fill="var(--hill-2)"/></svg>`;
+const SPROUT = (h) => `<svg viewBox="-8 -14 16 16" aria-hidden="true"><ellipse cx="0" cy="1" rx="6" ry="2" fill="var(--hill-2)"/><path d="M0 0v-${h}" stroke="#2A7F51" stroke-width="1.6" stroke-linecap="round"/><path d="M0-${h - 1}c-1-3.5-4-4.5-6.5-3.8 1 3 3.6 4.3 6.5 3.8z" fill="#2A7F51"/><path d="M0-${h - 1}c1-3.5 4-4.5 6.5-3.8-1 3-3.6 4.3-6.5 3.8z" fill="#3E9A66"/></svg>`;
 
-export function Scene({ small, onTap, expr }) {
+export function Scene({ small, onTap, expr, say: line }) {
   const m = meta().mascot;
   const k = m.kind || 'brote';
   const lv = levelInfo().level;
   const done = completedChallengeIds();
   const decor = (DECOR[k] || []).filter((d) => isUnlocked(d, lv, done) && !(m.hiddenDecor || []).includes(d.id));
-  const [sky, g1, g2] = SKY[k];
   return html`<div class=${'scene' + (small ? ' small' : '')}>
-    <div class="sky" style=${`background:${sky}`}></div>
-    ${k === 'mochi' ? html`<div style="position:absolute;left:8%;right:8%;top:30%;height:6px;border-radius:9px;background:#D9BE9C;opacity:.7"></div><div style="position:absolute;left:62%;top:8%;width:26%;height:22%;border-radius:12px;background:#fff;opacity:.55;box-shadow:inset 0 0 0 6px #EBD9C2"></div>` : null}
-    ${k === 'oli' ? html`<div style="position:absolute;left:-10%;top:-30%;width:70%;height:80%;border-radius:50%;background:radial-gradient(circle,#FFF6E4 0%,transparent 70%)"></div>` : null}
-    ${k === 'brote' ? html`<div style="position:absolute;right:10%;top:8%;width:18%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#FFF4CF,#F7DE9A 60%,transparent 62%)"></div>` : null}
-    <div class="ground" style=${`background:linear-gradient(180deg,${g1},${g2})`}></div>
-    ${decor.map((d) => html`<${Em} n=${d.emoji} s=${0} className="deco" style=${`left:${d.x}%;top:${d.y}%;width:${d.s}%;height:auto;aspect-ratio:1`} />`)}
+    <span class="sun" aria-hidden="true"></span><span class="cloud" aria-hidden="true"></span>
+    <div class="hills" dangerouslySetInnerHTML=${{ __html: HILLS }}></div>
+    <div class="sprouts" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: [7, 9, 6].map(SPROUT).join('') }}></div>
+    <${Rama} kind="fresas" className="sc-bl" /><${Rama} kind="zanahorias" mirror className="sc-br" />
+    ${small ? null : decor.map((d) => html`<${Em} n=${d.emoji} s=${0} className="deco" style=${`left:${d.x}%;top:${d.y}%;width:${d.s}%;height:auto;aspect-ratio:1`} />`)}
+    ${line ? html`<p class="sc-say">${line}</p>` : null}
     <${Mascot} expr=${expr || 'happy'} pose=${small ? 'idle' : 'wave'} onClick=${onTap} />
   </div>`;
 }
+
+const FLAME = html`<svg class="title-flame" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c3.9 0 6.5-2.6 6.5-6.3 0-3.2-2.2-5.4-3.6-7.6-.6 1.8-1.6 2.8-2.9 3.3C12.6 7.4 11.4 5 9.3 3c.2 3.3-3.8 5.9-3.8 11.7C5.5 18.4 8.1 21 12 21z" fill="#F59A2B"/><path d="M12 20.5c-1.8 0-3-1.2-3-2.9 0-1.8 1.4-2.7 2.3-4.4.5 1.2 1.3 1.6 2.1 2.4.9.8 1.6 1.4 1.6 2.4 0 1.5-1.2 2.5-3 2.5z" fill="#FFF9C8"/></svg>`;
+export const LEAF = html`<svg class="leaf-ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20C4 11 10 4 21 3 20 13 14 19 4 20z" fill="var(--hoja)"/><path d="M4.5 19.5L13 11" stroke="var(--lemon)" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const SAY_RETOS = { brote: '¡Mi huerto crece contigo!', mochi: '¡Qué bien huele hoy!', oli: '¡Vamos a por el siguiente!' };
 
 export function SpaceScreen() {
   const m = meta().mascot;
@@ -49,7 +51,7 @@ export function SpaceScreen() {
     <${Scene} onTap=${tap} expr=${line ? line.expr : 'happy'} />
     ${line ? html`<div class="pad mt-s"><div class="bubble" style="border-radius:20px">${line.text}</div></div>` : html`<p class="faint" style="text-align:center;font-size:13px;margin-top:8px">Toca a ${MASCOTS[k].name} para charlar un poco</p>`}
     ${gameOn() ? html`<div class="pad mt-m"><div class="card row-flex" style="gap:14px"><${Ring} pct=${li.progress} size=${56}>${li.level}</${Ring}>
-      <div style="flex:1"><b>Nivel ${li.level}</b><div class="muted" style="font-size:13.5px">${li.pts} hojas · ${li.toNext ? `${li.toNext} para el siguiente nivel` : 'nivel máximo'}</div></div><span class="leaves"><${Em} n="hoja" s=${22} />${li.pts}</span></div></div>` : null}
+      <div style="flex:1"><b>Nivel ${li.level}</b><div class="muted" style="font-size:13.5px">${li.pts} hojas · ${li.toNext ? `${li.toNext} para el siguiente nivel` : 'nivel máximo'}</div></div><span class="leaves">${LEAF}${li.pts}</span></div></div>` : null}
     <div style="margin:18px 0 12px"><div class="seg"><button class=${tab === 'wear' ? 'on' : ''} onClick=${() => setTab('wear')}>Accesorios</button><button class=${tab === 'decor' ? 'on' : ''} onClick=${() => setTab('decor')}>Decoración</button></div></div>
     ${tab === 'wear' ? html`<div class="pad"><div class="wear-grid">${WEARABLES.map((w) => {
       const ok = isUnlocked(w, li.level, done);
@@ -100,14 +102,16 @@ export function RetosTab() {
   const evs = recentEvents(6);
   const k = m.mascot.kind;
   if (!on) return html`<${Page} id="tab-retos" title="Retos"><div class="empty"><${Em} n="trofeo" s=${80} /><h3>Retos desactivados</h3><p>Los retos y las hojas son opcionales. Puedes activarlos cuando te apetezca.</p><button class="btn" onClick=${() => setGame({ enabled: true })}>Activar retos</button></div></${Page}>`;
-  return html`<${Page} id="tab-retos" title=${html`Retos <${Em} n="fuego" s=${34} className="title-em" />`} compact="Retos" sub="Pequeños desafíos para cocinar, ahorrar y aprovechar. Sin presión." right=${html`<span class="leaves" aria-label=${`${li.pts} hojas`}><${Em} n="hoja" s=${22} />${li.pts}</span>`}>
-    ${k ? html`<div class="pad mt-s"><button class="card press" style="width:100%;text-align:left;padding:10px" onClick=${() => push('space')}>
-      <${Scene} small />
-      <div class="row-flex" style="padding:12px 6px 4px;gap:12px"><div style="flex:1"><b style="font-size:17px">${MASCOTS[k].space}</b><div class="muted" style="font-size:13.5px">Nivel ${li.level} · ${li.toNext} hojas para el siguiente</div>
-        <div class="mt-s"><${Meter} pct=${li.progress} thin /></div></div><${Icon} n="right" className="chev" /></div></button></div>`
+  return html`<${Page} id="tab-retos" title=${html`Retos${FLAME}`} compact="Retos" sub="Pequeños desafíos para cocinar, ahorrar y aprovechar. Sin presión." right=${html`<span class="leaves" aria-label=${`${li.pts} hojas`}>${LEAF}${li.pts.toLocaleString('es-ES')}<small>hojas</small></span>`}>
+    ${k ? html`<div class="pad mt-s"><button class="habitat press" onClick=${() => push('space')} aria-label=${`${MASCOTS[k].space}: nivel ${li.level}`}>
+      <${Scene} small say=${SAY_RETOS[k]} />
+      <div class="hab-body"><div class="hab-row"><div style="flex:1;min-width:0"><h2>${MASCOTS[k].space}</h2><p>${li.toNext ? `${li.toNext} hojas para el nivel ${li.level + 1}` : 'Nivel máximo'}</p></div><span class="lvl-pill">Nivel ${li.level}</span></div>
+        <${Meter} pct=${li.progress} /></div></button></div>`
       : html`<div class="pad mt-s"><div class="card row-flex"><${Em} n="hoja" s=${40} /><div style="flex:1"><b>Nivel ${li.level}</b><div class="muted" style="font-size:13.5px">${li.pts} hojas</div></div></div></div>`}
-    ${act.length ? html`<div class="mt-l"><${SecH} title="En curso" /><div class="stack pad">${act.map(({ def, s, pr }) => html`<button class=${'card press row-flex tint-' + def.tint} style="width:100%;text-align:left;gap:14px" onClick=${() => push('challenge', { id: def.id })}>
-      <${Ring} pct=${pr.pct} size=${56}>${def.budget ? '' : `${pr.value}/${pr.goal}`}</${Ring}><div style="flex:1"><b style="font-size:16px">${def.name}</b><div class="muted" style="font-size:13.5px">${def.goalText} · ${s.status === 'paused' ? 'en pausa' : `quedan ${daysLeftOf(s)} días`}</div></div><${Icon} n="right" className="chev" /></button>`)}</div></div>` : null}
+    ${act.length ? html`<div class="mt-m stack pad">${act.map(({ def, s, pr }) => html`<button class="card press ch-now" onClick=${() => push('challenge', { id: def.id })}>
+      <div class="ch-now-row"><span class=${'ch-now-ic tint-' + def.tint}><${Em} n=${def.emoji[0]} s=${32} /></span><div style="flex:1;min-width:0"><div class="ch-now-top"><span class="eyebrow">${s.status === 'paused' ? 'Reto en pausa' : 'Reto en curso'}</span>${gameOn() ? html`<span class="ch-pts">${LEAF}+${def.pts} hojas</span>` : null}</div>
+        <h3>${def.name}</h3><p>${def.goalText}</p></div></div>
+      <div class="ch-now-row"><div style="flex:1"><${Meter} pct=${pr.pct} thin /></div><span class="ch-now-txt">${def.budget ? '' : `${pr.value} de ${pr.goal} · `}${s.status === 'paused' ? 'en pausa' : `quedan ${daysLeftOf(s)} días`}</span></div></button>`)}</div>` : null}
     <div class="mt-l"><${SecH} title=${act.length ? 'Más retos' : 'Elige un reto'} sub=${act.length ? 'Puedes llevar varios a la vez' : `${CHALLENGES.length} retos · si no lo terminas, no pasa nada`} />
       <div class="cgrid">${CHALLENGES.filter((d) => !act.some((a) => a.def.id === d.id)).map((d) => html`<${ChallengeCard} def=${d} state=${challengeState(d.id)} onOpen=${() => push('challenge', { id: d.id })} />`)}</div></div>
     ${evs.length ? html`<div class="mt-l"><${SecH} title="Últimas hojas" /><div class="group" style="margin:0 var(--gutter)">${evs.map((e) => html`<div class="li"><${EmTile} n=${e.type === 'challenge' ? 'trofeo' : e.type === 'cook' ? 'olla' : e.type === 'use-soon' ? 'reciclar' : e.type === 'purchase' ? 'ticket' : e.type === 'plan' || e.type === 'meal-done' ? 'calendario' : 'hoja'} s=${22} />

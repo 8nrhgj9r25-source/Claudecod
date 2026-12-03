@@ -163,8 +163,8 @@ export function MenuTab() {
         <div class="label">${isThis ? 'Esta semana' : `${fromISO(start).getDate()} ${fromISO(start).toLocaleDateString('es-ES', { month: 'short' })} – ${fromISO(addDays(start, 6)).getDate()} ${fromISO(addDays(start, 6)).toLocaleDateString('es-ES', { month: 'short' })}`}</div>
         <button class="icon-btn" aria-label="Semana siguiente" onClick=${() => { setStart(addDays(start, 7)); setSel(addDays(start, 7)); }}><${Icon} n="right" /></button></div>
       <${DayStrip} start=${start} sel=${sel} onSel=${setSel} />
-      <div class="pad mt-s"><div class="card tight row-flex" style="gap:10px;flex-wrap:wrap">
-        <div style="flex:1;min-width:150px;padding-left:4px"><b>${ws.planned ? `${ws.planned} ${ws.planned === 1 ? 'comida planificada' : 'comidas planificadas'}` : 'Semana sin planificar'}</b><div class="muted" style="font-size:13px">${ws.planned ? `Unos ${Math.round(ws.cost)} € en ingredientes${ws.done ? ` · ${ws.done} ${ws.done === 1 ? 'hecha' : 'hechas'}` : ''}` : 'Planifica solo lo que te ayude.'}</div></div>
+      <div class="pad mt-s"><div class="week-sum">
+        <div style="flex:1;min-width:150px"><span class="eyebrow">${isThis ? 'Esta semana' : 'Semana'}</span><b>${ws.planned ? `${ws.planned} ${ws.planned === 1 ? 'comida planificada' : 'comidas planificadas'}` : 'Semana sin planificar'}</b><div class="ws-sub">${ws.planned ? `Unos ${Math.round(ws.cost)} € en ingredientes${ws.done ? ` · ${ws.done} ${ws.done === 1 ? 'hecha' : 'hechas'}` : ''}` : 'Planifica solo lo que te ayude.'}</div></div>
         ${free > 0 && ws.days[6] >= today() ? html`<button class="btn small" onClick=${() => openSheet(AutoPlanSheet, { start })}><${Icon} n="sparkle" s=${18} />Proponer</button>` : null}
       </div></div>
       ${missing.length ? html`<div class="pad mt-s"><button class="card tight tint-sage row-flex press" style="width:100%;text-align:left;gap:12px" onClick=${() => { const r = addMenuMissing(missing); listReady(); toast(`${r.added + r.merged} ingredientes en tu lista`, { action: 'Ver lista', onAction: () => go('compra', 'lista') }); }}>

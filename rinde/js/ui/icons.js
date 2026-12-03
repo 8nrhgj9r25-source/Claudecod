@@ -1,22 +1,22 @@
-// Rinde — line icon set (24×24, 1.8 stroke, rounded). Drawn for this app.
+// Rinde — line icon set (24×24, 2px stroke, round caps and joins). Drawn for this app ("Huerto vivo" set).
 import { html } from './h.js';
 import { logoSVG } from '../mascot/brand.js';
 
 const P = {
-  home: '<path d="M3.5 10.6 12 3.8l8.5 6.8"/><path d="M5.5 9.2V19a1.5 1.5 0 0 0 1.5 1.5h3.5v-5.2a1.5 1.5 0 0 1 3 0v5.2H17a1.5 1.5 0 0 0 1.5-1.5V9.2"/>',
-  homeFill: '<path d="M3.5 10.6 12 3.8l8.5 6.8" /><path d="M5.5 9.2V19a1.5 1.5 0 0 0 1.5 1.5h3.5v-5.2a1.5 1.5 0 0 1 3 0v5.2H17a1.5 1.5 0 0 0 1.5-1.5V9.2" fill="currentColor" fill-opacity=".16"/>',
-  basket: '<path d="M4.2 9.5h15.6l-1.5 9.3a1.8 1.8 0 0 1-1.8 1.5H7.5a1.8 1.8 0 0 1-1.8-1.5z"/><path d="m8.5 9.5 2.5-5.7M15.5 9.5 13 3.8"/><path d="M9.5 13.2v3.6M14.5 13.2v3.6"/>',
-  basketFill: '<path d="M4.2 9.5h15.6l-1.5 9.3a1.8 1.8 0 0 1-1.8 1.5H7.5a1.8 1.8 0 0 1-1.8-1.5z" fill="currentColor" fill-opacity=".16"/><path d="m8.5 9.5 2.5-5.7M15.5 9.5 13 3.8"/><path d="M9.5 13.2v3.6M14.5 13.2v3.6"/>',
-  calendar: '<rect x="3.8" y="5.2" width="16.4" height="15" rx="3"/><path d="M3.8 10h16.4M8.2 3.4v3.4M15.8 3.4v3.4"/><path d="M8 13.8h.01M12 13.8h.01M16 13.8h.01M8 17h.01M12 17h.01"/>',
-  calendarFill: '<rect x="3.8" y="5.2" width="16.4" height="15" rx="3" fill="currentColor" fill-opacity=".16"/><path d="M3.8 10h16.4M8.2 3.4v3.4M15.8 3.4v3.4"/><path d="M8 13.8h.01M12 13.8h.01M16 13.8h.01M8 17h.01M12 17h.01"/>',
-  chef: '<path d="M7 14.5v4.8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-4.8"/><path d="M7 14.5a4 4 0 0 1-1.3-7.6A4.5 4.5 0 0 1 12 3.8a4.5 4.5 0 0 1 6.3 3.1A4 4 0 0 1 17 14.5z"/><path d="M7 17.2h10"/>',
-  chefFill: '<path d="M7 14.5v4.8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-4.8"/><path d="M7 14.5a4 4 0 0 1-1.3-7.6A4.5 4.5 0 0 1 12 3.8a4.5 4.5 0 0 1 6.3 3.1A4 4 0 0 1 17 14.5z" fill="currentColor" fill-opacity=".16"/><path d="M7 17.2h10"/>',
+  home: '<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>',
+  homeFill: '<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" fill="currentColor" fill-opacity=".16"/>',
+  basket: '<path d="M3.5 10h17l-1.8 8.4A2 2 0 0 1 16.7 20H7.3a2 2 0 0 1-2-1.6z"/><path d="M8 10l3-5.5M16 10l-3-5.5M9.5 13.5v3M14.5 13.5v3"/>',
+  basketFill: '<path d="M3.5 10h17l-1.8 8.4A2 2 0 0 1 16.7 20H7.3a2 2 0 0 1-2-1.6z" fill="currentColor" fill-opacity=".16"/><path d="M8 10l3-5.5M16 10l-3-5.5M9.5 13.5v3M14.5 13.5v3"/>',
+  calendar: '<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
+  calendarFill: '<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="currentColor" fill-opacity=".16"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
+  chef: '<path d="M4 11h16v3.5A5.5 5.5 0 0 1 14.5 20h-5A5.5 5.5 0 0 1 4 14.5z"/><path d="M2.5 11h1.5M20 11h1.5M9 8c0-1.2 1-1.6 1-2.8M14 8c0-1.2 1-1.6 1-2.8"/>',
+  chefFill: '<path d="M4 11h16v3.5A5.5 5.5 0 0 1 14.5 20h-5A5.5 5.5 0 0 1 4 14.5z" fill="currentColor" fill-opacity=".16"/><path d="M2.5 11h1.5M20 11h1.5M9 8c0-1.2 1-1.6 1-2.8M14 8c0-1.2 1-1.6 1-2.8"/>',
   sprout: '<path d="M12 20.5v-8"/><path d="M12 12.6C12 8.4 8.8 5.6 4.6 5.8c-.2 4.2 2.9 7 7.4 6.8z"/><path d="M12 14.2c0-3.6 2.7-6.1 6.6-5.9.2 3.6-2.6 6-6.6 5.9z"/><path d="M8 20.5h8"/>',
   sproutFill: '<path d="M12 20.5v-8"/><path d="M12 12.6C12 8.4 8.8 5.6 4.6 5.8c-.2 4.2 2.9 7 7.4 6.8z" fill="currentColor" fill-opacity=".16"/><path d="M12 14.2c0-3.6 2.7-6.1 6.6-5.9.2 3.6-2.6 6-6.6 5.9z" fill="currentColor" fill-opacity=".16"/><path d="M8 20.5h8"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', check: '<path d="m5 12.5 4.6 4.5L19 7.5"/>', x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
-  back: '<path d="M15 5.5 8.5 12l6.5 6.5"/>', right: '<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>', down: '<path d="m5.5 9.5 6.5 6.5 6.5-6.5"/>', up: '<path d="m5.5 14.5 6.5-6.5 6.5 6.5"/>',
-  search: '<circle cx="11" cy="11" r="6.6"/><path d="m16 16 4.2 4.2"/>',
-  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  back: '<path d="M14.5 6l-6 6 6 6"/>', right: '<path d="M9.5 6l6 6-6 6"/>', down: '<path d="m5.5 9.5 6.5 6.5 6.5-6.5"/>', up: '<path d="m5.5 14.5 6.5-6.5 6.5 6.5"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>',
   more: '<circle cx="6" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18" cy="12" r="1.3" fill="currentColor"/>',
   edit: '<path d="M4.5 19.5h4l10-10a2.8 2.8 0 0 0-4-4l-10 10z"/><path d="m13.5 6.5 4 4"/>',
   trash: '<path d="M4.5 7h15M9.5 7V5.2a1.2 1.2 0 0 1 1.2-1.2h2.6a1.2 1.2 0 0 1 1.2 1.2V7"/><path d="M6.5 7l.9 11.6a1.8 1.8 0 0 0 1.8 1.7h5.6a1.8 1.8 0 0 0 1.8-1.7L17.5 7"/>',
@@ -25,15 +25,15 @@ const P = {
   image: '<rect x="3.8" y="4.8" width="16.4" height="14.4" rx="3"/><circle cx="9" cy="9.6" r="1.6"/><path d="m4.5 17 4.6-4.6a1.5 1.5 0 0 1 2.1 0l5.4 5.4M14 14.6l1.5-1.5a1.5 1.5 0 0 1 2.1 0l2.4 2.4"/>',
   file: '<path d="M6.5 3.8h7l4.5 4.5v11.4a.8.8 0 0 1-.8.8H6.5a.8.8 0 0 1-.8-.8V4.6a.8.8 0 0 1 .8-.8z"/><path d="M13.5 3.8v4.5H18M9 13h6M9 16.4h4"/>',
   text: '<path d="M8 4.5h8a1.5 1.5 0 0 1 1.5 1.5v14H6.5V6A1.5 1.5 0 0 1 8 4.5z"/><path d="M9.5 9h5M9.5 12.4h5M9.5 15.8h3"/>',
-  bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.8H5z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.5-2-3.4-2.3.9a7.6 7.6 0 0 0-2.6-1.5L14.2 2.6h-4l-.4 2.4a7.6 7.6 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.5a7.7 7.7 0 0 0 0 3l-2 1.5 2 3.4 2.3-.9a7.6 7.6 0 0 0 2.6 1.5l.4 2.4h4l.3-2.4a7.6 7.6 0 0 0 2.6-1.5l2.3.9 2-3.4z"/>',
-  heart: '<path d="M12 19.6s-7.5-4.4-7.5-10a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10-7.5 10z"/>',
-  heartFill: '<path d="M12 19.6s-7.5-4.4-7.5-10a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10-7.5 10z" fill="currentColor"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+  heartFill: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" fill="currentColor"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
   euro: '<path d="M16.8 6.6A6.5 6.5 0 1 0 16.8 17.4"/><path d="M5 10.2h8M5 13.8h8"/>',
   users: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 6M17.5 14.4a5.5 5.5 0 0 1 3 5.1"/>',
-  flame: '<path d="M12 21.3c-3.9 0-6.6-2.6-6.6-6.2 0-2.7 1.5-4.6 3-6.3.3 1.3.9 2.2 1.9 2.8-.2-3.4 1.6-6.2 4.2-8-.2 2.4.9 4.1 2.2 5.8 1.1 1.5 2 3.1 2 5.4 0 3.8-2.8 6.5-6.7 6.5z"/><path d="M12 21.3c-1.8 0-3-1.2-3-2.8 0-1.4.9-2.4 1.8-3.3.2.7.5 1.1 1.1 1.4 0-1.4.7-2.6 1.9-3.4.1 1.2.6 1.9 1.1 2.7.5.7.9 1.3.9 2.2 0 1.8-1.4 3.2-3.8 3.2z"/>',
-  flameFill: '<path d="M12 21.3c-3.9 0-6.6-2.6-6.6-6.2 0-2.7 1.5-4.6 3-6.3.3 1.3.9 2.2 1.9 2.8-.2-3.4 1.6-6.2 4.2-8-.2 2.4.9 4.1 2.2 5.8 1.1 1.5 2 3.1 2 5.4 0 3.8-2.8 6.5-6.7 6.5z" fill="currentColor" fill-opacity=".16"/><path d="M12 21.3c-1.8 0-3-1.2-3-2.8 0-1.4.9-2.4 1.8-3.3.2.7.5 1.1 1.1 1.4 0-1.4.7-2.6 1.9-3.4.1 1.2.6 1.9 1.1 2.7.5.7.9 1.3.9 2.2 0 1.8-1.4 3.2-3.8 3.2z" fill="currentColor" fill-opacity=".9"/>',
+  flame: '<path d="M12 21c3.9 0 6.5-2.6 6.5-6.3 0-3.2-2.2-5.4-3.6-7.6-.6 1.8-1.6 2.8-2.9 3.3C12.6 7.4 11.4 5 9.3 3c.2 3.3-3.8 5.9-3.8 11.7C5.5 18.4 8.1 21 12 21z"/>',
+  flameFill: '<path d="M12 21c3.9 0 6.5-2.6 6.5-6.3 0-3.2-2.2-5.4-3.6-7.6-.6 1.8-1.6 2.8-2.9 3.3C12.6 7.4 11.4 5 9.3 3c.2 3.3-3.8 5.9-3.8 11.7C5.5 18.4 8.1 21 12 21z" fill="currentColor" fill-opacity=".9"/>',
   shuffle: '<path d="M4 7.5h3.4c1.6 0 3 .8 3.9 2.1l2.4 3.8c.9 1.3 2.3 2.1 3.9 2.1H20M4 16.5h3.4c1.6 0 3-.8 3.9-2.1M13.7 9.6c.9-1.3 2.3-2.1 3.9-2.1H20"/><path d="m17.5 5 2.5 2.5-2.5 2.5M17.5 13l2.5 2.5-2.5 2.5"/>',
   share: '<path d="M12 4v11M8 7.5 12 3.6 16 7.5"/><path d="M7 11H6a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-6A1.5 1.5 0 0 0 18 11h-1"/>',
   timer: '<circle cx="12" cy="13.5" r="7"/><path d="M12 9.8v3.7l2.4 1.6M10 3.5h4M18.5 7.2l1.3-1.3"/>',
@@ -64,14 +64,16 @@ const P = {
   cloud: '<path d="M7.5 18.5a4.5 4.5 0 0 1-.4-9 5.5 5.5 0 0 1 10.6 1.6 3.7 3.7 0 0 1-.7 7.4z"/>',
   star: '<path d="m12 4 2.4 5 5.4.7-4 3.7 1 5.4L12 16.2l-4.8 2.6 1-5.4-4-3.7 5.4-.7z"/>',
   cart: '<path d="M3.5 4.5h2.2l2.1 10.2a1.5 1.5 0 0 0 1.5 1.2h8.2a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.5"/><circle cx="10" cy="19.5" r="1.2"/><circle cx="17" cy="19.5" r="1.2"/>',
-  pot: '<path d="M4 10.5h16v5.5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2.5 10.5h19M9 7.5c0-1.2.6-2 1.5-2.6M13 7.5c0-1.2.6-2 1.5-2.6"/>',
-  leaf: '<path d="M5 19c0-8.5 5-14 15-14 0 10-5.5 15-14 15"/><path d="M5 19c3-4 6-6.5 10-8.5"/>',
+  pot: '<path d="M4 11h16v3.5A5.5 5.5 0 0 1 14.5 20h-5A5.5 5.5 0 0 1 4 14.5z"/><path d="M2.5 11h1.5M20 11h1.5M9 8c0-1.2 1-1.6 1-2.8M14 8c0-1.2 1-1.6 1-2.8"/>',
+  leaf: '<path d="M5 19C5 10.5 10.5 5 19.5 4.5 19 13.5 13.5 19 5 19z"/><path d="M5 19l7.5-7.5"/>',
   wand: '<path d="m4.5 19.5 11-11M14 5l1-1.8L16 5l1.8 1L16 7l-1 1.8L14 7l-1.8-1z"/><path d="M19 11.5l.6 1.2 1.2.6-1.2.6-.6 1.2-.6-1.2-1.2-.6 1.2-.6z"/>',
   scale: '<path d="M12 4v16M6 20h12M5 8h14"/><path d="M5 8 2.5 13.5a2.5 2.5 0 0 0 5 0zM19 8l-2.5 5.5a2.5 2.5 0 0 0 5 0z"/>',
   bag: '<path d="M5.5 8h13l-1 11.5a1.5 1.5 0 0 1-1.5 1.4H8a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M9 10.5V7a3 3 0 0 1 6 0v3.5"/>',
+  scan: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7.5 12h9"/>',
+  checklist: '<path d="M10 6.5h10M10 12h10M10 17.5h10M3.8 6.5l1.4 1.4 2.6-2.6M3.8 12l1.4 1.4 2.6-2.6M3.8 17.5l1.4 1.4 2.6-2.6"/>',
   hand: '<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v5.5M14 10.5V6.5a1.5 1.5 0 0 1 3 0V14a6.5 6.5 0 0 1-6.5 6.5A5.5 5.5 0 0 1 6 18l-2.2-3.7a1.5 1.5 0 0 1 2.6-1.5L8 15"/>',
 };
-export function Icon({ n, s = 22, w = 1.8, className = '', label }) {
+export function Icon({ n, s = 22, w = 2, className = '', label }) {
   return html`<svg class=${'ic ' + className} width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=${w} stroke-linecap="round" stroke-linejoin="round" aria-hidden=${label ? undefined : 'true'} role=${label ? 'img' : undefined} aria-label=${label} dangerouslySetInnerHTML=${{ __html: P[n] || '' }}></svg>`;
 }
 // the app symbol: Brote, Monchi and Oli together (see js/mascot/brand.js)
