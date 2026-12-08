@@ -14,6 +14,8 @@ Está publicada en GitHub Pages: `https://8nrhgj9r25-source.github.io/Claudecod/
 2. Compartir → «Añadir a pantalla de inicio».
 3. Se abre a pantalla completa, guarda los datos en el teléfono y funciona sin conexión.
 
+También hay una **app nativa para la App Store** en [`../rinde-app/`](../rinde-app/), con los pasos para publicarla en [`GUIA-APP-STORE.md`](../rinde-app/GUIA-APP-STORE.md).
+
 En local:
 
 ```bash
@@ -81,13 +83,22 @@ Se guardan en IndexedDB en el dispositivo. Si la app se abre dentro de Claude co
 
 Las dos compras de Dia (octubre y noviembre de 2026), el recetario y el menú de octubre de la app anterior se ofrecen para importar al empezar. Se quitaron los números de pedido y de factura porque ninguna función los necesita.
 
+## App para iPhone
+
+[`../rinde-app/`](../rinde-app/) mete esta misma app en un contenedor nativo de iOS (Capacitor) para publicarla en la App Store:
+
+- `node tools/build.mjs --app` copia la app a `../rinde-app/www`. Se salta el manifiesto y el service worker, añade el puente de Capacitor y deja `js/data/seed.js` vacío: la versión de la tienda no lleva las compras de Dia. `npm run build` dentro de `rinde-app/` hace esto y además actualiza el proyecto de Xcode.
+- `js/core/platform.js` detecta si la app va dentro del iPhone. Si es así, usa la vibración, la barra de estado y la hoja de compartir nativas. En el navegador no hace nada, así que la web funciona igual.
+- `privacidad.html` y `soporte.html` son la política de privacidad y la página de ayuda que pide Apple. Se enlazan desde Ajustes → Sobre Rinde.
+
 ## Estructura
 
 ```
 index.html              página de la PWA
 css/app.css             sistema de diseño (tokens claro/oscuro, componentes, animaciones)
 js/main.js              armazón: pestañas, pila de pantallas, hojas, avisos, celebraciones
-js/core/                util (dinero, fechas), db (IndexedDB + sincronización Claude), store
+js/core/                util (dinero, fechas), db (IndexedDB + sincronización Claude), store,
+                        platform (funciones nativas dentro de la app de iPhone)
 js/data/                catálogo (secciones, 100 ingredientes, reglas producto→ingrediente),
                         recetas, tus tickets, sprite de iconos, créditos de fotos
 js/domain/              productos y precios, despensa, cocina (análisis de recetas, coste,
@@ -98,11 +109,13 @@ js/ui/                  componentes, iconos, navegación y pantallas
 vendor/                 Preact, htm, Tesseract.js (+ modelo español), pdf.js
 img/r/                  fotos de recetas (WebP 960 y 480 px)
 img/emoji.webp          sprite de ilustraciones 3D
-tools/                  build.mjs (service worker, pantalla de apertura y versión para Claude),
-                        make-icons.mjs, splash.mjs, sprite y fotos
+privacidad.html         política de privacidad (para la App Store)
+soporte.html            ayuda y contacto (para la App Store)
+tools/                  build.mjs (service worker, pantalla de apertura, versión para Claude
+                        y para el iPhone), make-icons.mjs, splash.mjs, sprite y fotos
 ```
 
-`node tools/build.mjs` regenera `sw.js` con la lista de archivos y su huella; `--artifact` prepara la versión para publicar como página de Claude en `dist-artifact/`.
+`node tools/build.mjs` regenera `sw.js` con la lista de archivos y su huella. Con `--artifact` prepara la versión para publicar como página de Claude en `dist-artifact/`, y con `--app` la de la App Store en `../rinde-app/www`.
 
 ## Créditos
 

@@ -14,6 +14,7 @@ import { missingFor } from '../../domain/planner.js';
 import { likelyOut } from '../../domain/insights.js';
 import { qtyLabel, formatLabel, unitLabel } from '../../domain/units.js';
 import { listReady } from '../../actions.js';
+import { haptic } from '../../core/platform.js';
 import { emojiForProduct } from './mes.js';
 import { NotePriceSheet } from './product.js';
 
@@ -83,7 +84,7 @@ function ListRow({ it }) {
   const srcs = (it.sources || []).filter((s) => s.type !== 'manual');
   return html`<div class=${'list-row' + (it.checked ? ' done' : '')}>
     <button class=${'check' + (it.checked ? ' on' : '') + (pop ? ' pop' : '')} role="checkbox" aria-checked=${it.checked} aria-label=${'Marcar ' + it.name}
-      onClick=${() => { setPop(true); setTimeout(() => setPop(false), 400); toggle(it.id); }}><${Icon} n="check" s=${17} w=${3} /></button>
+      onClick=${() => { setPop(true); setTimeout(() => setPop(false), 400); if (!it.checked) haptic(); toggle(it.id); }}><${Icon} n="check" s=${17} w=${3} /></button>
     <${EmTile} n=${emojiOfItem(it)} s=${24} />
     <button class="li-main" style="text-align:left" onClick=${() => openSheet(ListItemSheet, { id: it.id })}>
       <div class="li-title">${it.name}${it.qty != null ? html` <span class="muted" style="font-weight:500">· ${qtyLabel(it.qty, it.unit === 'ud' ? 'ud' : it.unit) || it.qty}</span>` : null}</div>

@@ -11,6 +11,7 @@ import { formatLabel, unitPrice, unitLabel, lineFormat } from '../../domain/unit
 import { addProducts } from '../../domain/list.js';
 import { readImage, readPdf, readText, claudeVision, deviceOcr } from '../../import/ocr.js';
 import { say } from '../../mascot/voice.js';
+import { isNative } from '../../core/platform.js';
 import { useItUp, cookableNow } from '../../domain/kitchen.js';
 
 // product already known → its ingredient; a new line from a ticket → guess the ingredient from the name; else the section
@@ -229,7 +230,7 @@ export function TicketScreen() {
       conf: { store: result.store.confidence, date: result.date.confidence, total: result.total.confidence },
     };
     return html`<${Screen} title="Revisa el ticket">
-      <div class="pad"><${Notice} kind="sage" icon="info">${result.provider === 'claude' || result.source === 'claude' ? 'Leído con Claude.' : result.source === 'pdf' ? 'Leído del texto del PDF.' : result.source === 'text' ? 'Leído del texto pegado.' : 'Leído en tu móvil con reconocimiento de texto.'} Comprueba lo marcado en amarillo antes de guardar: nada se guarda sin tu confirmación.</${Notice}></div>
+      <div class="pad"><${Notice} kind="sage" icon="info">${result.provider === 'claude' || result.source === 'claude' ? 'Leído con Claude.' : result.source === 'pdf' ? 'Leído del texto del PDF.' : result.source === 'text' ? 'Leído del texto pegado.' : (isNative() ? 'Leído en tu iPhone con reconocimiento de texto.' : 'Leído en tu móvil con reconocimiento de texto.')} Comprueba lo marcado en amarillo antes de guardar: nada se guarda sin tu confirmación.</${Notice}></div>
       <${PurchaseForm} initial=${initial} mode="review" image=${img} warnings=${result.warnings} rawText=${result.rawText} onSaved=${(s, st) => afterSave(s, st, true)} />
     </${Screen}>`;
   }
@@ -245,7 +246,7 @@ export function TicketScreen() {
       </div>
       <${Notice} icon="info">${claude == null ? 'Comprobando el lector disponible…'
         : claude ? (onDevice ? 'Las fotos las lee Claude, con mucha precisión. Si no está disponible, se leen en tu móvil.' : 'Las fotos las lee Claude, con mucha precisión; la primera vez te pedirá permiso.')
-        : onDevice ? 'Las fotos se leen en tu propio móvil (sin enviarlas a ningún servidor). La primera vez descarga el lector, unos 6 MB.'
+        : onDevice ? (isNative() ? 'Las fotos se leen en tu iPhone, sin enviarlas a ningún sitio.' : 'Las fotos se leen en tu propio móvil (sin enviarlas a ningún servidor). La primera vez descarga el lector, unos 6 MB.')
         : 'En esta vista no hay lector de fotos disponible: sube la factura en PDF, pega el texto del pedido o añádela a mano. La app instalada en el móvil lee las fotos sin conexión.'} Después revisas lo leído antes de guardarlo.</${Notice}>
       ${photos ? html`<button class="btn line block" onClick=${sample}><${Icon} n="receipt" s=${19} />Probar con un ticket de ejemplo</button>
       <p class="faint" style="font-size:12.5px;text-align:center">El ticket de ejemplo es ficticio y sirve para ver cómo funciona la lectura.</p>` : null}

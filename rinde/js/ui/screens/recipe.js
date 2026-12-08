@@ -14,6 +14,7 @@ import { pantryRows } from '../../domain/pantry.js';
 import { SLOT_LABEL, MAIN_SLOTS, entries } from '../../domain/planner.js';
 import { toggleFav, markSeen, cooked, planRecipe } from '../../actions.js';
 import { say, mascotOn } from '../../mascot/voice.js';
+import { shareText } from '../../core/platform.js';
 import { Rama } from '../botanica.js';
 import { listReady } from '../../actions.js';
 
@@ -94,6 +95,7 @@ export function RecipeScreen({ id, servings: s0, planned }) {
   const sims = similar(r, 6);
   const share = async () => {
     const txt = `${r.name}\n\nIngredientes (${servings} raciones):\n${a.ings.filter((i) => !i.opt).map((i) => `• ${i.name}${i.qty != null ? ' — ' + qtyLabel(i.qty, i.unit) : ''}`).join('\n')}\n\nPasos:\n${r.steps.map(([t], i) => `${i + 1}. ${t}`).join('\n')}`;
+    try { if (await shareText({ title: r.name, text: txt })) return; } catch (_) { /* web ways below */ }
     try { if (navigator.share) { await navigator.share({ title: r.name, text: txt }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(txt); toast('Receta copiada para compartir'); } catch (_) { toast('No se ha podido compartir desde aquí'); }
   };

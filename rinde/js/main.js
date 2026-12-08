@@ -14,6 +14,7 @@ import { RecetasTab } from './ui/screens/recetas.js';
 import { RetosTab } from './ui/screens/retos.js';
 import { SCREENS } from './ui/screens/registry.js';
 import { Onboarding } from './ui/screens/onboarding.js';
+import { statusBar } from './core/platform.js';
 
 const TAB_VIEW = { mes: MesTab, compra: CompraTab, menu: MenuTab, recetas: RecetasTab, retos: RetosTab };
 
@@ -34,6 +35,8 @@ function applyTheme() {
   // only touch data-theme when the person chose a theme inside Rinde; otherwise respect the host's
   if (t === 'light' || t === 'dark') { root.setAttribute('data-theme', t); root.dataset.rindeSet = '1'; }
   else if (root.dataset.rindeSet) { root.removeAttribute('data-theme'); delete root.dataset.rindeSet; }
+  // iPhone app: the status bar text follows the theme in use
+  statusBar(t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches));
 }
 
 function TabBar() {

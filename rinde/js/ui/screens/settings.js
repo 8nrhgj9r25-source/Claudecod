@@ -9,7 +9,13 @@ import { S, meta, setMeta, setProfile, setSettings, setMascot, setGame, exportDa
 import { money, relDays, today } from '../../core/util.js';
 import { STORES, DIETS, DISLIKE_OPTIONS, INGREDIENTS, DEFAULT_STAPLES } from '../../data/catalog.js';
 import { MASCOTS } from '../../mascot/art.js';
-import { importSeed, seedSummary } from '../../domain/purchases.js';
+import { importSeed, seedSummary, hasSeed } from '../../domain/purchases.js';
+import { isNative, shareFile } from '../../core/platform.js';
+
+// public pages (GitHub Pages). The App Store listing points to the same two addresses.
+export const PRIVACY_URL = 'https://8nrhgj9r25-source.github.io/Claudecod/rinde/privacidad.html';
+export const SUPPORT_URL = 'https://8nrhgj9r25-source.github.io/Claudecod/rinde/soporte.html';
+const openPage = (url) => { try { window.open(url, '_blank', 'noopener'); } catch (_) { location.href = url; } };
 import { noticesList, refreshNotices } from '../../domain/insights.js';
 import { BudgetSheet } from './mes.js';
 import { PHOTO_CREDITS } from '../../data/photo-credits.js';
@@ -49,6 +55,9 @@ function ImportSheet() {
 async function doExport() {
   const data = JSON.stringify(exportData());
   const name = `rinde-copia-${today()}.json`;
+  if (isNative()) { // iPhone app: share sheet → Guardar en Archivos, AirDrop, Mail…
+    try { if (await shareFile({ name, data, title: 'Copia de Rinde' })) return; } catch (_) { /* fall back to the web ways below */ }
+  }
   try {
     const c = window.claude;
     const d = c && typeof c.use === 'function' ? await Promise.race([c.use('downloads'), new Promise((r) => setTimeout(() => r(null), 3000))]) : null;
@@ -129,13 +138,15 @@ export function SettingsScreen() {
       <${Row} icon="cloud" title="Dónde se guarda" sub=${storage} right=${null} />
       <${Row} icon="download" title="Exportar una copia" sub="Archivo con todos tus datos" onClick=${doExport} />
       <${Row} icon="upload" title="Importar una copia" onClick=${() => openSheet(ImportSheet)} />
-      ${!m.seedImported ? html`<${Row} em="ticket" title="Importar compras de Compra mensual" sub=${`${seed.tickets} compras de Dia · ${money(seed.total)}`} onClick=${() => { importSeed(); toast('Compras importadas'); }} />` : null}
+      ${hasSeed() && !m.seedImported ? html`<${Row} em="ticket" title="Importar compras de Compra mensual" sub=${`${seed.tickets} compras de Dia · ${money(seed.total)}`} onClick=${() => { importSeed(); toast('Compras importadas'); }} />` : null}
       <${Row} icon="trash" title="Borrar todos los datos" onClick=${() => openSheet(Confirm, { title: '¿Borrar todo?', text: 'Se borrarán compras, despensa, lista, menú, recetas guardadas y progreso. No se puede deshacer: exporta una copia antes si la quieres.', confirm: 'Borrar todo', danger: true, onConfirm: async () => { await resetAll(true); go('mes'); toast('Datos borrados'); } })} />
     </div>
     <div class="g-title mt-m">Sobre Rinde</div>
     <div class="group" style="margin:0 var(--gutter)">
       <${Row} icon="info" title="Qué hace y qué no" onClick=${() => push('about')} />
       <${Row} icon="image" title="Créditos y licencias" onClick=${() => push('credits')} />
+      <${Row} icon="lock" title="Privacidad" sub="Tus datos no salen de tu dispositivo" onClick=${() => openPage(PRIVACY_URL)} />
+      <${Row} icon="hand" title="Ayuda y contacto" onClick=${() => openPage(SUPPORT_URL)} />
       <${Row} icon="sparkle" title="Ver la bienvenida otra vez" onClick=${() => setMeta({ onboarded: false })} />
     </div>
     <p class="foot-note">Rinde · tu compra, todo el mes</p>
@@ -144,16 +155,19 @@ export function SettingsScreen() {
 
 export function AboutScreen() {
   const items = [
-    ['Tickets', 'Las fotos se leen con Claude cuando la app se abre dentro de Claude, o con reconocimiento de texto en tu móvil en la app instalada. Siempre revisas lo leído antes de guardar. Los PDF de compras online se leen por su texto.'],
+    ['Tickets', isNative() ? 'Las fotos se leen con reconocimiento de texto en tu iPhone: no se envían a ningún sitio. Siempre revisas lo leído antes de guardar. Los PDF de compras online se leen por su texto.'
+      : 'Las fotos se leen con Claude cuando la app se abre dentro de Claude, o con reconocimiento de texto en tu móvil en la app instalada. Siempre revisas lo leído antes de guardar. Los PDF de compras online se leen por su texto.'],
     ['Precios', 'Solo usamos precios de tus tickets y los que anotas tú. No hay conexión con supermercados ni ofertas en tiempo real: cuando una comparación no es posible, lo decimos.'],
     ['Despensa', 'Se estima a partir de lo que compras. Lo deducido aparece como «estimado» hasta que lo confirmas; nunca lo damos por seguro.'],
     ['Recetas', 'El coste es aproximado: con tus precios cuando los hay y con precios orientativos cuando no. No mostramos datos nutricionales porque no serían fiables.'],
     ['Avisos', 'Se muestran dentro de la app. Los avisos con la app cerrada necesitarían un servidor.'],
-    ['Tus datos', 'Se guardan en tu dispositivo (y en tu cuenta de Claude si abres la app desde Claude). Puedes exportarlos o borrarlos cuando quieras.'],
+    ['Tus datos', isNative() ? 'Se guardan solo en tu iPhone. Sin cuentas, sin servidores, sin publicidad y sin analítica. Puedes exportarlos o borrarlos cuando quieras.'
+      : 'Se guardan en tu dispositivo (y en tu cuenta de Claude si abres la app desde Claude). Puedes exportarlos o borrarlos cuando quieras.'],
   ];
   return html`<${Screen} title="Qué hace y qué no"><div class="pad stack">
     <div class="about-brand"><div class="about-logo" dangerouslySetInnerHTML=${{ __html: LOGO }}></div><div><b>Rinde</b><p class="muted">Tu día a día, más fácil. Con Oli, Monchi y Brote.</p></div></div>
-    ${items.map(([t, d]) => html`<div class="card flat"><b>${t}</b><p class="muted" style="font-size:14.5px;margin-top:4px">${d}</p></div>`)}</div></${Screen}>`;
+    ${items.map(([t, d]) => html`<div class="card flat"><b>${t}</b><p class="muted" style="font-size:14.5px;margin-top:4px">${d}</p></div>`)}
+    <button class="btn ghost block" onClick=${() => openPage(PRIVACY_URL)}><${Icon} n="lock" />Política de privacidad</button></div></${Screen}>`;
 }
 
 export function CreditsScreen() {

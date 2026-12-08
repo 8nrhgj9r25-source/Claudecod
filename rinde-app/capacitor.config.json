@@ -1,0 +1,15 @@
+{
+  "appId": "es.rinde.app",
+  "appName": "Rinde",
+  "webDir": "www",
+  "ios": {
+    "backgroundColor": "#C6EED6",
+    "contentInset": "never",
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "LIGHT"
+    }
+  }
+}

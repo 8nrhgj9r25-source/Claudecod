@@ -5,7 +5,7 @@ import { LOGO } from '../icons.js';
 import { meta, setMeta, setProfile, setMascot } from '../../core/store.js';
 import { MASCOTS, MASCOT_ORDER } from '../../mascot/art.js';
 import { STORES, DIETS, DISLIKE_OPTIONS } from '../../data/catalog.js';
-import { importSeed, seedSummary, suggestedBudget } from '../../domain/purchases.js';
+import { importSeed, seedSummary, suggestedBudget, hasSeed } from '../../domain/purchases.js';
 import { money, parseAmount } from '../../core/util.js';
 import { celebrate } from '../nav.js';
 
@@ -54,7 +54,7 @@ export function Onboarding() {
   const [kind, setKind] = useState(m.mascot.kind || 'oli');
   const [name, setName] = useState(p.name || '');
   const [budget, setBudget] = useState(p.budget ? String(p.budget) : '');
-  const [doImport, setDoImport] = useState(!m.seedImported);
+  const [doImport, setDoImport] = useState(!m.seedImported && hasSeed());
   const seed = seedSummary();
   const N = 5;
   // inside Claude, suggest the first name of the signed-in person (never saved unless they continue)
@@ -77,7 +77,7 @@ export function Onboarding() {
       const b = parseAmount(budget);
       if (b) setProfile({ budget: b });
     }
-    if (doImport && !meta().seedImported) importSeed();
+    if (doImport && hasSeed() && !meta().seedImported) importSeed();
     if (!meta().mascot.kind && kind) setMascot({ kind });
     setMeta({ onboarded: true });
     const k = meta().mascot.kind;
@@ -125,13 +125,14 @@ export function Onboarding() {
     // 4 — data
     html`<div class="onb-body" key="s4">
       <h1>Tus compras</h1>
-      ${!m.seedImported ? html`<p class="lead">Tu app anterior, Compra mensual, tenía tus dos pedidos de Dia. Puedo traerlos para empezar con tu historial real.</p>
+      ${!hasSeed() ? html`<p class="lead">Rinde aprende de tus tickets: lo que gastas cada mes, lo que suele quedar en tu despensa y cuándo sube un precio.</p>`
+        : !m.seedImported ? html`<p class="lead">Tu app anterior, Compra mensual, tenía tus dos pedidos de Dia. Puedo traerlos para empezar con tu historial real.</p>
       <button class=${'pick' + (doImport ? ' on' : '')} style="padding:16px" onClick=${() => setDoImport(!doImport)} aria-pressed=${doImport}>
         <${Em} n="ticket" s=${46} />
         <div style="flex:1"><b>Traer mis compras de Dia</b><div class="muted" style="font-size:13.5px;margin-top:2px">${seed.tickets} compras (octubre y noviembre de 2026) · ${seed.lines} productos · ${money(seed.total)} · y el menú de octubre</div></div>
         <span class=${'check' + (doImport ? ' on' : '')}><${Icon} n="check" s=${17} w=${3} /></span></button>
       <p class="faint" style="font-size:13px">Con ellas verás tu gasto mes a mes, cómo cambian los precios de lo que repites y qué puede quedar en tu despensa.</p>` : html`<p class="lead">Tus compras de la app anterior ya están aquí.</p>`}
-      <div class="card flat"><div class="row-flex" style="align-items:flex-start"><${Em} n="camara" s=${34} /><div><b>Y a partir de ahora</b><p class="muted" style="font-size:14px;margin-top:3px">Haz una foto al ticket, sube la factura en PDF o añade la compra a mano. Revisas lo leído antes de guardarlo.</p></div></div></div>
+      <div class="card flat"><div class="row-flex" style="align-items:flex-start"><${Em} n="camara" s=${34} /><div><b>${hasSeed() ? 'Y a partir de ahora' : 'Añadir una compra'}</b><p class="muted" style="font-size:14px;margin-top:3px">Haz una foto al ticket, sube la factura en PDF o añade la compra a mano. Revisas lo leído antes de guardarlo.</p></div></div></div>
     </div>`,
   ];
   const cta = step === 0 ? (name.trim() ? `¡Hola, ${name.trim()}! Empezar` : 'Empezar') : step === 1 ? (kind ? `Elegir a ${MASCOTS[kind].name}` : 'Continuar') : step < N - 1 ? 'Continuar' : 'Entrar en Rinde';

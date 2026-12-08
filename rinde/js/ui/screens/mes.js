@@ -6,7 +6,7 @@ import { RecipeCard, RecipeRow } from '../cards.js';
 import { push, go, openSheet, closeSheet, toast, setSub } from '../nav.js';
 import { S, meta, setProfile, setMeta, all } from '../../core/store.js';
 import { money, monthName, dateLong, today, daysBetween, cap, greetingFor, parseAmount } from '../../core/util.js';
-import { monthStats, lastPurchase, suggestedBudget, importSeed, seedSummary } from '../../domain/purchases.js';
+import { monthStats, lastPurchase, suggestedBudget, importSeed, seedSummary, hasSeed } from '../../domain/purchases.js';
 import { homeCards, dismissCard, unreadNotices, refreshNotices } from '../../domain/insights.js';
 import { getRecipe, cookableNow } from '../../domain/kitchen.js';
 import { useSoonRows, freshnessText } from '../../domain/pantry.js';
@@ -162,7 +162,7 @@ function Insight({ c }) {
       return html`<section class="card tint-sage" style="margin:0 var(--gutter)">
         <h3>Empieza con un ticket</h3><p class="sub">Con una compra ya sé qué puedes cocinar, qué conviene usar pronto y cuándo sube un precio.</p>
         <div class="btn-row mt-m"><button class="btn" onClick=${() => push('ticket')}><${Icon} n="camera" />Escanear ticket</button><button class="btn ghost" onClick=${() => push('purchase-edit', {})}>Añadir a mano</button></div>
-        ${!meta().seedImported ? html`<button class="btn soft block mt-s" onClick=${() => { importSeed(); toast(`Importadas ${seed.tickets} compras de tu app anterior`); }}>Traer mis compras de Compra mensual (${seed.tickets})</button>` : null}
+        ${hasSeed() && !meta().seedImported ? html`<button class="btn soft block mt-s" onClick=${() => { importSeed(); toast(`Importadas ${seed.tickets} compras de tu app anterior`); }}>Traer mis compras de Compra mensual (${seed.tickets})</button>` : null}
       </section>`;
     }
     case 'next-purchase': {

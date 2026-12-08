@@ -131,6 +131,8 @@ export const seedSummary = () => ({
   total: round2(sum(SEED_TICKETS, (t) => t.total)),
   months: SEED_TICKETS.map((t) => t.month),
 });
+/** the personal history only ships in the owner's web build; the App Store build carries an empty seed */
+export const hasSeed = () => SEED_TICKETS.length > 0;
 export function importSeed() {
   if (meta().seedImported) return 0;
   let n = 0;
