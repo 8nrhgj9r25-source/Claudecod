@@ -6,7 +6,7 @@ import { S, meta, put } from '../../core/store.js';
 import { money, dateMed, today, ym, thisMonth, shiftMonth, monthName, monthLabel, uid, parseAmount, amountInput, round2, sum } from '../../core/util.js';
 import { CAT, CATEGORIES, STORES, guessCategory, storeColor, ING, ingredientFor } from '../../data/catalog.js';
 import { savePurchase, deletePurchase, restorePurchase, lineTotal, storeLabel, sourceLabel } from '../../domain/purchases.js';
-import { catalog, productIdFor, matchProduct } from '../../domain/products.js';
+import { catalog, productIdFor, matchProduct, teachCategory } from '../../domain/products.js';
 import { formatLabel, unitPrice, unitLabel, lineFormat } from '../../domain/units.js';
 import { addProducts } from '../../domain/list.js';
 import { readImage, readPdf, readText, claudeVision, deviceOcr } from '../../import/ocr.js';
@@ -80,6 +80,13 @@ export function PurchaseScreen({ id }) {
 const blankLine = () => ({ id: uid('ln'), name: '', cat: 'otros', qty: 1, unitPrice: null, discount: 0, note: '' });
 function confClass(c) { return c == null ? '' : c >= 0.8 ? 'hi' : c >= 0.55 ? 'mid' : 'lo'; }
 
+/** Choose the section of a ticket line: the choice is remembered for this product */
+function CatPicker({ value, name, onPick }) {
+  return html`<${Sheet} title="¿En qué sección va?">
+    ${name ? html`<p class="muted" style="margin:-4px 0 12px">${name}. La próxima vez lo pondré aquí directamente.</p>` : null}
+    <div class="cat-grid">${CATEGORIES.map((c) => html`<button class=${'cat-opt' + (c.id === value ? ' on' : '')} aria-pressed=${c.id === value} onClick=${() => { onPick(c.id); closeSheet(); }}><${Em} n=${c.emoji} s=${30} /><span>${c.name}</span></button>`)}</div>
+  </${Sheet}>`;
+}
 function LineEditor({ l, onChange, onRemove, onDup }) {
   const [price, setPrice] = useState(amountInput(l.unitPrice));
   const [disc, setDisc] = useState(l.discount ? amountInput(l.discount) : '');
@@ -92,9 +99,11 @@ function LineEditor({ l, onChange, onRemove, onDup }) {
       <button class="icon-btn flat" style="width:34px;height:34px" aria-label="Más opciones" onClick=${() => openSheet(() => html`<${Sheet} title=${l.name || 'Línea'}><${Actions} items=${[
         { icon: 'copy', label: 'Duplicar línea', run: onDup },
         { icon: 'trash', label: 'Eliminar línea', danger: true, run: onRemove },
-      ]} /><label class="field mt-m"><span>Sección</span><select class="select" value=${l.cat} onChange=${(e) => { onChange({ cat: e.currentTarget.value }); }}>${CATEGORIES.map((c) => html`<option value=${c.id}>${c.name}</option>`)}</select></label>
+      ]} /><label class="field mt-m"><span>Sección</span><select class="select" value=${l.cat} onChange=${(e) => { const cat = e.currentTarget.value; onChange({ cat }); if (l.name.trim()) teachCategory(l.name, cat, l.productId); }}>${CATEGORIES.map((c) => html`<option value=${c.id}>${c.name}</option>`)}</select></label>
         <label class="field mt-m"><span>Formato o nota (p. ej. 500 g, 0,450 kg × 3,99 €/kg)</span><input class="input" value=${l.note || ''} onChange=${(e) => onChange({ note: e.currentTarget.value })} /></label></${Sheet}>`)}><${Icon} n="more" s=${18} /></button>
     </div>
+    <button class="cat-chip" aria-label=${`Sección: ${(CAT[l.cat] || CAT.otros).name}. Cambiar`} onClick=${() => openSheet(CatPicker, { value: l.cat, name: l.name, onPick: (cat) => { onChange({ cat }); if (l.name.trim()) teachCategory(l.name, cat, l.productId); } })}>
+      <${Em} n=${(CAT[l.cat] || CAT.otros).emoji} s=${18} />${(CAT[l.cat] || CAT.otros).name}<${Icon} n="down" s=${14} w=${2.4} /></button>
     <div class="nums">
       <label class="field"><span>Cant.</span><input class="input" inputmode="decimal" aria-label="Cantidad" value=${String(l.qty).replace('.', ',')} onChange=${(e) => { const v = parseAmount(e.currentTarget.value); onChange({ qty: v && v > 0 ? v : 1 }); }} /></label>
       <label class="field"><span>Precio ud. €</span><input class=${'input' + (l.unitPrice == null ? ' flagged' : '')} inputmode="decimal" aria-label="Precio por unidad" placeholder="0,00" value=${price} onInput=${(e) => setPrice(e.currentTarget.value)} onBlur=${() => { const v = parseAmount(price); if (v === undefined) { setPrice(amountInput(l.unitPrice)); return; } onChange({ unitPrice: v }); setPrice(amountInput(v)); }} /></label>
@@ -102,9 +111,8 @@ function LineEditor({ l, onChange, onRemove, onDup }) {
       <div style="text-align:right;font-weight:700;padding-bottom:11px" class="num">${l.unitPrice == null ? '—' : money(lineTotal(l))}</div>
     </div>
     <div class="row-flex" style="gap:6px;flex-wrap:wrap;font-size:12.5px">
-      <span class="tag" style="height:22px">${(CAT[l.cat] || CAT.otros).short}</span>
       ${l.note ? html`<span class="muted">${l.note}</span>` : null}
-      ${known && known.last && known.last.price != null && !(known.last.format || {}).weighedKg && l.unitPrice != null && Math.abs(known.last.price - l.unitPrice) >= 0.01 ? html`<span class="muted">· la última vez ${money(known.last.price)}</span>` : null}
+      ${known && known.last && known.last.price != null && !(known.last.format || {}).weighedKg && l.unitPrice != null && Math.abs(known.last.price - l.unitPrice) >= 0.01 ? html`<span class="muted">${l.note ? '· ' : ''}La última vez ${money(known.last.price)}</span>` : null}
       ${flagged ? html`<span class="tag warn" style="height:22px"><${Icon} n="alert" s=${13} />Revisar</span><button class="link" style="font-size:12.5px;padding:2px" onClick=${() => onChange({ ok: true })}>Está bien</button>` : null}
     </div>
   </div>`;

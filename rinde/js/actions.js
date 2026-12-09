@@ -36,12 +36,12 @@ export function cooked(recipeId, { servings, finished = [], planned } = {}) {
   const usedKeys = new Set(a.ings.filter((i) => i.status !== 'missing').map((i) => i.via || i.key));
   const rows = pantryRows();
   const frozen = rows.some((p) => p.frozen && usedKeys.has(p.key));
-  const veg = r.ings.some(([k, , , o = {}]) => !o.opt && ING[k] && ING[k].cat === 'fruta-verdura' && ING[k].life <= 14);
+  const veg = r.ings.some(([k, , , o = {}]) => !o.opt && ING[k] && (ING[k].cat === 'verduras' || ING[k].cat === 'frutas') && ING[k].life <= 14);
   const intl = !['casera', 'española', 'gallega', 'asturiana'].includes(r.cuisine);
   const res = logEvent('cook', { ref: recipeId, pts: 10 + (first ? 5 : 0), info: { canCook: a.canCook, first, time: totalTime(r), core: coreIngredients(r).length, intl, frozen, veg, veggie: isVeggie(r), name: r.short || r.name } });
   let soonUsed = 0;
   for (const i of a.ings) if (i.soon && i.status !== 'missing') { logEvent('use-soon', { ref: i.via || i.key }); soonUsed++; }
-  for (const id of finished) markOut(id);
+  for (const id of finished) markOut(id, { recipe: r.short || r.name });
   if (planned) updateEntry(planned.date, planned.slot, planned.id, { done: true });
   return { ...res, first, soonUsed, recipe: r };
 }

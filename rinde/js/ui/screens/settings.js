@@ -54,7 +54,7 @@ export function PlansScreen() {
 
 function StaplesSheet() {
   const [sel, setSel] = useState(new Set(meta().profile.staples || []));
-  const cands = INGREDIENTS.filter((i) => i.cat === 'despensa' || DEFAULT_STAPLES.includes(i.key));
+  const cands = INGREDIENTS.filter((i) => ['salsas', 'cereales', 'pasta-arroz'].includes(i.cat) || DEFAULT_STAPLES.includes(i.key));
   return html`<${Sheet} title="Básicos que siempre tienes" foot=${html`<button class="btn" onClick=${() => { setProfile({ staples: [...sel] }); closeSheet(); }}>Guardar</button>`}>
     <p class="muted" style="font-size:14px;margin-bottom:10px">No hace falta registrarlos: las recetas cuentan con ellos.</p>
     <div class="chips wrap" style="padding:0">${cands.map((i) => html`<button class=${'chip' + (sel.has(i.key) ? ' on' : '')} onClick=${() => { const n = new Set(sel); n.has(i.key) ? n.delete(i.key) : n.add(i.key); setSel(n); }}><${Em} n=${i.emoji} s=${20} />${i.name}</button>`)}</div>

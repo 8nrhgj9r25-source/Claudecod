@@ -1,16 +1,16 @@
 // Rinde — purchases (tickets), month budget and the import of the user's original data.
 import { S, all, put, putMany, del, meta, setMeta, getVersion } from '../core/store.js';
-import { LEGACY_CAT, guessCategory, CAT } from '../data/catalog.js';
+import { LEGACY_CAT, guessCategory, recategorize, CAT } from '../data/catalog.js';
 import { SEED_TICKETS, SEED_MENU, SEED_MENU_MONTH } from '../data/seed.js';
 import { uid, round2, by, ym, shiftMonth, daysInMonth, today, thisMonth, sum, fromISO } from '../core/util.js';
 import { lineFormat } from './units.js';
-import { productIdFor, confirmedPurchases } from './products.js';
+import { productIdFor, confirmedPurchases, knownCategory } from './products.js';
 import { applyPurchaseToPantry } from './pantry.js';
 import { logEvent } from './game.js';
 
 export function normalizeLine(l) {
   const name = String(l.name || '').trim();
-  const cat = l.cat || guessCategory(name);
+  const cat = l.cat || knownCategory(name, l.productId) || guessCategory(name);
   const qty = Number(l.qty) > 0 ? Number(l.qty) : 1;
   const unitPrice = l.unitPrice == null || l.unitPrice === '' || !isFinite(l.unitPrice) ? null : round2(l.unitPrice);
   const discount = round2(Number(l.discount) || 0);
@@ -103,7 +103,7 @@ function isStockUp(l) {
   const f = l.format || {};
   if (/aceite/i.test(l.name) && (f.l || 0) >= 3) return true;
   if (/detergente|suavizante/i.test(l.name)) return true;
-  if (l.cat === 'despensa' && /piment|comino|cilantro|or[eé]gano|colorante|especia/i.test(l.name)) return true;
+  if (l.cat === 'salsas' && /piment|comino|cilantro|or[eé]gano|colorante|especia/i.test(l.name)) return true;
   return false;
 }
 export function monthsWithData() {
@@ -138,8 +138,8 @@ export function importSeed() {
   let n = 0;
   for (const t of SEED_TICKETS) {
     const [date, time] = t.datetime.split('T');
-    const lines = t.lines.map(([name, c, q, pu, d, note]) => ({ name, cat: LEGACY_CAT[c] || guessCategory(name), qty: q, unitPrice: pu, discount: d, note }))
-      .concat(t.extras.map(([name, c, q, note]) => ({ name, cat: LEGACY_CAT[c] || guessCategory(name), qty: q, unitPrice: null, discount: 0, note, flag: 'no-price' })));
+    const lines = t.lines.map(([name, c, q, pu, d, note]) => ({ name, cat: recategorize(name, LEGACY_CAT[c]), qty: q, unitPrice: pu, discount: d, note }))
+      .concat(t.extras.map(([name, c, q, note]) => ({ name, cat: recategorize(name, LEGACY_CAT[c]), qty: q, unitPrice: null, discount: 0, note, flag: 'no-price' })));
     savePurchase({
       id: 'pu_seed_' + t.key, store: 'Dia', channel: 'online', date, time, month: t.month, status: 'confirmed', source: 'seed',
       lines, total: t.total, subtotal: t.subtotal, savings: t.savings, coupon: t.coupon, payment: t.payment, shipping: t.shipping, vat: t.vat,

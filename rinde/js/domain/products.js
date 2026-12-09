@@ -1,6 +1,6 @@
 // Rinde — product catalog, price history and price intelligence. Everything here is derived from
 // the user's own purchases and the prices they note down: nothing is invented.
-import { S, all } from '../core/store.js';
+import { S, all, put } from '../core/store.js';
 import { slug, round2, by, daysBetween, today, norm, similarity } from '../core/util.js';
 import { ingredientFor, guessCategory, isStoreBrand, CAT } from '../data/catalog.js';
 import { unitPrice, unitLabel, assumeFormat } from './units.js';
@@ -66,6 +66,15 @@ export function catalog() {
     }
     return map;
   });
+}
+/** The section the user chose for this product before (corrected in a ticket or in the pantry), if any */
+export const knownCategory = (name, productId) => { const ov = S.products[productId || productIdFor(name)]; return (ov && ov.cat) || null; };
+/** Remember the section the user chose, so the next ticket files this product the same way */
+export function teachCategory(name, cat, productId) {
+  const id = productId || productIdFor(name);
+  const ov = S.products[id] || { id };
+  if (ov.cat === cat) return ov;
+  return put('products', { ...ov, id, cat });
 }
 export const products = () => memo('productsList', () => [...catalog().values()]);
 export const product = (id) => catalog().get(id);

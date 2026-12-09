@@ -7,7 +7,6 @@ import { S, meta, setSettings, all } from '../../core/store.js';
 import { money, monthLabel, monthName, shiftMonth, thisMonth, dateShort, dateMed, relDays, norm, today, startOfWeek, addDays, plural, round2 } from '../../core/util.js';
 import { CAT, CATEGORIES, ING, INGREDIENTS, guessCategory, storeColor } from '../../data/catalog.js';
 import { listRows, listTotals, addToList, toggle, updateItem, removeItem, clearChecked, uncheckAll, restore, addFree, addMenuMissing, addProducts, SOURCE_LABEL, inList } from '../../domain/list.js';
-import { pantryRows, confirmHave, markLow, markOut, toggleFrozen, removeItem as removePantry, addManual, freshnessText, STATE_LABEL, STORAGE_OF } from '../../domain/pantry.js';
 import { monthStats, spendSeries, drafts, storeLabel, sourceLabel } from '../../domain/purchases.js';
 import { priceMovements, cheaperAlternatives, storeComparisons, products, searchProducts } from '../../domain/products.js';
 import { missingFor } from '../../domain/planner.js';
@@ -17,6 +16,7 @@ import { listReady } from '../../actions.js';
 import { haptic } from '../../core/platform.js';
 import { emojiForProduct } from './mes.js';
 import { NotePriceSheet } from './product.js';
+import { DespensaView } from './despensa.js';
 
 const emojiOfItem = (it) => (it.key && ING[it.key] ? ING[it.key].emoji : (CAT[it.cat] || CAT.otros).emoji);
 
@@ -134,69 +134,7 @@ function ListaView() {
   </div>`;
 }
 
-// ================================================================== DESPENSA
-function PantryItemSheet({ id }) {
-  const r = pantryRows().find((x) => x.id === id);
-  if (!r) return null;
-  const emoji = r.key && ING[r.key] ? ING[r.key].emoji : (CAT[r.cat] || CAT.otros).emoji;
-  return html`<${Sheet} title=${r.name} icon=${html`<${EmTile} n=${emoji} />`}>
-    <p class="muted" style="margin:-4px 0 12px;font-size:14px">${freshnessText(r)}${r.boughtAt ? ` · comprado el ${dateMed(r.boughtAt)}` : ''}${r.confidence === 'estimated' ? '. Lo deduzco de tu compra: confírmalo si quieres.' : ''}</p>
-    <${Actions} items=${[
-      { em: 'check', label: 'Lo tengo', sub: 'Confirmar que sigue en casa', run: () => { confirmHave(id); toast('Confirmado'); } },
-      { em: 'reloj-arena', label: 'Queda poco', sub: 'Lo tendré en cuenta para la próxima compra', run: () => markLow(id) },
-      { em: 'reciclar', label: 'Se acabó', sub: 'Lo quito de tu despensa', run: () => { markOut(id); toast(`${r.name}: se acabó`, { action: 'Añadir a la lista', onAction: () => { addToList([{ name: r.name, productId: r.productId, key: r.key, cat: r.cat, source: { type: 'pantry', label: 'Se acabó' } }]); toast('Añadido a la lista'); } }); } },
-      { em: 'copo', label: r.frozen ? 'Sacado del congelador' : 'Lo he congelado', sub: r.frozen ? 'Vuelve a contar como fresco' : 'Aguanta mucho más', run: () => toggleFrozen(id) },
-      r.key ? { em: 'libro', label: 'Recetas con esto', run: () => push('collection', { id: 'ing:' + r.key }) } : null,
-      { icon: 'trash', label: 'Eliminar de la despensa', danger: true, run: () => removePantry(id) },
-    ]} />
-  </${Sheet}>`;
-}
-function AddPantrySheet() {
-  const [name, setName] = useState('');
-  const [frozen, setFrozen] = useState(false);
-  const cat = guessCategory(name);
-  const save = () => { if (!name.trim()) return; addManual({ name: name.trim(), cat, frozen }); closeSheet(); toast('Añadido a tu despensa'); };
-  return html`<${Sheet} title="Añadir a la despensa" foot=${html`<button class="btn" onClick=${save} disabled=${!name.trim()}>Añadir</button>`}>
-    <div class="stack"><label class="field"><span>Producto</span><input class="input" id="pa-name" value=${name} placeholder="Por ejemplo: calabacín" onInput=${(e) => setName(e.currentTarget.value)} /></label>
-      ${name.trim() ? html`<p class="muted" style="font-size:13.5px">Sección: ${CAT[cat].name}</p>` : null}
-      <label class="row-flex"><span style="flex:1;font-weight:600">Está en el congelador</span><button class=${'switch' + (frozen ? ' on' : '')} role="switch" aria-checked=${frozen} onClick=${() => setFrozen(!frozen)}></button></label></div>
-  </${Sheet}>`;
-}
-const PANTRY_FILTERS = [['all', 'Todo'], ['soon', 'Usar pronto'], ['nevera', 'Nevera'], ['congelador', 'Congelador'], ['despensa', 'Despensa'], ['check', 'Por confirmar']];
-const LOC_LABEL = { nevera: ['Nevera', 'fridge'], congelador: ['Congelador', 'snow'], despensa: ['Despensa', 'box'] };
-function DespensaView() {
-  const [f, setF] = useState('all');
-  const rows = pantryRows().filter((r) => r.state !== 'out');
-  const outRows = pantryRows().filter((r) => r.state === 'out');
-  const counts = { ok: 0, soon: 0, 'maybe-out': 0, low: 0 };
-  rows.forEach((r) => counts[r.state]++);
-  let view = rows;
-  if (f === 'soon') view = rows.filter((r) => r.state === 'soon' || r.state === 'low');
-  else if (f === 'check') view = rows.filter((r) => r.state === 'maybe-out');
-  else if (f !== 'all') view = rows.filter((r) => STORAGE_OF(r) === f);
-  const soon = view.filter((r) => r.state === 'soon');
-  const rest = view.filter((r) => r.state !== 'soon');
-  const byLoc = ['nevera', 'congelador', 'despensa'].map((loc) => ({ loc, items: rest.filter((r) => STORAGE_OF(r) === loc) })).filter((g) => g.items.length);
-  const Row = ({ r }) => html`<button class="li" onClick=${() => openSheet(PantryItemSheet, { id: r.id })}>
-    <${EmTile} n=${r.key && ING[r.key] ? ING[r.key].emoji : (CAT[r.cat] || CAT.otros).emoji} s=${24} />
-    <div class="li-main"><div class="li-title">${r.name}</div><div class="li-sub">${freshnessText(r)}</div></div>
-    <span class=${'state-pill ' + r.state}>${r.state === 'ok' ? (r.confidence === 'confirmed' ? 'Confirmado' : 'Estimado') : STATE_LABEL[r.state]}</span></button>`;
-  if (!rows.length && !outRows.length) return html`<${Empty} expr="calm" title="Tu despensa está vacía" text="Se llena sola cuando registras una compra. También puedes añadir cosas a mano.">
-    <button class="btn" onClick=${() => push('ticket')}>Escanear ticket</button><button class="btn ghost" onClick=${() => openSheet(AddPantrySheet)}>Añadir a mano</button></${Empty}>`;
-  return html`<div>
-    <div class="pad"><div class="card summary-card"><${Em} n="cesta" s=${44} /><div style="flex:1"><b>Tienes unas ${counts.ok + counts.low + counts.soon} cosas en casa</b>
-      <p>${counts.soon ? html`<span class="up" style="font-weight:700">${counts.soon === 1 ? '1 conviene usarla pronto' : `${counts.soon} conviene usarlas pronto`}</span>` : 'Nada urgente que usar'}</p></div></div>
-    ${counts['maybe-out'] ? html`<button class="btn block mt-m" onClick=${() => push('pantry-review')}><${Icon} n="hand" />¿Sigue en casa? Revisa ${counts['maybe-out']} cosas</button>` : null}
-    <p class="faint" style="font-size:12.5px;margin-top:10px">Se llena sola con tus compras. No hace falta apuntar lo que gastas.</p></div>
-    <div class="chips mt-m">${PANTRY_FILTERS.map(([v, l]) => html`<button class=${'chip' + (f === v ? ' on' : '')} onClick=${() => setF(v)}>${l}</button>`)}</div>
-    ${soon.length ? html`<div><div class="g-title"><${Em} n="reloj-arena" s=${20} />Usar pronto<span class="count">${soon.length}</span></div><div class="group" style="margin:0 var(--gutter)">${soon.map((r) => html`<${Row} key=${r.id} r=${r} />`)}</div></div>` : null}
-    ${byLoc.map((g) => html`<div><div class="g-title"><${Icon} n=${LOC_LABEL[g.loc][1]} s=${17} />${LOC_LABEL[g.loc][0]}<span class="count">${g.items.length}</span></div><div class="group" style="margin:0 var(--gutter)">${g.items.map((r) => html`<${Row} key=${r.id} r=${r} />`)}</div></div>`)}
-    ${!view.length ? html`<p class="muted pad mt-m">Nada en este filtro.</p>` : null}
-    <div class="pad mt-m"><button class="btn ghost block" onClick=${() => openSheet(AddPantrySheet)}><${Icon} n="plus" />Añadir a mano</button></div>
-    ${outRows.length ? html`<div class="mt-m"><div class="g-title">Se acabó<span class="count">${outRows.length}</span></div>
-      <div class="chips">${outRows.slice(0, 20).map((r) => html`<button class="chip" onClick=${() => { addToList([{ name: r.name, productId: r.productId, key: r.key, cat: r.cat, source: { type: 'pantry', label: 'Se acabó' } }]); toast(`${r.name} en la lista`); }}>${r.name}<${Icon} n="plus" s=${15} /></button>`)}</div></div>` : null}
-  </div>`;
-}
+// ================================================================== DESPENSA (js/ui/screens/despensa.js)
 
 // ================================================================== COMPRAS
 function ComprasView() {
@@ -319,4 +257,4 @@ export function CompraTab() {
     ${sub === 'lista' ? html`<${ListaView} />` : sub === 'despensa' ? html`<${DespensaView} />` : sub === 'compras' ? html`<${ComprasView} />` : html`<${PreciosView} />`}
   </${Page}>`;
 }
-export { PantryItemSheet, ListItemSheet };
+export { ListItemSheet };

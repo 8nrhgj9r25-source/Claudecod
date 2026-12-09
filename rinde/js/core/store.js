@@ -1,6 +1,6 @@
 // Rinde — in-memory state with write-through persistence and change notifications.
 import * as db from './db.js';
-import { DEFAULT_STAPLES, DEFAULT_AISLES } from '../data/catalog.js';
+import { DEFAULT_STAPLES, DEFAULT_AISLES, recategorize, migrateAisles } from '../data/catalog.js';
 import { today } from './util.js';
 import { isCompanion } from '../mascot/art.js';
 
@@ -98,6 +98,7 @@ export async function init() {
   const m = S.meta.main;
   const t = today();
   if (m.lastOpen !== t) { S.meta.main = { ...m, prevOpen: m.lastOpen, lastOpen: t }; db.localPut('meta', S.meta.main); }
+  migrateSections();
   S.ready = true;
   notify();
   syncCloud(local);
@@ -116,6 +117,34 @@ function mergeDefaults(m) {
 function migrateMascot(mc) {
   if (mc.kind && !isCompanion(mc.kind)) return { ...mc, legacyKind: mc.kind, kind: null, repick: true };
   return mc;
+}
+
+// The sections became 17 (Frutas, Verduras… Limpieza, Aseo personal): older records are re-filed once, by
+// product name. A record keeps the section the user chose when it still exists; only a section that was split
+// or removed is re-guessed. Changed records are stamped so that synced copies are updated too.
+const OLD_SECTIONS = new Set(['fruta-verdura', 'despensa', 'dulces']);
+const SPLIT_SECTIONS = new Set(['lacteos', 'panaderia', 'conservas']); // eggs, cereals and pulses used to live here
+function migrateSections() {
+  const m = S.meta.main;
+  const first = !(m.sectionsV >= 2);
+  const fix = (cat, name) => (OLD_SECTIONS.has(cat) || (first && SPLIT_SECTIONS.has(cat)) ? recategorize(name, cat) : cat);
+  let n = 0;
+  for (const p of Object.values(S.purchases)) {
+    let ch = false;
+    const lines = (p.lines || []).map((l) => { const c = fix(l.cat, l.name); if (c !== l.cat) { ch = true; return { ...l, cat: c }; } return l; });
+    if (ch) { const r = stamp({ ...p, lines }); S.purchases[r.id] = r; db.localPut('purchases', r); n++; }
+  }
+  for (const coll of ['products', 'list', 'pantry', 'prices']) {
+    for (const rec of Object.values(S[coll])) {
+      if (!rec.cat || rec.catSet) continue;
+      const c = fix(rec.cat, rec.name || '');
+      if (c !== rec.cat) { const r = stamp({ ...rec, cat: c }); S[coll][r.id] = r; db.localPut(coll, r); n++; }
+    }
+  }
+  if (first || n) {
+    S.meta.main = stamp({ ...S.meta.main, sectionsV: 2, settings: { ...S.meta.main.settings, aisles: migrateAisles(S.meta.main.settings.aisles) } });
+    db.localPut('meta', S.meta.main);
+  }
 }
 
 /** Mirror with the Claude viewer's store when available: newest record wins, tombstones delete. */
@@ -142,7 +171,7 @@ async function syncCloud(local) {
       if (!r || (!r._deleted && (l.updatedAt || 0) > (r.updatedAt || 0))) db.cloudPut(coll, l);
     }
   }
-  if (S.meta.main) S.meta.main = mergeDefaults(S.meta.main);
+  if (S.meta.main) { S.meta.main = mergeDefaults(S.meta.main); migrateSections(); }
   S.storage = 'cloud';
   if (changed) notify(); else notify();
 }
@@ -159,6 +188,7 @@ export async function importData(json) {
   for (const c of db.COLLECTIONS) putMany(c, (json.data[c] || []).filter((r) => r && r.id != null));
   if (!S.meta.main) S.meta.main = defaultMeta();
   S.meta.main = mergeDefaults(S.meta.main);
+  migrateSections();
   notify();
 }
 export async function resetAll(keepNothing = true) {
