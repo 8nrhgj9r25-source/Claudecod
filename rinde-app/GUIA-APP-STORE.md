@@ -19,7 +19,7 @@ Esta guía explica qué está preparado y qué tienes que hacer tú para publica
 - **Ficha de la tienda** en [`store/ficha-app-store.md`](store/ficha-app-store.md): nombre, subtítulo, descripción, palabras clave, privacidad, edad y notas para Apple.
 - **Nueve capturas** de 6,9" (1320 × 2868) en [`store/capturas/`](store/capturas/), hechas con datos de ejemplo. Se rehacen con `node tools/capturas.mjs`.
 - **Páginas de privacidad y de ayuda**: `rinde/privacidad.html` y `rinde/soporte.html`. Se publican en GitHub Pages cuando los cambios llegan a `main`. Apple exige que existan antes de enviar la app.
-- **Subida automática a TestFlight** con GitHub Actions, en `.github/workflows/ios-testflight.yml`. Un Mac de GitHub compila la app, la firma con un certificado que Apple guarda en su nube y la sube a App Store Connect. No necesitas un Mac ni crear certificados a mano.
+- **Subida automática a TestFlight** con GitHub Actions (`.github/workflows/ios-testflight.yml`) o, si GitHub no tiene Macs libres, con Codemagic (`codemagic.yaml`). Los dos usan el mismo script, `rinde-app/tools/testflight.sh`: un Mac compila la app, Apple la firma con un certificado que guarda en su nube y se sube a App Store Connect. No necesitas un Mac ni crear certificados a mano.
 
 ## 1. Cuenta de desarrollador de Apple
 
@@ -96,7 +96,7 @@ En el repositorio de GitHub, entra en Settings → Secrets and variables → Act
 
 ## 6. Subir la app a TestFlight
 
-1. El flujo tiene que estar en la rama `main`, así que antes hay que fusionar la PR con estos cambios. Al fusionarla se publican también las páginas de privacidad y de ayuda.
+1. El flujo tiene que estar en la rama `main` (ya lo está). Si cambia, hay que fusionar antes la PR con los cambios.
 2. En GitHub, ve a la pestaña **Actions** → **iPhone · subir a TestFlight** → **Run workflow**.
    - Deja la versión vacía para usar la de `rinde-app/package.json` (ahora 1.0.0).
    - En «Mac de GitHub» deja `macos-15`, que es el que suele estar libre. El flujo elige solo el Xcode más reciente que tenga ese Mac (Apple exige Xcode 26 o posterior).
@@ -108,7 +108,39 @@ En el repositorio de GitHub, entra en Settings → Secrets and variables → Act
    - mira la tabla de [problemas frecuentes](#problemas-frecuentes);
    - o pásame el mensaje de error y lo ajusto.
 
-> El número de compilación (build) es el número de ejecución del flujo, así que cada subida tiene uno nuevo automáticamente.
+> El número de compilación (build) es la fecha y la hora de la subida, en hora UTC: `26.1209.1930` es el 9 de diciembre de 2026 a las 19:30. Siempre sube, tanto si subes la app con GitHub como con Codemagic, así que Apple nunca la rechaza por repetida.
+
+### Si GitHub no tiene Macs libres: subirla con Codemagic
+
+A veces GitHub se queda sin Macs: la ejecución pasa 15 minutos «En cola» y se cancela con `The job was not acquired by Runner…`. No es un fallo tuyo ni de la app. En ese caso usa **Codemagic**, un servicio de compilación para apps móviles. Su cuenta personal gratuita incluye **500 minutos al mes en un Mac M2**, unas 20 subidas. Si no activas la facturación, no te cobra nada. Hace exactamente lo mismo que el flujo de GitHub.
+
+La primera vez (unos 10 minutos):
+
+1. Entra en [codemagic.io](https://codemagic.io) y regístrate con **tu cuenta de GitHub**. Quédate en la **cuenta personal**: los minutos gratis no valen en los equipos (Teams).
+2. Pulsa **Add application** → **GitHub**.
+   - Si te lo pide, autoriza a Codemagic e instala su app de GitHub. Puedes darle acceso solo al repositorio `Claudecod`.
+   - Elige el repositorio `Claudecod`.
+   - Como tipo de proyecto, elige **Other** (la configuración ya está en `codemagic.yaml`).
+3. En la app de Codemagic, abre la pestaña **Environment variables** y crea estas cuatro variables. En todas, escribe `testflight` como grupo (**Group**) y marca **Secure**:
+
+   | Variable | Qué pegar (lo mismo que en los secretos de GitHub) |
+   | --- | --- |
+   | `APPLE_TEAM_ID` | Tu Team ID |
+   | `ASC_KEY_ID` | El ID de la clave |
+   | `ASC_ISSUER_ID` | El ID del emisor |
+   | `ASC_KEY_P8` | Todo el contenido del archivo `.p8`, incluidas las líneas `-----BEGIN PRIVATE KEY-----` y `-----END PRIVATE KEY-----` |
+
+   - GitHub no deja ver los secretos ya guardados: cópialos de donde los apuntaste y del archivo `.p8`.
+   - Si usas otro identificador de app, añade también `IOS_BUNDLE_ID` en el mismo grupo.
+
+Cada vez que quieras subir la app:
+
+1. En Codemagic, abre la app y pulsa **Start new build**.
+2. Elige la rama `main` y el flujo **iPhone · subir a TestFlight**, y pulsa **Start new build**.
+3. Tarda entre 10 y 25 minutos. Si termina bien, sigue igual que con GitHub: la compilación aparece en TestFlight cuando Apple la procesa.
+4. Si falla, abre la compilación: el paso en rojo muestra el error y los registros completos están en **Artifacts**. Búscalo en [problemas frecuentes](#problemas-frecuentes) o pásame el mensaje.
+
+> Para cambiar la versión en Codemagic, súbela en `rinde-app/package.json` o añade la variable `APP_VERSION` (por ejemplo, `1.0.1`) al grupo `testflight`.
 
 ## 7. Probarla en tu iPhone con TestFlight
 
@@ -176,24 +208,26 @@ La app de la tienda lleva su propia copia de la web: **los cambios de `rinde/` n
 
 1. Haz y prueba los cambios en `rinde/` como siempre.
 2. Sube la versión en `rinde-app/package.json` (por ejemplo, `1.0.1`), o escríbela al lanzar el flujo.
-3. Lanza **iPhone · subir a TestFlight** y prueba la compilación en TestFlight.
+3. Lanza **iPhone · subir a TestFlight** en GitHub o en Codemagic y prueba la compilación en TestFlight.
 4. En App Store Connect, pulsa **+** junto a «App para iOS», crea la versión con el mismo número, elige la compilación, escribe las novedades y envíala a revisión.
 
 ## Problemas frecuentes
 
 | Mensaje | Qué hacer |
 | --- | --- |
-| Se queda «En cola» y se cancela con `The job was not acquired by Runner…` | GitHub no tenía Macs libres de ese tipo. Vuelve a lanzarlo eligiendo otro en «Mac de GitHub» (`macos-15-intel`, `macos-26`…). |
-| `Este Mac no tiene Xcode 26 o posterior` | Vuelve a lanzarlo eligiendo `macos-26` en «Mac de GitHub». |
-| `Faltan secretos del repositorio` | Revisa el paso 5: los nombres tienen que ser exactos. |
+| Se queda «En cola» y se cancela con `The job was not acquired by Runner…` | GitHub no tenía Macs libres. Vuelve a lanzarlo eligiendo otro en «Mac de GitHub» (`macos-15-intel`, `macos-26`…) o sube la app con [Codemagic](#si-github-no-tiene-macs-libres-subirla-con-codemagic). |
+| `Este Mac no tiene Xcode 26 o posterior` / `Este Mac usa Xcode 16…` | En GitHub, vuelve a lanzarlo eligiendo `macos-26` en «Mac de GitHub». |
+| `Faltan estos datos: …` | Falta algún secreto (GitHub, paso 5) o alguna variable del grupo `testflight` (Codemagic). Los nombres tienen que ser exactos. |
+| `… no parece un Team ID`, `… el ID de una clave` o `… un ID de emisor` | Ese dato está mal copiado. Vuelve a pegarlo sin espacios. |
+| `ASC_KEY_P8 no es una clave válida` | Abre el archivo `.p8` con un editor de texto y vuelve a pegar todo su contenido, con las líneas BEGIN y END. |
 | No aparece «iPhone · subir a TestFlight» en Actions | El flujo tiene que estar en `main`: fusiona la PR. |
 | `Cloud signing permission error` | La clave de la API tiene que tener acceso de **Administrador** (paso 4). |
 | `No profiles for 'es.rinde.app' were found` o `No Accounts` | Comprueba el Team ID y que el identificador del paso 2 existe y coincide. Si usas otro, revisa la variable `IOS_BUNDLE_ID`. |
 | `Authentication failed` o `Your session has expired` | El ID de la clave, el ID del emisor o el contenido del `.p8` no son correctos. Vuelve a pegarlos. |
 | `A required agreement is missing or has expired` | Acepta los acuerdos pendientes en App Store Connect y en developer.apple.com. |
-| `The bundle version must be higher…` | Ya hay una compilación con ese número. Vuelve a lanzar el flujo: el número sube solo. |
+| `The bundle version must be higher…` | Ya hay una compilación con ese número (dos subidas en el mismo minuto). Vuelve a lanzarlo: el número sube solo. |
 | `…must contain a higher version than that of the previously approved version` | Sube la versión (1.0.1, 1.1…) y vuelve a lanzar el flujo. |
-| `Your team has no devices from which to generate a provisioning profile` | Solo sale si falla el primer intento de firma. Sube la app desde un Mac (arriba) o pásame el registro. |
+| `Your team has no devices from which to generate a provisioning profile` | El script prueba tres formas de compilar y este error solo sale en la última. Pásame los registros, o sube la app desde un Mac (arriba). |
 
 ## Qué contiene la app (para responder a Apple)
 

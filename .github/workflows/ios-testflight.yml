@@ -6,6 +6,7 @@
 #   ASC_ISSUER_ID  Issuer ID de esa clave
 #   ASC_KEY_P8     contenido completo del archivo AuthKey_XXXX.p8
 # Opcional: la variable IOS_BUNDLE_ID si el identificador no es es.rinde.app.
+# Los pasos de compilar, firmar y subir están en rinde-app/tools/testflight.sh (los comparte con Codemagic).
 # Paso a paso: rinde-app/GUIA-APP-STORE.md
 name: iPhone · subir a TestFlight
 
@@ -38,25 +39,7 @@ jobs:
     name: Compilar, firmar y subir
     runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 60
-    env:
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'es.rinde.app' }}
-      INPUT_VERSION: ${{ inputs.version }}
-      BUILD_NUMBER: ${{ github.run_number }}
     steps:
-      - name: Comprobar los secretos
-        env:
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          missing=""
-          for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do [ -n "${!v}" ] || missing="$missing $v"; done
-          if [ -n "$missing" ]; then
-            echo "::error::Faltan secretos del repositorio:$missing (Settings → Secrets and variables → Actions)"
-            exit 1
-          fi
-
       - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v5
@@ -79,106 +62,16 @@ jobs:
           sudo xcode-select -s "$x/Contents/Developer"
           xcodebuild -version
 
-      - name: Web de la app y proyecto nativo
-        working-directory: rinde-app
-        run: |
-          npm ci
-          npm run build
-
-      - name: Número de versión
-        id: ver
-        working-directory: rinde-app
-        run: |
-          v="${INPUT_VERSION:-$(node -p "require('./package.json').version")}"
-          if ! [[ "$v" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
-            echo "::error::Versión no válida: «$v». Usa el formato 1.0 o 1.0.1"
-            exit 1
-          fi
-          echo "version=$v" >> "$GITHUB_OUTPUT"
-
-      - name: Clave de App Store Connect
+      - name: Compilar, firmar y subir a App Store Connect
         env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/asc" "$RUNNER_TEMP/logs"
-          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
-          chmod 600 "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
-
-      # The archive is signed "to run locally" (no certificate or device needed on this Mac);
-      # the App Store signature is added in the next step with Apple's cloud-managed certificate.
-      # If Xcode refuses that, it retries once with automatic signing through the API key.
-      - name: Compilar (archivo de la app)
-        working-directory: rinde-app/ios/App
-        env:
-          VERSION: ${{ steps.ver.outputs.version }}
-        run: |
-          LOGS="$RUNNER_TEMP/logs"
-          archive() {
-            local log="$LOGS/$1"; shift
-            xcodebuild archive \
-              -project App.xcodeproj -scheme App -configuration Release \
-              -destination 'generic/platform=iOS' \
-              -archivePath "$RUNNER_TEMP/Rinde.xcarchive" \
-              DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
-              PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
-              MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-              "$@" > "$log" 2>&1
-          }
-          show() { grep -E "error:" "$1" | head -40 || true; tail -n 40 "$1"; }
-          if archive archive.log CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES; then
-            tail -n 3 "$LOGS/archive.log"
-            exit 0
-          fi
-          if ! grep -E "error:" "$LOGS/archive.log" | grep -qiE "sign|provision|certificate|profile"; then
-            show "$LOGS/archive.log"
-            exit 1
-          fi
-          echo "::warning::Xcode no aceptó compilar sin certificado; reintento con la firma automática de Apple."
-          if ! archive archive-firma.log -allowProvisioningUpdates \
-              -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
-              -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"; then
-            show "$LOGS/archive.log"
-            show "$LOGS/archive-firma.log"
-            exit 1
-          fi
-          tail -n 3 "$LOGS/archive-firma.log"
-
-      - name: Firmar y subir a App Store Connect
-        env:
-          VERSION: ${{ steps.ver.outputs.version }}
-        run: |
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
-            <key>uploadSymbols</key><true/>
-            <key>manageAppVersionAndBuildNumber</key><false/>
-          </dict>
-          </plist>
-          EOF
-          if ! xcodebuild -exportArchive \
-              -archivePath "$RUNNER_TEMP/Rinde.xcarchive" \
-              -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-              -exportPath "$RUNNER_TEMP/export" \
-              -allowProvisioningUpdates \
-              -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
-              -authenticationKeyID "$ASC_KEY_ID" \
-              -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-              > "$RUNNER_TEMP/logs/export.log" 2>&1; then
-            grep -E "error|Error" "$RUNNER_TEMP/logs/export.log" | head -40
-            tail -n 40 "$RUNNER_TEMP/logs/export.log"
-            exit 1
-          fi
-          tail -n 5 "$RUNNER_TEMP/logs/export.log"
-          {
-            echo "### Rinde $VERSION ($BUILD_NUMBER) subida a App Store Connect"
-            echo "Aparecerá en TestFlight cuando Apple termine de procesarla (normalmente entre 5 y 30 minutos)."
-          } >> "$GITHUB_STEP_SUMMARY"
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+          APP_VERSION: ${{ inputs.version }}
+          LOG_DIR: ${{ runner.temp }}/logs
+        run: bash rinde-app/tools/testflight.sh
 
       - name: Guardar los registros de Xcode
         if: failure()
@@ -186,8 +79,5 @@ jobs:
         with:
           name: registros-xcode
           path: ${{ runner.temp }}/logs
+          if-no-files-found: ignore
           retention-days: 7
-
-      - name: Borrar la clave
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/asc"

@@ -25,10 +25,11 @@ ios/App/                proyecto de Xcode (Swift Package Manager)
   App/Assets.xcassets   icono de 1024 px (lo genera ../rinde/tools/make-icons.mjs)
   CapApp-SPM/           paquetes nativos (lo gestiona Capacitor: no editar a mano)
 store/                  ficha de la App Store y capturas de 6,9"
-tools/                  capturas.mjs y los datos de ejemplo de las capturas (demo.mjs)
+tools/                  capturas.mjs y los datos de ejemplo de las capturas (demo.mjs);
+                        testflight.sh compila, firma y sube la app a TestFlight
 www/                    copia generada de la app web (no se sube al repositorio)
 ```
 
 Plugins nativos: Haptics (vibración), StatusBar (barra de estado), Share (hoja de compartir) y Filesystem (archivo temporal para compartir la copia de seguridad). Se usan desde `../rinde/js/core/platform.js`.
 
-La subida a TestFlight la hace el flujo de GitHub Actions [`ios-testflight.yml`](../.github/workflows/ios-testflight.yml).
+La subida a TestFlight la hace [`tools/testflight.sh`](tools/testflight.sh), que se lanza desde GitHub Actions ([`ios-testflight.yml`](../.github/workflows/ios-testflight.yml)) o desde Codemagic ([`codemagic.yaml`](../codemagic.yaml)) cuando GitHub no tiene Macs libres. Paso a paso: [`GUIA-APP-STORE.md`](GUIA-APP-STORE.md).

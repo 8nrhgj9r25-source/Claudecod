@@ -1,0 +1,22 @@
+# Rinde para iPhone en Codemagic: compila la app en un Mac, la firma y la sube a App Store Connect (TestFlight).
+# Es la alternativa al flujo de GitHub Actions cuando GitHub no tiene Macs libres. Hace exactamente lo mismo:
+# los dos usan rinde-app/tools/testflight.sh.
+# Se lanza a mano desde Codemagic (Start new build). No se ejecuta solo con cada cambio.
+# Necesita el grupo de variables «testflight» con APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID y ASC_KEY_P8
+# (los mismos cuatro datos que los secretos de GitHub). Opcionales: APP_VERSION e IOS_BUNDLE_ID.
+# Paso a paso: rinde-app/GUIA-APP-STORE.md, «Subir la app con Codemagic».
+workflows:
+  ios-testflight:
+    name: iPhone · subir a TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      groups:
+        - testflight
+      xcode: latest
+    scripts:
+      - name: Compilar, firmar y subir a App Store Connect
+        script: |
+          LOG_DIR="$CM_BUILD_DIR/registros-xcode" bash rinde-app/tools/testflight.sh
+    artifacts:
+      - registros-xcode/*.log
