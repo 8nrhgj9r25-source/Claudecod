@@ -135,6 +135,7 @@ for (const s of SHOTS) {
     await p.evaluate(async () => (await import('/js/ui/nav.js')).push('ticket')); await p.waitForTimeout(700);
     await p.getByText('Probar con un ticket de ejemplo').click();
     await p.getByText('Revisa el ticket', { exact: true }).waitFor({ timeout: 180000 });
+    await p.waitForTimeout(1200); // the companion's reaction to the reading pops in after 0.7 s: calm() then clears it
   } else {
     await p.evaluate(async ({ tab, sub2 }) => {
       const N = await import('/js/ui/nav.js');
