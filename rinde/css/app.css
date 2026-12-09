@@ -1252,3 +1252,62 @@ details.more[open] summary::after { transform: rotate(225deg) translateY(-2px); 
 .cat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .cat-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 16px; background: var(--surface-2); font: 700 12.5px/1.2 var(--font-body); text-align: center; color: var(--ink); }
 .cat-opt.on { background: var(--selected); color: var(--on-selected); box-shadow: inset 0 0 0 2px var(--hoja); }
+
+/* ------------------------------------------------------------------ Precios: notices, diverging movers, comparison bars
+   cheaper / pricier pair validated for both themes (CVD 7.6 light, 7.5 dark: legal because position, sign and
+   arrow also say the direction); comparison bars are a recessive neutral with the cheapest highlighted and named */
+.precios, .pr-screen { --pm-down: #3E9A66; --pm-up: #E5533D; --pm-mid: #B9CCBE; --cmp-bar: #A3B3AA; --cmp-best: #2A7F51; }
+.pm-alerts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.pm-alert { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 12px 12px 14px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-1); text-align: left; font: 500 14px/1.35 var(--font-body); color: var(--ink); }
+.pm-alert .em { flex: none; }
+.pm-alert-t { flex: 1; min-width: 0; }
+.pm-alert b { font-weight: 750; }
+.pm-alert.up { background: linear-gradient(100deg, var(--terra-soft), var(--surface) 75%); }
+.pm-alert.down { background: linear-gradient(100deg, var(--sage-wash), var(--surface) 75%); }
+.pm-alert.store { background: linear-gradient(100deg, var(--sand-soft), var(--surface) 75%); }
+.pm-alert .chev { flex: none; color: var(--ink-3); }
+.pm-eyebrow { font: 750 12px/1 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+.pm-chart { margin-top: 16px; }
+.pm-axis { display: grid; grid-template-columns: 1fr 1fr; font: 700 12px var(--font-body); color: var(--ink-2); padding: 0 0 6px; border-bottom: 1px solid var(--line); }
+.pm-axis span { display: inline-flex; align-items: center; gap: 4px; }
+.pm-axis span:last-child { justify-content: flex-end; }
+.pm-rows { list-style: none; margin: 0; padding: 0; }
+.pm-row { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 0; text-align: left; color: var(--ink); border-bottom: 1px solid var(--line); }
+.pm-rows li:last-child .pm-row { border-bottom: 0; }
+.pm-top { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.pm-top b { flex: 1; min-width: 0; font: 650 14.5px/1.25 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm-top small { flex: none; font: 550 12.5px var(--font-body); color: var(--ink-2); white-space: nowrap; }
+.pm-plot { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 18px; }
+.pm-plot::before { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--pm-mid); }
+.pm-half { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pm-half.neg { justify-content: flex-end; padding-right: 1px; }
+.pm-half.pos { justify-content: flex-start; padding-left: 1px; }
+.pm-half i { display: block; height: 12px; min-width: 3px; }
+.pm-half.neg i { background: var(--pm-down); border-radius: 4px 0 0 4px; }
+.pm-half.pos i { background: var(--pm-up); border-radius: 0 4px 4px 0; }
+.pm-half em { font: 750 12.5px var(--font-body); font-style: normal; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pm-row:hover .pm-top b, .pm-row:focus-visible .pm-top b { text-decoration: underline; text-underline-offset: 3px; }
+.pm-more { margin-top: 8px; }
+.pm-sum { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; background: var(--sand-soft); color: var(--sand-ink); font: 500 14px/1.35 var(--font-body); }
+.pm-sum b { font-weight: 750; }
+.sc-item { display: flex; flex-direction: column; gap: 10px; width: 100%; text-align: left; color: var(--ink); }
+.sc-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sc-head b { flex: 1; min-width: 0; font: 700 15px/1.25 var(--font-body); }
+.cmp-bars { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.sc-item .cmp-bars { margin-top: 0; }
+.cmp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 10px; }
+.cmp-l { min-width: 0; font: 600 13px/1.3 var(--font-body); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-l small { margin-left: 6px; font: 750 11.5px var(--font-body); color: var(--sage-ink); text-transform: uppercase; letter-spacing: .03em; }
+.cmp-v { font: 750 13.5px var(--font-body); font-variant-numeric: tabular-nums; }
+.cmp-track { grid-column: 1 / -1; display: block; height: 10px; }
+.cmp-track i { display: block; height: 100%; background: var(--cmp-bar); border-radius: 0 4px 4px 0; }
+.cmp-row.best .cmp-track i { background: var(--cmp-best); }
+.cmp-row.best .cmp-l { color: var(--ink); }
+.pr-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.pr-stats > div { padding: 8px 10px; border-radius: 14px; background: var(--surface-2); }
+.pr-stats dt { font: 650 12px var(--font-body); color: var(--ink-2); }
+.pr-stats dd { margin: 2px 0 0; font: 750 15px/1.2 var(--font-body); font-variant-numeric: tabular-nums; }
+.pr-stats dd small { display: block; font: 550 11.5px var(--font-body); color: var(--ink-3); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .precios, :root:not([data-theme="light"]) .pr-screen { --pm-down: #45A874; --pm-up: #EF6A50; --pm-mid: #3A5245; --cmp-bar: #5E7368; --cmp-best: #45A874; } }
+:root[data-theme="dark"] .precios, :root[data-theme="dark"] .pr-screen { --pm-down: #45A874; --pm-up: #EF6A50; --pm-mid: #3A5245; --cmp-bar: #5E7368; --cmp-best: #45A874; }
+@media (forced-colors: active) { .pm-half i, .cmp-track i { background: CanvasText; } .cmp-row.best .cmp-track i { background: Highlight; } .pm-plot::before { background: CanvasText; } }

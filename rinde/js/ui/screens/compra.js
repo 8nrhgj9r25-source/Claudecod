@@ -1,6 +1,6 @@
 // Rinde — COMPRA: shopping list, pantry, purchase history and prices.
 import { html, useState, useRef, useMemo, useEffect } from '../h.js';
-import { Page, Em, EmTile, Icon, Seg, Tag, Delta, SecH, Sheet, Actions, Empty, Notice, Stepper, StoreBadge, Confirm, Meter, CountUp } from '../kit.js';
+import { Page, Em, EmTile, Icon, Seg, Tag, SecH, Sheet, Actions, Empty, Notice, Stepper, StoreBadge, Confirm, Meter, CountUp } from '../kit.js';
 import { MonthBars } from '../cards.js';
 import { push, go, openSheet, closeSheet, toast, nav, setSub } from '../nav.js';
 import { S, meta, setSettings, all } from '../../core/store.js';
@@ -8,15 +8,16 @@ import { money, monthLabel, monthName, shiftMonth, thisMonth, dateShort, dateMed
 import { CAT, CATEGORIES, ING, INGREDIENTS, guessCategory, storeColor } from '../../data/catalog.js';
 import { listRows, listTotals, addToList, toggle, updateItem, removeItem, clearChecked, uncheckAll, restore, addFree, addMenuMissing, addProducts, SOURCE_LABEL, inList } from '../../domain/list.js';
 import { monthStats, spendSeries, drafts, storeLabel, sourceLabel } from '../../domain/purchases.js';
-import { priceMovements, cheaperAlternatives, storeComparisons, products, searchProducts } from '../../domain/products.js';
+import { searchProducts } from '../../domain/products.js';
 import { missingFor } from '../../domain/planner.js';
 import { likelyOut } from '../../domain/insights.js';
-import { qtyLabel, formatLabel, unitLabel } from '../../domain/units.js';
+import { qtyLabel } from '../../domain/units.js';
 import { listReady } from '../../actions.js';
 import { haptic } from '../../core/platform.js';
 import { emojiForProduct } from './mes.js';
 import { NotePriceSheet } from './product.js';
 import { DespensaView } from './despensa.js';
+import { PreciosView } from './precios.js';
 
 const emojiOfItem = (it) => (it.key && ING[it.key] ? ING[it.key].emoji : (CAT[it.cat] || CAT.otros).emoji);
 
@@ -182,62 +183,7 @@ function ComprasView() {
   </div>`;
 }
 
-// ================================================================== PRECIOS
-function PriceRow({ p }) {
-  const c = p.change;
-  const sameUnit = c.kind === 'unit' && c.direction === 'same';
-  const line = c.kind === 'different' ? `${money(c.from.price)} → ${money(c.to.price)} · formato distinto o sin confirmar`
-    : sameUnit ? `Pagaste ${money(Math.abs(c.diffPack))} ${c.diffPack > 0 ? 'más' : 'menos'}, pero el precio por ${c.unit} es el mismo`
-    : c.kind === 'unit' ? `${money(c.from.unit.shelf)} → ${money(c.to.unit.shelf)} ${unitLabel(c.unit)}`
-    : `${money(c.from.price)} → ${money(c.to.price)}${formatLabel(c.to.format) ? ' · ' + formatLabel(c.to.format) : ''}`;
-  const v = c.kind === 'unit' ? c.diffUnit : c.diffPack;
-  return html`<button class="li" onClick=${() => push('product', { id: p.id })}>
-    <${EmTile} n=${emojiForProduct(p)} s=${24} />
-    <div class="li-main"><div class="li-title">${p.name}</div><div class="li-sub">${line}</div></div>
-    ${sameUnit ? html`<${Tag}>Igual</${Tag}>` : c.kind === 'different' ? html`<${Tag} kind="warn">Revisar</${Tag}>` : html`<span class=${'price-move ' + (v < 0 ? 'down' : 'up')}><${Icon} n=${v < 0 ? 'arrowDown' : 'arrowUp'} s=${14} w=${2.4} />${money(Math.abs(v))}</span>`}
-  </button>`;
-}
-function PreciosView() {
-  const mv = priceMovements();
-  const alts = cheaperAlternatives();
-  const cmp = storeComparisons();
-  const [q, setQ] = useState('');
-  const all = products().filter((p) => p.last && p.last.price != null);
-  const list = q.trim() ? searchProducts(q, 30) : all.sort((a, b) => b.purchases - a.purchases || a.name.localeCompare(b.name)).slice(0, 40);
-  const minSaving = meta().settings.minSaving || 2;
-  return html`<div>
-    <div class="pad" style="margin-bottom:12px"><button class="card tight tint-sand row-flex press" style="width:100%;text-align:left;gap:12px" onClick=${() => push('ahorro')}><${Em} n="hucha" s=${34} /><div style="flex:1"><b>Quiero gastar menos</b><div class="muted" style="font-size:13px">Cambios que ahorran, recetas baratas y temporada</div></div><${Icon} n="right" className="chev" /></button></div>
-    ${mv.compared ? html`<div class="pad"><div class="card">
-      <h2 class="month-line">${mv.ups.length === 0 && mv.downs.length ? html`Buenas noticias: <b>nada ha subido</b>` : mv.ups.length > mv.downs.length ? html`<b>${mv.ups.length === 1 ? 'Un producto ha subido' : `${mv.ups.length} productos han subido`}</b>` : html`<b>${mv.downs.length === 1 ? 'Un producto ha bajado' : `${mv.downs.length} productos han bajado`}</b>`}</h2>
-      <div class="move-row">
-        <span class="move down"><${Icon} n="arrowDown" s=${18} w=${2.4} /><b>${mv.downs.length}</b> más baratos</span>
-        <span class="move up"><${Icon} n="arrowUp" s=${18} w=${2.4} /><b>${mv.ups.length}</b> más caros</span>
-        <span class="move same"><b>${mv.same.length + mv.formatOnly.length}</b> igual</span>
-      </div>
-      <p class="faint" style="font-size:12.5px;margin-top:10px">Comparado con la vez anterior que los compraste, según tus tickets.</p></div></div>`
-      : html`<div class="pad mt-m"><div class="card flat"><b>Aún no hay comparaciones</b><p class="muted" style="font-size:14px;margin-top:4px">Cuando compres un producto por segunda vez verás aquí si ha subido o bajado, en euros.</p></div></div>`}
-    ${mv.ups.length ? html`<div><div class="g-title"><${Icon} n="trendUp" s=${17} />Han subido</div><div class="group" style="margin:0 var(--gutter)">${mv.ups.map((p) => html`<${PriceRow} p=${p} />`)}</div></div>` : null}
-    ${mv.downs.length ? html`<div><div class="g-title"><${Icon} n="trendDown" s=${17} />Han bajado</div><div class="group" style="margin:0 var(--gutter)">${mv.downs.map((p) => html`<${PriceRow} p=${p} />`)}</div></div>` : null}
-    ${mv.formatOnly.length || mv.different.length ? html`<details class="more pad mt-m"><summary>Otros cambios (${mv.formatOnly.length + mv.different.length})</summary>
-      ${mv.formatOnly.length ? html`<p class="muted" style="font-size:13.5px;margin:8px 0">Mismo precio por kilo: solo cambió el tamaño del paquete.</p><div class="group">${mv.formatOnly.map((p) => html`<${PriceRow} p=${p} />`)}</div>` : null}
-      ${mv.different.length ? html`<p class="muted" style="font-size:13.5px;margin:12px 0 8px">No se pueden comparar del todo (formato distinto o sin confirmar).</p><div class="group">${mv.different.map((p) => html`<${PriceRow} p=${p} />`)}</div>` : null}</details>` : null}
-    ${alts.length ? html`<div class="mt-m"><${SecH} title="Cambios que ahorran" sub="Con productos parecidos que ya has comprado" />
-      <div class="stack pad">${alts.slice(0, 4).map((a) => html`<div class="card tight"><div class="row-flex" style="gap:12px;align-items:flex-start"><${EmTile} n=${ING[a.ingredient] ? ING[a.ingredient].emoji : 'etiqueta'} />
-        <div style="flex:1">${a.perMonth ? html`<b>Ahorra unos ${money(a.perMonth)} al mes</b><br/>` : null}Con <b>${a.cheap.name}</b> en vez de ${a.expensive.name}.
-        <div class="muted" style="font-size:13px;margin-top:4px">${a.cheap.last.unit.shelf.toFixed(2).replace('.', ',')} €/${a.unit} frente a ${a.expensive.last.unit.shelf.toFixed(2).replace('.', ',')} €/${a.unit}${a.expensive.last.format && a.expensive.last.format.assumed || a.cheap.last.format && a.cheap.last.format.assumed ? ' (suponiendo formato de 1 l)' : ''}.</div></div></div></div>`)}</div></div>` : null}
-    <div class="mt-m"><${SecH} title="Comparar supermercados" />
-      <div class="pad">${cmp.length ? html`<div class="group">${cmp.slice(0, 8).map((c) => html`<button class="li" onClick=${() => push('product', { id: c.product.id })}><${EmTile} n=${emojiForProduct(c.product)} s=${24} /><div class="li-main"><div class="li-title">${c.product.name}</div><div class="li-sub">${c.rows.map((r) => `${r.store} ${money(r.price)}`).join(' · ')}</div></div>${c.diff >= 0.01 ? html`<${Tag} kind="sand">−${money(c.diff)}</${Tag}>` : null}</button>`)}</div>
-        <p class="faint" style="font-size:12.5px;margin-top:8px">Solo destacamos ahorros que compensen: por debajo de ${money(minSaving)} por compra no merece la pena desplazarse.</p>`
-        : html`<div class="card flat"><div class="row-flex" style="align-items:flex-start;gap:12px"><${Em} n="tienda" s=${38} /><div><b>Necesito precios de otro súper</b><p class="muted" style="font-size:14px;margin-top:4px">Rinde no tiene precios en tiempo real de los supermercados. Compara con los tickets que registres en otras tiendas o con los precios que anotes al verlos.</p>
-          <button class="btn small soft mt-s" onClick=${() => openSheet(NotePriceSheet, {})}><${Icon} n="edit" s=${18} />Anotar un precio visto</button></div></div></div>`}</div></div>
-    <div class="mt-l"><${SecH} title="Todos tus productos" sub=${`${all.length} con historial de precio`} />
-      <div class="search"><${Icon} n="search" s=${20} /><input class="input" id="price-search" type="search" placeholder="Buscar producto o marca" value=${q} onInput=${(e) => setQ(e.currentTarget.value)} /></div>
-      <div class="group mt-m" style="margin:12px var(--gutter) 0">${list.map((p) => html`<button class="li" onClick=${() => push('product', { id: p.id })}><${EmTile} n=${emojiForProduct(p)} s=${24} />
-        <div class="li-main"><div class="li-title">${p.name}</div><div class="li-sub">${p.purchases} ${p.purchases === 1 ? 'compra' : 'compras'} · ${p.last.store}${p.last.unit && p.last.unit.unit !== 'ud' ? ` · ${p.last.unit.shelf.toFixed(2).replace('.', ',')} ${unitLabel(p.last.unit.unit)}` : ''}</div></div>
-        <div class="li-end"><b>${money(p.last.price)}</b>${p.change && p.change.direction !== 'same' && p.change.kind !== 'different' ? html`<${Delta} v=${p.change.kind === 'unit' ? p.change.diffUnit : p.change.diffPack} small />` : null}</div></button>`)}</div>
-    </div>
-  </div>`;
-}
+// ================================================================== PRECIOS (js/ui/screens/precios.js)
 
 // ================================================================== tab
 const SEGS = [['lista', 'Lista'], ['despensa', 'Despensa'], ['compras', 'Compras'], ['precios', 'Precios']];
