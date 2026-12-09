@@ -16,6 +16,15 @@ on:
         description: 'Versión visible en la App Store (p. ej. 1.0.1). Vacío = la de rinde-app/package.json'
         required: false
         default: ''
+      runner:
+        description: 'Mac de GitHub. Si se queda «En cola» y se cancela, prueba otro'
+        type: choice
+        default: macos-15
+        options:
+          - macos-15
+          - macos-26
+          - macos-15-intel
+          - macos-26-intel
 
 permissions:
   contents: read
@@ -27,7 +36,7 @@ concurrency:
 jobs:
   testflight:
     name: Compilar, firmar y subir
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 60
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -56,8 +65,19 @@ jobs:
           cache: npm
           cache-dependency-path: rinde-app/package-lock.json
 
-      - name: Versión de Xcode
-        run: xcodebuild -version
+      # Apple only accepts apps built with Xcode 26 or newer; the macos-15 image ships Xcode 16 as default,
+      # so pick the newest installed Xcode 26+ explicitly.
+      - name: Elegir Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_[0-9]*.app 2>/dev/null | grep -E 'Xcode_[0-9]+(\.[0-9]+)*\.app$' \
+            | sed -E 's#.*/Xcode_([0-9.]+)\.app#\1 &#' | awk -F'[ .]' '$1 >= 26' | sort -V | tail -n1 | cut -d' ' -f2)
+          if [ -z "$x" ]; then
+            echo "::error::Este Mac no tiene Xcode 26 o posterior. Lanza el flujo con otro Mac."
+            ls -d /Applications/Xcode*.app || true
+            exit 1
+          fi
+          sudo xcode-select -s "$x/Contents/Developer"
+          xcodebuild -version
 
       - name: Web de la app y proyecto nativo
         working-directory: rinde-app
