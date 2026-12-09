@@ -42,7 +42,7 @@ const MEDIA = 'rinde-media-v1';
 const FILES = ${JSON.stringify(CORE, null, 0)};
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CORE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CORE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('rinde-core-') && k !== CORE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -64,7 +64,7 @@ self.addEventListener('fetch', (e) => {
   }
   // app shell: answer from cache, refresh in the background
   e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => {
-    const net = fetch(req).then((res) => { if (res.ok) caches.open(CORE).then((c) => c.put(req, res.clone())); return res; }).catch(() => hit);
+    const net = fetch(req, { cache: 'no-cache' }).then((res) => { if (res.ok) caches.open(CORE).then((c) => c.put(req, res.clone())); return res; }).catch(() => hit);
     return hit || net;
   }));
 });
