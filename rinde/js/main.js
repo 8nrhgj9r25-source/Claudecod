@@ -6,6 +6,8 @@ import { Icon, Mascot, Em, LiveMascot } from './ui/kit.js';
 import { onGame, gameOn } from './domain/game.js';
 import { say, mascotOn, companionName } from './mascot/voice.js';
 import { dismissPop, monthClosedCheck } from './mascot/react.js';
+import { play } from './core/sound.js';
+import { react } from './ui/motion.js';
 import { monthStats } from './domain/purchases.js';
 import { shiftMonth, thisMonth } from './core/util.js';
 import { refreshNotices } from './domain/insights.js';
@@ -92,12 +94,23 @@ function Confetti() {
   }, []);
   return html`<canvas class="confetti"></canvas>`;
 }
+/** The companion in a celebration: a jump of joy with its voice and a sparkle (sound respects the switch) */
+function CelebratePet({ expr }) {
+  const ref = useRef();
+  useEffect(() => {
+    play('sparkle', { delay: 0.05 });
+    play('voice', { kind: meta().mascot.kind, mood: 'joy', delay: 0.25 });
+    const el = ref.current && ref.current.querySelector('.lm-in');
+    if (el) setTimeout(() => react(el, 'jump'), 120);
+  }, []);
+  return html`<div ref=${ref} class="cel-pet"><${LiveMascot} expr=${expr} pose=${expr === 'celebrate' || expr === 'cheer' ? 'cheer' : undefined} idle=${false} /></div>`;
+}
 function Celebration() {
   const c = nav.celebration;
   if (!c) return null;
   return html`<div class="celebrate" onClick=${endCelebration} key=${c.id}><${Confetti} />
     <div class="box" onClick=${(e) => e.stopPropagation()}>
-      ${mascotOn() ? html`<${Mascot} expr=${c.expr || 'celebrate'} />` : null}
+      ${mascotOn() ? html`<${CelebratePet} expr=${c.expr || 'celebrate'} />` : null}
       <h2>${c.title}</h2>${c.text && html`<p class="muted">${c.text}</p>`}
       ${c.pts && gameOn() ? html`<span class="leaves"><${Em} n="hoja" s=${22} />+${c.pts} hojas</span>` : null}
       <div class="btn-row" style="width:100%;margin-top:6px">${c.secondary ? html`<button class="btn ghost" onClick=${() => { endCelebration(); c.secondary.run(); }}>${c.secondary.label}</button>` : null}

@@ -11,6 +11,8 @@ import { formatLabel, unitPrice, unitLabel, lineFormat } from '../../domain/unit
 import { addProducts } from '../../domain/list.js';
 import { readImage, readPdf, readText, claudeVision, deviceOcr } from '../../import/ocr.js';
 import { say } from '../../mascot/voice.js';
+import { companionReacts, budgetCheck } from '../../mascot/react.js';
+import { monthStats } from '../../domain/purchases.js';
 import { isNative } from '../../core/platform.js';
 import { useItUp, cookableNow } from '../../domain/kitchen.js';
 
@@ -127,8 +129,9 @@ function PurchaseForm({ initial, mode, image, warnings = [], rawText, onSaved })
   const doSave = (status) => {
     const rec = { id: initial.id, store: store.trim() || 'Súper', channel: initial.channel || 'tienda', date, month, status, source: initial.source || 'manual', total: totalV || null, lines: valid.map(({ review, ok, confidence, flags, fromTicketKnown, ...l }) => l), subtotal: initial.subtotal ?? null, savings: initial.savings, coupon: initial.coupon || 0, payment: initial.payment || '', vat: initial.vat || [], notes: initial.notes || '', createdAt: initial.createdAt };
     if (rec.savings == null) delete rec.savings;
+    let before = null; try { before = monthStats(month); } catch (_) {}
     const saved = savePurchase(rec, { pantry: status === 'confirmed' });
-    onSaved && onSaved(saved, status);
+    onSaved && onSaved(saved, status, before);
   };
   const save = () => {
     if (!valid.length) { toast('Añade al menos un producto'); return; }
@@ -164,8 +167,12 @@ function PurchaseForm({ initial, mode, image, warnings = [], rawText, onSaved })
   </div>`;
 }
 
-function afterSave(saved, status, fromTicket) {
+function afterSave(saved, status, fromTicket, before) {
   if (status === 'draft') { back(); toast('Guardado como borrador'); return; }
+  // did this purchase take the month over its budget? The companion says so (once a day at most)
+  let over = false;
+  try { if (before && saved.month === before.month) over = budgetCheck(before, monthStats(saved.month)); } catch (_) {}
+  if (over) { replaceTop('purchase', { id: saved.id }); toast('Compra guardada'); return; }
   const hasMascot = meta().mascot.kind && meta().mascot.visible !== false;
   replaceTop('purchase', { id: saved.id });
   if (fromTicket || saved.lines.length >= 5) {
@@ -178,7 +185,7 @@ export function PurchaseEditScreen({ id, month, prefill }) {
   const existing = id ? S.purchases[id] : null;
   const initial = useMemo(() => existing ? { ...existing } : prefill || { month: month || thisMonth(), date: month && month !== thisMonth() ? `${month}-01` : today(), lines: [] }, [id]);
   return html`<${Screen} title=${existing ? (existing.status === 'draft' ? 'Borrador' : 'Editar compra') : 'Nueva compra'}>
-    <${PurchaseForm} initial=${initial} mode="manual" onSaved=${(s, st) => (existing && existing.status !== 'draft' ? (back(), toast('Cambios guardados')) : afterSave(s, st, false))} />
+    <${PurchaseForm} initial=${initial} mode="manual" onSaved=${(s, st, before) => (existing && existing.status !== 'draft' ? (back(), toast('Cambios guardados')) : afterSave(s, st, false, before))} />
   </${Screen}>`;
 }
 
@@ -207,6 +214,8 @@ export function TicketScreen() {
       else if (kind === 'pdf') { setImg(null); r = await readPdf(file, { onProgress: setProg }); }
       else { setImg(null); r = readText(text); }
       setResult(r); setStep('review');
+      // the companion notices the ticket it just read (how many products, nothing more)
+      if (r && r.lines && r.lines.length) setTimeout(() => companionReacts('scan', { n: r.lines.length }), 700);
     } catch (e) {
       if (e && e.code === 'cancelled') { setStep('source'); return; }
       console.warn(e);
@@ -231,7 +240,7 @@ export function TicketScreen() {
     };
     return html`<${Screen} title="Revisa el ticket">
       <div class="pad"><${Notice} kind="sage" icon="info">${result.provider === 'claude' || result.source === 'claude' ? 'Leído con Claude.' : result.source === 'pdf' ? 'Leído del texto del PDF.' : result.source === 'text' ? 'Leído del texto pegado.' : (isNative() ? 'Leído en tu iPhone con reconocimiento de texto.' : 'Leído en tu móvil con reconocimiento de texto.')} Comprueba lo marcado en amarillo antes de guardar: nada se guarda sin tu confirmación.</${Notice}></div>
-      <${PurchaseForm} initial=${initial} mode="review" image=${img} warnings=${result.warnings} rawText=${result.rawText} onSaved=${(s, st) => afterSave(s, st, true)} />
+      <${PurchaseForm} initial=${initial} mode="review" image=${img} warnings=${result.warnings} rawText=${result.rawText} onSaved=${(s, st, before) => afterSave(s, st, true, before)} />
     </${Screen}>`;
   }
   return html`<div style="display:flex;flex-direction:column;height:100%">

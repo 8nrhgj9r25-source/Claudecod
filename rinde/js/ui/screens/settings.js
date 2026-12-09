@@ -33,7 +33,7 @@ const Row = ({ icon, em, title, sub, right, onClick }) => html`<${onClick ? 'but
   <div class="li-main"><div class="li-title">${title}</div>${sub ? html`<div class="li-sub">${sub}</div>` : null}</div>${right !== undefined ? right : onClick ? html`<${Icon} n="right" className="chev" />` : null}</${onClick ? 'button' : 'div'}>`;
 
 /** One of the welcome questions, to change an answer later. Changes are saved as you go. */
-function QuestionSheet({ q }) {
+export function QuestionSheet({ q }) {
   return html`<${Sheet} title=${QUESTIONS[q][0]} foot=${html`<button class="btn block" onClick=${() => closeSheet()}>Listo</button>`}>
     <${QuestionBody} q=${q} />
   </${Sheet}>`;

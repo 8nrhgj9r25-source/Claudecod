@@ -10,6 +10,7 @@ import { DIFF_LABEL, TYPE_LABEL, CUISINE_LABEL, MEAL_LABEL } from '../../data/re
 import { ING } from '../../data/catalog.js';
 import { qtyLabel } from '../../domain/units.js';
 import { addRecipeMissing } from '../../domain/list.js';
+import { companionReacts } from '../../mascot/react.js';
 import { pantryRows } from '../../domain/pantry.js';
 import { SLOT_LABEL, MAIN_SLOTS, entries } from '../../domain/planner.js';
 import { toggleFav, markSeen, cooked, planRecipe } from '../../actions.js';
@@ -87,7 +88,13 @@ export function RecipeScreen({ id, servings: s0, planned }) {
   const [servings, setServings] = useState(s0 || (r ? Math.max(meta().profile.people || 2, 1) : 2));
   const [ticked, setTicked] = useState(new Set());
   const [showCost, setShowCost] = useState(false);
-  useEffect(() => { if (r) markSeen(id); }, [id]);
+  useEffect(() => {
+    if (!r) return;
+    markSeen(id);
+    // now and then (not every recipe) the companion says something about it
+    const t = setTimeout(() => companionReacts('recipe', { name: r.short || r.name }), 1600);
+    return () => clearTimeout(t);
+  }, [id]);
   if (!r) return html`<${Screen} title="Receta"><p class="pad muted">Esta receta no está disponible.</p></${Screen}>`;
   const a = analyze(r, servings);
   const st = recipeState(id);

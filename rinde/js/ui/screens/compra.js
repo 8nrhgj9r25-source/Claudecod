@@ -200,7 +200,10 @@ function DespensaView() {
 
 // ================================================================== COMPRAS
 function ComprasView() {
-  const [m, setM] = useState(thisMonth());
+  // Mi mes can open a given month ("Ver las compras de noviembre")
+  const takeMonth = () => { const x = nav.sub.compraMonth; nav.sub.compraMonth = null; return x; };
+  const [m, setM] = useState(() => takeMonth() || thisMonth());
+  useEffect(() => { const x = nav.sub.compraMonth && takeMonth(); if (x && x !== m) setM(x); });
   const [store, setStore] = useState(null);
   const ms = monthStats(m);
   const stores = [...new Set(ms.purchases.map((p) => p.store))];

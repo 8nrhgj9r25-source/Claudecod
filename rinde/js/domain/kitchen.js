@@ -2,10 +2,11 @@
 import { S, all, meta, getVersion } from '../core/store.js';
 import { RECIPES, RECIPE } from '../data/recipes.js';
 import { ING, inSeason } from '../data/catalog.js';
-import { availableKeys, soonKeys, pantryItemForKey } from './pantry.js';
+import { availableKeys, soonKeys, pantryItemForKey, pantryRows } from './pantry.js';
 import { ingredientPrice } from './products.js';
 import { toBase, scaleQty } from './units.js';
 import { norm, round2, by, now, rng, today, daysBetween } from '../core/util.js';
+import { countryOf } from '../data/cuisines.js';
 
 let memo = { v: -1 };
 function cached(key, fn) { const v = getVersion(); if (memo.v !== v) memo = { v }; if (!(key in memo)) memo[key] = fn(); return memo[key]; }
@@ -84,27 +85,78 @@ export function analyze(recipe, servings) {
   });
 }
 
-// ---------------------------------------------------------------- diet & tags
+// ---------------------------------------------------------------- the person's profile
+// Everything the welcome interview asks is used here: diets and foods to avoid decide what is shown at all;
+// cuisines, cooking time, goals and "alto en proteínas / bajo en azúcar" decide the order.
 const DISLIKE_KEYS = {
   champinon: ['champinon'], cebolla: ['cebolla'], berenjena: ['berenjena'], cilantro: ['cilantro'], huevo: ['huevo'],
   pimiento: ['pimiento', 'piquillo', 'pimientos-congelados'], picante: ['guindilla'], legumbres: ['lentejas', 'garbanzos', 'alubias', 'fabada-lata'],
-  queso: ['queso-rallado', 'mozzarella', 'queso-crema', 'queso-lonchas', 'queso-tierno'], pescado: ['atun', 'salpicon', 'pescado-blanco', 'salmon', 'gambas'],
+  queso: ['queso-rallado', 'mozzarella', 'queso-crema', 'queso-lonchas', 'queso-tierno'], pescado: ['atun', 'pescado-blanco', 'salmon'],
+  marisco: ['salpicon', 'gambas'], cerdo: ['cerdo-tacos', 'lomo-cerdo', 'chorizo', 'jamon', 'compango', 'bacon', 'fabada-lata'],
 };
+const LEGACY_DIETS = { vegana: ['vegano'], vegetariana: ['vegetariano'], singluten: ['singluten'], sinlactosa: ['sinlactosa'] };
+/** The chosen diets (the interview allows several; older profiles kept a single one) */
+export const dietsOf = (p = meta().profile) => (p.diets && p.diets.length ? p.diets : LEGACY_DIETS[p.diet] || []);
+const stem = (w) => w.replace(/(es|s)$/, '');
+/** Ingredient keys matching a food written by hand ("coco" → leche de coco): any word of the name starting with it */
+export function keysForFood(text) {
+  const t = stem(norm(text || '').trim());
+  if (t.length < 3) return [];
+  return Object.values(ING).filter((i) => norm(i.name).split(/[^a-z0-9ñ]+/).some((w) => w && stem(w).startsWith(t)) || i.key === t).map((i) => i.key);
+}
+function rulesFor(p) {
+  const diets = dietsOf(p);
+  const banned = new Set([...(p.dislikes || []).flatMap((d) => DISLIKE_KEYS[d] || [d]), ...(p.avoidCustom || []).flatMap(keysForFood)]);
+  const vegan = diets.includes('vegano'), veg = vegan || diets.includes('vegetariano');
+  const noGluten = diets.includes('singluten'), noLactose = diets.includes('sinlactosa');
+  const ok = (k) => {
+    const i = ING[k] || {};
+    if (banned.has(k)) return false;
+    if (veg && (i.meat || i.fish)) return false;
+    if (vegan && (i.dairy || i.egg || k === 'miel')) return false;
+    if (noGluten && i.gluten) return false;
+    if (noLactose && i.dairy) return false;
+    return true;
+  };
+  return { ok, diets, banned };
+}
+const rules = (p) => (p === meta().profile ? cached('rules', () => rulesFor(p)) : rulesFor(p));
+/** False when the recipe can't be made for this person (a diet or a food they avoid, with no alternative listed) */
 export function fitsProfile(r, profile = meta().profile) {
-  const banned = new Set((profile.dislikes || []).flatMap((d) => DISLIKE_KEYS[d] || [d]));
-  const diet = profile.diet || 'omnivora';
+  const { ok } = rules(profile);
   for (const [key, , , opts = {}] of r.ings) {
     if (opts.opt) continue;
-    const ing = ING[key] || {};
-    const alts = (opts.alt || []).map((a) => ING[a] || {});
-    const okAlt = (pred) => alts.some((a) => pred(a));
-    if (banned.has(key) && !(opts.alt || []).some((a) => !banned.has(a))) return false;
-    if ((diet === 'vegetariana' || diet === 'vegana') && (ing.meat || ing.fish) && !okAlt((a) => !a.meat && !a.fish)) return false;
-    if (diet === 'vegana' && (ing.dairy || ing.egg) && !okAlt((a) => !a.dairy && !a.egg && !a.meat && !a.fish)) return false;
-    if (diet === 'singluten' && ing.gluten && !okAlt((a) => !a.gluten)) return false;
-    if (diet === 'sinlactosa' && ing.dairy && !okAlt((a) => !a.dairy)) return false;
+    if (!ok(key) && !(opts.alt || []).some(ok)) return false;
   }
   return true;
+}
+const PROTEIN = new Set(['lentejas', 'garbanzos', 'alubias', 'fabada-lata', 'huevo', 'queso-tierno', 'yogur']);
+const SWEET = new Set(['azucar', 'miel', 'chocolate', 'galletas']);
+const LIGHT_TYPES = new Set(['ensalada', 'verdura', 'legumbres', 'sopa']);
+const core = (r) => r.ings.filter(([, , , o = {}]) => !o.opt).map(([k]) => k);
+export const isHighProtein = (r) => core(r).some((k) => (ING[k] && (ING[k].meat || ING[k].fish)) || PROTEIN.has(k));
+export const isSweet = (r) => r.type === 'postre' || core(r).some((k) => SWEET.has(k));
+export const isLight = (r) => LIGHT_TYPES.has(r.type) || (r.tags || []).includes('fria');
+/** True when the recipe comes from one of the cuisines chosen in the interview */
+export const fromMyCuisines = (r, p = meta().profile) => { const c = countryOf(r); return !!c && (p.cuisines || []).includes(c); };
+/** How well a recipe matches what the person told us (added to the general score) */
+function personalScore(r, a, p) {
+  let s = 0;
+  if (fromMyCuisines(r, p)) s += 12;
+  const t = totalTime(r);
+  if (p.cookTime === 'rapido') s += t <= 20 ? 10 : t <= 30 ? 0 : t <= 45 ? -12 : -24;
+  else if (p.cookTime === 'normal') s += t <= 45 ? 2 : t <= 70 ? -10 : -20;
+  else if (p.cookTime === 'disfruto' && t > 40) s += 3;
+  const goals = p.goals || [];
+  if (goals.includes('ahorrar')) s += Math.max(-10, Math.min(10, (1.4 - a.perServing) * 10));
+  if (goals.includes('aprovechar')) s += a.usesSoon.length * 8;
+  if (goals.includes('sano')) s += isLight(r) ? 8 : r.type === 'postre' ? -8 : 0;
+  if (goals.includes('descubrir') && !recipeState(r.id).cooked) s += 5;
+  if (goals.includes('organizar') && (r.tags || []).includes('tupper')) s += 5;
+  const diets = dietsOf(p);
+  if (diets.includes('proteina') && isHighProtein(r)) s += 8;
+  if (diets.includes('bajoazucar') && isSweet(r)) s -= 14;
+  return s;
 }
 export function isVeggie(r) { return r.ings.every(([k, , , o = {}]) => o.opt || !(ING[k] && (ING[k].meat || ING[k].fish)) || (o.alt || []).some((a) => ING[a] && !ING[a].meat && !ING[a].fish)); }
 export const coreIngredients = (r) => r.ings.filter(([k, , , o = {}]) => !o.opt && !(meta().profile.staples || []).includes(k));
@@ -137,9 +189,7 @@ export function score(r, ctx = {}) {
   let s = a.ratio * 50 + (a.canCook ? 18 : 0) - a.missing.length * 6;
   s += a.usesSoon.length * 14;
   if (recipeState(r.id).fav) s += 8;
-  const ct = meta().profile.cookTime;
-  if (ct === 'rapido' && totalTime(r) <= 20) s += 10;
-  if (ct === 'rapido' && totalTime(r) > 45) s -= 10;
+  s += personalScore(r, a, meta().profile);
   if (isSeasonal(r)) s += 4;
   if (a.perServing <= 1) s += 3;
   if (meta().profile.saveMode) { s += Math.max(-12, Math.min(12, (1.4 - a.perServing) * 14)); if (isSeasonal(r)) s += 4; }
@@ -157,6 +207,31 @@ export function recommended({ meal, limit = 10, onlyCookable = false, exclude = 
     .sort(by((x) => x.s, -1)).slice(0, limit).map((x) => x.r);
 }
 export const cookableNow = (limit = 12) => cached('cookable' + limit, () => allRecipes().filter((r) => fitsProfile(r) && analyze(r).canCook && r.type !== 'postre').sort(by((r) => score(r), -1)).slice(0, limit));
+/**
+ * "Hoy puedes cocinar": what can be made today for the people at home. First the recipes that need nothing
+ * else (by the pantry your purchases built and what you confirmed), then the ones missing only one or two
+ * things, each named. Diets and foods you avoid are filtered out; cuisines, time and goals set the order.
+ */
+export function cookToday({ meal = '' } = {}) {
+  return cached('today_' + meal, () => {
+    const p = meta().profile;
+    const people = Math.max(1, Math.min(12, Math.round(p.people || 2)));
+    const rows = pantryRows();
+    const low = new Set(rows.filter((x) => x.key && x.state === 'low').map((x) => x.key));
+    const known = rows.some((x) => x.key && x.state !== 'out');
+    const ready = [], near = [];
+    for (const r of allRecipes()) {
+      if (!fitsProfile(r) || (meal && !r.meals.includes(meal))) continue;
+      const a = analyze(r, people);
+      const item = () => ({ r, a, s: score(r), low: a.ings.filter((i) => (i.status === 'have' || i.status === 'alt') && low.has(i.via || i.key)).map((i) => (ING[i.via] || ING[i.key] || i).name) });
+      if (a.canCook) ready.push(item());
+      else if (a.missing.length <= 2 && a.have >= 1) near.push(item());
+    }
+    ready.sort(by((x) => x.s, -1));
+    near.sort((x, y) => x.a.missing.length - y.a.missing.length || y.s - x.s);
+    return { people, ready, near, known };
+  });
+}
 export const useItUp = (limit = 10) => cached('useitup' + limit, () => allRecipes().filter((r) => fitsProfile(r) && analyze(r).usesSoon.length > 0).sort(by((r) => analyze(r).usesSoon.length * 20 + score(r), -1)).slice(0, limit));
 /** Recipes using a given ingredient key (for "¿qué hago con…?") */
 export function recipesWith(key, limit = 12) {
