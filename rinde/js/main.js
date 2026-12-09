@@ -2,9 +2,12 @@
 import { html, render, useState, useEffect, useRef, cx } from './ui/h.js';
 import { S, init, subscribe, meta, getVersion } from './core/store.js';
 import { nav, useNav, TABS, go, initialTab, back, closeSheet, dismissToast, endCelebration, leafFly, celebrate, emit } from './ui/nav.js';
-import { Icon, Mascot, Em } from './ui/kit.js';
+import { Icon, Mascot, Em, LiveMascot } from './ui/kit.js';
 import { onGame, gameOn } from './domain/game.js';
-import { say, mascotOn } from './mascot/voice.js';
+import { say, mascotOn, companionName } from './mascot/voice.js';
+import { dismissPop, monthClosedCheck } from './mascot/react.js';
+import { monthStats } from './domain/purchases.js';
+import { shiftMonth, thisMonth } from './core/util.js';
 import { refreshNotices } from './domain/insights.js';
 import { listTotals } from './domain/list.js';
 import { MesTab } from './ui/screens/mes.js';
@@ -13,7 +16,7 @@ import { MenuTab } from './ui/screens/menu.js';
 import { RecetasTab } from './ui/screens/recetas.js';
 import { RetosTab } from './ui/screens/retos.js';
 import { SCREENS } from './ui/screens/registry.js';
-import { Onboarding } from './ui/screens/onboarding.js';
+import { Onboarding, Entrance, Repick, wantsEntrance } from './ui/onboarding/flow.js';
 import { statusBar } from './core/platform.js';
 
 const TAB_VIEW = { mes: MesTab, compra: CompraTab, menu: MenuTab, recetas: RecetasTab, retos: RetosTab };
@@ -102,6 +105,20 @@ function Celebration() {
     </div></div>`;
 }
 
+/** The companion reacting to something that just happened: pops in above the tab bar for a few seconds */
+function CompanionPop() {
+  const p = nav.pop;
+  if (!p || !mascotOn()) return null;
+  const where = nav.sheets.length ? 'top' : nav.stack.length ? 'high' : '';
+  return html`<div class=${cx('cpop', where, p.closing && 'out')} key=${p.id} role="status" aria-live="polite">
+    <div class="cp-pet"><${LiveMascot} kind=${p.kind} expr=${p.expr} idle=${false} label=${companionName(p.kind)} onTap=${() => setTimeout(() => dismissPop(p.id), 900)} /></div>
+    <button class="cp-say" onClick=${() => dismissPop(p.id)}>${p.text}</button>
+  </div>`;
+}
+
+// the short entrance through the shop doors plays once per session (decided when the data is loaded)
+let entrance = false;
+
 function App() {
   useStore(); useNav();
   useEffect(() => { if (S.ready) { applyTheme(); } });
@@ -115,9 +132,12 @@ function App() {
     <${TabBar} />
     <${Layers} />
     <${Sheets} />
+    <${CompanionPop} />
     <${Celebration} />
     <${Toasts} />
-    ${!m.onboarded ? html`<${Onboarding} />` : null}
+    ${!m.onboarded ? html`<${Onboarding} />`
+      : m.mascot.repick ? html`<${Repick} onDone=${() => emit()} />`
+      : entrance ? html`<${Entrance} onDone=${() => { entrance = false; emit(); }} />` : null}
   </div>`;
 }
 
@@ -146,11 +166,14 @@ async function boot() {
   nav.tab = initialTab(); nav.visited.add(nav.tab);
   render(html`<${App} />`, document.getElementById('app'));
   await init();
+  entrance = wantsEntrance();
   render(html`<${App} />`, document.getElementById('app'));
   applyTheme();
   // the opening screen (inline in index.html) finishes its ride once the app is ready
   try { window.__rindeSplash && window.__rindeSplash.ready(); } catch (_) {}
   try { refreshNotices(); } catch (e) { console.warn(e); }
+  // first open of a new month: did the month before close within the budget? (celebrated once)
+  if (meta().onboarded) setTimeout(() => { try { monthClosedCheck(monthStats(shiftMonth(thisMonth(), -1))); } catch (e) { console.warn(e); } }, entrance ? 4200 : 1500);
   emit();
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude && window.top === window.self) {
     try { navigator.serviceWorker.register('sw.js'); } catch (_) {}

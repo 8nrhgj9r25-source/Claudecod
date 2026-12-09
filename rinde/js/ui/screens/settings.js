@@ -1,13 +1,20 @@
 // Rinde — settings, notices and credits.
 import { html, useState } from '../h.js';
-import { Screen, Em, EmTile, Icon, Tag, Sheet, Switch, Stepper, Mascot, Notice, Confirm, Actions } from '../kit.js';
-import { CompanionPicker } from './onboarding.js';
+import { Screen, Em, EmTile, Icon, Tag, Sheet, Switch, Stepper, Mascot, LiveMascot, Notice, Confirm, Actions, chosenKind } from '../kit.js';
 import { LOGO } from '../icons.js';
-import { NameSheet } from './mes.js';
 import { push, go, openSheet, closeSheet, toast, back } from '../nav.js';
+import { CompanionPick } from '../onboarding/pick.js';
+import { Account } from '../onboarding/account.js';
+import { PlanChoice, QUESTIONS, QuestionBody } from '../onboarding/interview.js';
+import { TERMS_URL } from '../onboarding/flow.js';
+import { CUISINE } from '../../data/cuisines.js';
+import { STORE_OPTIONS, DIET_OPTIONS, AVOID_OPTIONS, TIME_OPTIONS, GOAL_OPTIONS, GENDERS, labelOf } from '../../data/profile-options.js';
+import { listJoin } from '../../mascot/voice.js';
+import { signOut, authAvailable } from '../../core/auth.js';
+import { unlockAudio } from '../../core/sound.js';
 import { S, meta, setMeta, setProfile, setSettings, setMascot, setGame, exportData, importData, resetAll, all, patch, put } from '../../core/store.js';
 import { money, relDays, today } from '../../core/util.js';
-import { STORES, DIETS, DISLIKE_OPTIONS, INGREDIENTS, DEFAULT_STAPLES } from '../../data/catalog.js';
+import { INGREDIENTS, DEFAULT_STAPLES } from '../../data/catalog.js';
 import { MASCOTS } from '../../mascot/art.js';
 import { importSeed, seedSummary, hasSeed } from '../../domain/purchases.js';
 import { isNative, shareFile } from '../../core/platform.js';
@@ -17,7 +24,6 @@ export const PRIVACY_URL = 'https://8nrhgj9r25-source.github.io/Claudecod/rinde/
 export const SUPPORT_URL = 'https://8nrhgj9r25-source.github.io/Claudecod/rinde/soporte.html';
 const openPage = (url) => { try { window.open(url, '_blank', 'noopener'); } catch (_) { location.href = url; } };
 import { noticesList, refreshNotices } from '../../domain/insights.js';
-import { BudgetSheet } from './mes.js';
 import { PHOTO_CREDITS } from '../../data/photo-credits.js';
 import { getRecipe } from '../../domain/kitchen.js';
 import { cloudStatus } from '../../core/db.js';
@@ -26,11 +32,24 @@ const Row = ({ icon, em, title, sub, right, onClick }) => html`<${onClick ? 'but
   ${em ? html`<${EmTile} n=${em} s=${24} />` : html`<span class="em-tile"><${Icon} n=${icon} /></span>`}
   <div class="li-main"><div class="li-title">${title}</div>${sub ? html`<div class="li-sub">${sub}</div>` : null}</div>${right !== undefined ? right : onClick ? html`<${Icon} n="right" className="chev" />` : null}</${onClick ? 'button' : 'div'}>`;
 
-function CompanionSheet() {
-  const [k, setK] = useState(meta().mascot.kind || 'oli');
-  return html`<${Sheet} title="Tu compañero" foot=${html`<button class="btn block" onClick=${() => { setMascot({ kind: k, visible: true }); closeSheet(); toast(`${MASCOTS[k].name} te acompaña`); }}>Elegir a ${MASCOTS[k].name}</button>`}>
-    <${CompanionPicker} value=${k} onChange=${setK} />
+/** One of the welcome questions, to change an answer later. Changes are saved as you go. */
+function QuestionSheet({ q }) {
+  return html`<${Sheet} title=${QUESTIONS[q][0]} foot=${html`<button class="btn block" onClick=${() => closeSheet()}>Listo</button>`}>
+    <${QuestionBody} q=${q} />
   </${Sheet}>`;
+}
+const ask = (q) => openSheet(QuestionSheet, { q });
+/** Changing companion: the same scene as in the welcome (the cart and the six around it) */
+export function CompanionScreen() {
+  return html`<div class="layer-fill"><${CompanionPick} initial=${chosenKind()} title="Tu compañero" sub="Toca a otro para conocerlo. Elige y saltará al carrito." onBack=${back}
+    cta=${(M, k) => (k === chosenKind() ? `Seguir con ${M.name}` : `Quedarme con ${M.name}`)}
+    onDone=${(k) => { setMascot({ kind: k, visible: true, repick: false }); back(); toast(`${MASCOTS[k].name} te acompaña`); }} /></div>`;
+}
+export function AccountScreen() {
+  return html`<div class="layer-fill"><${Account} mode="register" onBack=${back} onSkip=${back} onDone=${() => { back(); toast('Cuenta conectada'); }} /></div>`;
+}
+export function PlansScreen() {
+  return html`<div class="layer-fill"><${PlanChoice} onDone=${back} onBack=${back} /></div>`;
 }
 
 function StaplesSheet() {
@@ -79,7 +98,6 @@ export function SettingsScreen() {
   const m = meta();
   const p = m.profile, st = m.settings, mc = m.mascot;
   const n = st.notifications;
-  const toggleArr = (arr, v) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const setN = (x) => setSettings({ notifications: { ...n, ...x } });
   const seed = seedSummary();
   const storage = S.storage === 'cloud' ? 'En tu cuenta de Claude y en este dispositivo' : S.storage === 'memory' ? 'Este navegador no permite guardar' : 'Solo en este dispositivo';
@@ -87,12 +105,12 @@ export function SettingsScreen() {
   return html`<${Screen} title="Ajustes">
     <div class="g-title">Tu casa</div>
     <div class="group" style="margin:0 var(--gutter)">
-      <${Row} em="corazon" title="Tu nombre" sub=${p.name ? p.name : 'Para saludarte cada día'} onClick=${() => openSheet(NameSheet)} />
-      <${Row} em="casa" title="Personas" right=${html`<${Stepper} value=${p.people} min=${1} max=${10} onChange=${(v) => setProfile({ people: v })} />`} />
-      <${Row} em="hucha" title="Presupuesto mensual" sub=${p.budget ? money(p.budget) : 'Sin presupuesto'} onClick=${() => openSheet(BudgetSheet)} />
+      <${Row} em="corazon" title="Tu nombre" sub=${p.name ? `${p.name}${p.gender ? ' · ' + labelOf(GENDERS, p.gender) : ''}` : 'Para saludarte cada día'} onClick=${() => ask('name')} />
+      <${Row} em="casa" title="Personas" right=${html`<${Stepper} value=${p.people} min=${1} max=${12} onChange=${(v) => setProfile({ people: v })} />`} />
+      <${Row} em="hucha" title="Presupuesto mensual" sub=${p.budget ? money(p.budget) : 'Sin presupuesto'} onClick=${() => ask('budget')} />
+      <${Row} em="tienda" title="Dónde compras" sub=${(p.stores || []).length ? listJoin(p.stores.map((x) => labelOf(STORE_OPTIONS, x))) : 'Sin elegir'} onClick=${() => ask('stores')} />
       <${Row} em="sal" title="Básicos de despensa" sub=${`${(p.staples || []).length} básicos que siempre tienes`} onClick=${() => openSheet(StaplesSheet)} />
     </div>
-    <div class="pad mt-m"><p class="muted" style="font-size:13px;margin-bottom:8px">Supermercados habituales</p><div class="chips wrap" style="padding:0">${STORES.filter((s) => s !== 'Otro').map((s) => html`<button class=${'chip' + (p.stores.includes(s) ? ' on' : '')} onClick=${() => setProfile({ stores: toggleArr(p.stores, s) })}>${s}</button>`)}</div></div>
 
     <div class="g-title mt-m">Ahorro</div>
     <div class="group" style="margin:0 var(--gutter)">
@@ -102,20 +120,24 @@ export function SettingsScreen() {
       <${Row} em="hoja" title="Ideas para gastar menos" onClick=${() => push('ahorro')} />
     </div>
     <div class="g-title mt-m">Cocina</div>
-    <div class="pad"><p class="muted" style="font-size:13px;margin-bottom:8px">Cómo comes</p><div class="chips wrap" style="padding:0">${DIETS.map(([v, l]) => html`<button class=${'chip' + (p.diet === v ? ' on' : '')} onClick=${() => setProfile({ diet: v })}>${l}</button>`)}</div>
-      <p class="muted" style="font-size:13px;margin:14px 0 8px">Prefieres evitar</p><div class="chips wrap" style="padding:0">${DISLIKE_OPTIONS.map(([v, l]) => html`<button class=${'chip' + (p.dislikes.includes(v) ? ' on' : '')} onClick=${() => setProfile({ dislikes: toggleArr(p.dislikes, v) })}>${l}</button>`)}</div>
-      <p class="muted" style="font-size:13px;margin:14px 0 8px">Tiempo para cocinar</p><div class="chips wrap" style="padding:0">${[['rapido', 'Poco'], ['normal', 'Normal'], ['disfruto', 'Sin prisa']].map(([v, l]) => html`<button class=${'chip' + (p.cookTime === v ? ' on' : '')} onClick=${() => setProfile({ cookTime: v })}>${l}</button>`)}</div></div>
+    <div class="group" style="margin:0 var(--gutter)">
+      <${Row} em="mundo" title="Tus cocinas" sub=${(p.cuisines || []).length ? listJoin(p.cuisines.map((c) => CUISINE[c] && CUISINE[c].name)) : 'De todas partes'} onClick=${() => ask('cuisines')} />
+      <${Row} em="brocoli" title="Tu alimentación" sub=${(p.diets || []).length ? listJoin(p.diets.map((d) => (d === 'otras' && p.dietOther ? p.dietOther : labelOf(DIET_OPTIONS, d)))) : 'Sin restricciones'} onClick=${() => ask('diet')} />
+      <${Row} em="seta-roja" title="Alimentos que evitas" sub=${[...(p.dislikes || []).map((d) => labelOf(AVOID_OPTIONS, d)), ...(p.avoidCustom || [])].join(', ') || 'Ninguno'} onClick=${() => ask('avoid')} />
+      <${Row} em="cronometro" title="Tiempo para cocinar" sub=${labelOf(TIME_OPTIONS, p.cookTime)} onClick=${() => ask('time')} />
+      <${Row} em="diana" title="Tus objetivos" sub=${(p.goals || []).length ? listJoin(p.goals.map((g) => labelOf(GOAL_OPTIONS, g))) : 'Sin elegir'} onClick=${() => ask('goals')} />
+    </div>
 
     <div class="g-title mt-m">Compañero</div>
-    <div class="pad"><button class="card press row-flex" style="width:100%;text-align:left;gap:12px;padding:10px 14px 10px 8px" onClick=${() => openSheet(CompanionSheet)}>
-      ${mc.kind ? html`<${Mascot} kind=${mc.kind} expr="happy" still size=${76} /><div style="flex:1;min-width:0"><b style="font-size:17px">${MASCOTS[mc.kind].name}</b><div class="muted" style="font-size:13.5px">${MASCOTS[mc.kind].traits.join(' · ')}</div><div class="link" style="padding:4px 0 0;font-size:13.5px">Cambiar de compañero</div></div>`
-        : html`<${Em} n="regalo" s=${44} /><div style="flex:1"><b>Sin compañero</b><div class="muted" style="font-size:13.5px">Elige a Oli, Monchi o Brote cuando quieras</div></div>`}
-      <${Icon} n="right" className="chev" /></button>
-      ${mc.kind ? html`<button class="link mt-s" onClick=${() => setMascot({ kind: null })}>Usar la app sin compañero</button>` : null}</div>
-    ${mc.kind ? html`<div class="group mt-m" style="margin:12px var(--gutter) 0">
+    <div class="pad"><button class="card press row-flex" style="width:100%;text-align:left;gap:12px;padding:10px 14px 10px 8px" onClick=${() => push('companion')}>
+      ${chosenKind() ? html`<${Mascot} kind=${mc.kind} expr="happy" still size=${76} /><div style="flex:1;min-width:0"><b style="font-size:17px">${MASCOTS[mc.kind].name}</b><div class="muted" style="font-size:13.5px">${MASCOTS[mc.kind].traits.join(' · ')}</div><div class="link" style="padding:4px 0 0;font-size:13.5px">Cambiar de compañero</div></div>`
+        : html`<${Em} n="regalo" s=${44} /><div style="flex:1"><b>Sin compañero</b><div class="muted" style="font-size:13.5px">Elige a uno de los seis cuando quieras</div></div>`}
+      <${Icon} n="right" className="chev" /></button></div>
+    ${chosenKind() ? html`<div class="group mt-m" style="margin:12px var(--gutter) 0">
       <${Row} icon="eye" title="Mostrar a ${MASCOTS[mc.kind].name}" right=${html`<${Switch} on=${mc.visible !== false} onChange=${(v) => setMascot({ visible: v })} label="Mostrar mascota" />`} />
-      <${Row} icon="sparkle" title="Mensajes y consejos" sub="Aparece de vez en cuando, nunca insiste" right=${html`<${Switch} on=${mc.messages !== false} onChange=${(v) => setMascot({ messages: v })} label="Mensajes" />`} />
-      <${Row} icon="play" title="Animaciones" right=${html`<${Switch} on=${mc.animations !== false} onChange=${(v) => setMascot({ animations: v })} label="Animaciones" />`} />
+      <${Row} icon="sparkle" title="Mensajes y reacciones" sub="Aparece de vez en cuando, nunca insiste" right=${html`<${Switch} on=${mc.messages !== false} onChange=${(v) => setMascot({ messages: v })} label="Mensajes" />`} />
+      <${Row} icon="play" title="Animaciones" sub="Con «Reducir movimiento» del sistema, se muestran quietas" right=${html`<${Switch} on=${mc.animations !== false} onChange=${(v) => setMascot({ animations: v })} label="Animaciones" />`} />
+      <${Row} icon="bell" title="Sonidos" sub="Saltos, voces y efectos. Respeta el modo silencio del iPhone" right=${html`<${Switch} on=${st.sound !== false} onChange=${(v) => { setSettings({ sound: v }); if (v) unlockAudio(); }} label="Sonidos" />`} />
       <${Row} em="hoja" title="Su rincón" onClick=${() => push('space')} />
     </div>` : null}
     <div class="group mt-m" style="margin:12px var(--gutter) 0"><${Row} em="trofeo" title="Retos y hojas" sub="Una capa de juego opcional" right=${html`<${Switch} on=${m.game.enabled !== false} onChange=${(v) => setGame({ enabled: v })} label="Retos y hojas" />`} /></div>
@@ -133,6 +155,13 @@ export function SettingsScreen() {
     <div class="g-title mt-m">Apariencia</div>
     <div class="pad"><div class="chips wrap" style="padding:0">${[['system', 'Como el sistema'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, l]) => html`<button class=${'chip' + (st.theme === v ? ' on' : '')} onClick=${() => setSettings({ theme: v })}><${Icon} n=${v === 'dark' ? 'moon' : v === 'light' ? 'sun' : 'eye'} s=${16} />${l}</button>`)}</div></div>
 
+    <div class="g-title mt-m">Cuenta y plan</div>
+    <div class="group" style="margin:0 var(--gutter)">
+      ${m.account ? html`<${Row} icon="lock" title="Tu cuenta" sub=${`${m.account.channel === 'phone' ? 'Teléfono' : 'Correo'} ${m.account.to}`} right=${html`<button class="link" onClick=${async () => { await signOut(); setMeta({ account: null }); toast('Sesión cerrada'); }}>Cerrar sesión</button>`} />`
+        : html`<${Row} icon="lock" title="Crear cuenta o iniciar sesión" sub=${authAvailable() ? 'Con tu teléfono o tu correo' : 'Todavía no disponible: tus datos se guardan en este dispositivo'} onClick=${() => push('account')} />`}
+      <${Row} icon="star" title="Tu plan" sub=${m.plan && m.plan !== 'free' ? m.plan : 'Rinde Gratis'} onClick=${() => push('plans')} />
+    </div>
+
     <div class="g-title mt-m">Datos</div>
     <div class="group" style="margin:0 var(--gutter)">
       <${Row} icon="cloud" title="Dónde se guarda" sub=${storage} right=${null} />
@@ -146,8 +175,9 @@ export function SettingsScreen() {
       <${Row} icon="info" title="Qué hace y qué no" onClick=${() => push('about')} />
       <${Row} icon="image" title="Créditos y licencias" onClick=${() => push('credits')} />
       <${Row} icon="lock" title="Privacidad" sub="Tus datos no salen de tu dispositivo" onClick=${() => openPage(PRIVACY_URL)} />
+      <${Row} icon="file" title="Términos de uso" onClick=${() => openPage(TERMS_URL)} />
       <${Row} icon="hand" title="Ayuda y contacto" onClick=${() => openPage(SUPPORT_URL)} />
-      <${Row} icon="sparkle" title="Ver la bienvenida otra vez" onClick=${() => setMeta({ onboarded: false })} />
+      <${Row} icon="sparkle" title="Ver la bienvenida otra vez" sub="Tus respuestas se mantienen y puedes cambiarlas" onClick=${() => setMeta({ onboarded: false, onboarding: { step: 'welcome', q: 0 } })} />
     </div>
     <p class="foot-note">Rinde · tu compra, todo el mes</p>
   </${Screen}>`;
@@ -165,7 +195,7 @@ export function AboutScreen() {
       : 'Se guardan en tu dispositivo (y en tu cuenta de Claude si abres la app desde Claude). Puedes exportarlos o borrarlos cuando quieras.'],
   ];
   return html`<${Screen} title="Qué hace y qué no"><div class="pad stack">
-    <div class="about-brand"><div class="about-logo" dangerouslySetInnerHTML=${{ __html: LOGO }}></div><div><b>Rinde</b><p class="muted">Tu día a día, más fácil. Con Oli, Monchi y Brote.</p></div></div>
+    <div class="about-brand"><div class="about-logo" dangerouslySetInnerHTML=${{ __html: LOGO }}></div><div><b>Rinde</b><p class="muted">Tu día a día, más fácil. Con Copito, Pocholo, Robin, Chapi, Chipas y Pingu.</p></div></div>
     ${items.map(([t, d]) => html`<div class="card flat"><b>${t}</b><p class="muted" style="font-size:14.5px;margin-top:4px">${d}</p></div>`)}
     <button class="btn ghost block" onClick=${() => openPage(PRIVACY_URL)}><${Icon} n="lock" />Política de privacidad</button></div></${Screen}>`;
 }
@@ -179,7 +209,9 @@ export function CreditsScreen() {
     <div class="group mt-m" style="margin:12px var(--gutter) 0">${photos.map(([slug, c]) => { const r = getRecipe(slug); return html`<div class="li noicon"><div class="li-main"><div class="li-title" style="font-size:14px">${r ? r.short || r.name : slug}</div><div class="li-sub">${c.author || 'Autor desconocido'} · ${c.license}${c.url ? html` · <a href=${c.url} target="_blank" rel="noopener" style="color:var(--sage-ink)">origen</a>` : ''}</div></div></div>`; })}</div>
     <div class="pad stack mt-m">
       <div class="card flat"><b>Ilustraciones 3D</b><p class="muted" style="font-size:14px;margin-top:4px">Fluent Emoji de Microsoft (licencia MIT).</p></div>
-      <div class="card flat"><b>Mascotas</b><p class="muted" style="font-size:14px;margin-top:4px">Oli, Monchi y Brote son ilustraciones originales dibujadas para Rinde. El logo los reúne a los tres.</p></div>
+      <div class="card flat"><b>Compañeros</b><p class="muted" style="font-size:14px;margin-top:4px">Copito, Pocholo, Robin, Chapi, Chipas y Pingu son ilustraciones originales dibujadas para Rinde, animadas en la propia app. El logo reúne a Copito, Chapi y Pingu.</p></div>
+      <div class="card flat"><b>Sonidos</b><p class="muted" style="font-size:14px;margin-top:4px">Se generan en tu dispositivo mientras usas la app (síntesis de audio). No usan grabaciones de terceros.</p></div>
+      <div class="card flat"><b>Banderas</b><p class="muted" style="font-size:14px;margin-top:4px">flag-icons de Lipis (licencia MIT).</p></div>
       <div class="card flat"><b>Tipografías</b><p class="muted" style="font-size:14px;margin-top:4px">Gabarito y Figtree (SIL Open Font License).</p></div>
       <div class="card flat"><b>Software</b><p class="muted" style="font-size:14px;margin-top:4px">Preact (MIT), htm (Apache 2.0), Tesseract.js y su modelo de español (Apache 2.0), pdf.js (Apache 2.0).</p></div>
     </div>

@@ -28,6 +28,7 @@ const CORE = [
   'css/app.css', 'css/fonts.css', 'fonts/gabarito.woff2', 'fonts/figtree.woff2', 'img/emoji.webp',
   'vendor/preact.mjs', 'vendor/hooks.mjs', 'vendor/htm.mjs',
   ...walk('js').filter((f) => f.endsWith('.js')),
+  ...walk('img/flags').filter((f) => f.endsWith('.webp')),
 ].map((f) => f.replace(/\\/g, '/'));
 
 const hash = createHash('sha256');
@@ -95,7 +96,7 @@ ${splashHTML()}
     'vendor/preact.mjs', 'vendor/hooks.mjs', 'vendor/htm.mjs',
     // no on-device OCR here: its language model is an archive type pages cannot serve; Claude reads photos instead
     ...walk('vendor/pdfjs'),
-    'img/emoji.webp', 'img/sample-ticket.jpg', ...walk('img/r'),
+    'img/emoji.webp', 'img/sample-ticket.jpg', ...walk('img/r'), ...walk('img/flags').filter((f) => f.endsWith('.webp')),
   ].map((f) => f.replace(/\\/g, '/'));
   // sources are relative to rinde/ (publish with root = this folder). Module scripts must be served as
   // JavaScript; the OCR language model stays compressed (Tesseract unpacks it)

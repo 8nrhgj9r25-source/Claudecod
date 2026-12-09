@@ -3,7 +3,7 @@ import { RecipeScreen, CookScreen, CollectionScreen } from './recipe.js';
 import { ProductScreen } from './product.js';
 import { PurchaseScreen, PurchaseEditScreen, TicketScreen } from './purchase.js';
 import { ShoppingScreen, PantryReviewScreen } from './shopping.js';
-import { SettingsScreen, NoticesScreen, CreditsScreen, AboutScreen } from './settings.js';
+import { SettingsScreen, NoticesScreen, CreditsScreen, AboutScreen, CompanionScreen, AccountScreen, PlansScreen } from './settings.js';
 import { SpaceScreen, ChallengeScreen } from './retos.js';
 import { AhorroScreen } from './ahorro.js';
 export const SCREENS = {
@@ -12,4 +12,5 @@ export const SCREENS = {
   shopping: ShoppingScreen, 'pantry-review': PantryReviewScreen,
   settings: SettingsScreen, notices: NoticesScreen, credits: CreditsScreen, about: AboutScreen,
   space: SpaceScreen, challenge: ChallengeScreen, ahorro: AhorroScreen,
+  companion: CompanionScreen, account: AccountScreen, plans: PlansScreen,
 };

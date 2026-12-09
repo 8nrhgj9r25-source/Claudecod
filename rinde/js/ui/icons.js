@@ -13,6 +13,7 @@ const P = {
   chefFill: '<path d="M4 11h16v3.5A5.5 5.5 0 0 1 14.5 20h-5A5.5 5.5 0 0 1 4 14.5z" fill="currentColor" fill-opacity=".16"/><path d="M2.5 11h1.5M20 11h1.5M9 8c0-1.2 1-1.6 1-2.8M14 8c0-1.2 1-1.6 1-2.8"/>',
   sprout: '<path d="M12 20.5v-8"/><path d="M12 12.6C12 8.4 8.8 5.6 4.6 5.8c-.2 4.2 2.9 7 7.4 6.8z"/><path d="M12 14.2c0-3.6 2.7-6.1 6.6-5.9.2 3.6-2.6 6-6.6 5.9z"/><path d="M8 20.5h8"/>',
   sproutFill: '<path d="M12 20.5v-8"/><path d="M12 12.6C12 8.4 8.8 5.6 4.6 5.8c-.2 4.2 2.9 7 7.4 6.8z" fill="currentColor" fill-opacity=".16"/><path d="M12 14.2c0-3.6 2.7-6.1 6.6-5.9.2 3.6-2.6 6-6.6 5.9z" fill="currentColor" fill-opacity=".16"/><path d="M8 20.5h8"/>',
+  user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.9 3.6-6.2 7-6.2s6.2 2.3 7 6.2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   back: '<path d="M14.5 6l-6 6 6 6"/>', right: '<path d="M9.5 6l6 6-6 6"/>', down: '<path d="m5.5 9.5 6.5 6.5 6.5-6.5"/>', up: '<path d="m5.5 14.5 6.5-6.5 6.5 6.5"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',

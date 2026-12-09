@@ -1,6 +1,6 @@
 // Rinde — RETOS: optional challenges, leaves, levels and the companion's little space.
 import { html, useState } from '../h.js';
-import { Page, Screen, Em, EmTile, Icon, Tag, SecH, Sheet, Actions, Mascot, Ring, Meter, Notice, Confirm } from '../kit.js';
+import { Page, Screen, Em, EmTile, Icon, Tag, SecH, Sheet, Actions, Mascot, LiveMascot, Ring, Meter, Notice, Confirm, chosenKind } from '../kit.js';
 import { ChallengeCard, ChallengeArt, RecipeCard } from '../cards.js';
 import { push, openSheet, closeSheet, toast, back } from '../nav.js';
 import { S, meta, setMascot, setGame, all } from '../../core/store.js';
@@ -17,28 +17,28 @@ const SPROUT = (h) => `<svg viewBox="-8 -14 16 16" aria-hidden="true"><ellipse c
 
 export function Scene({ small, onTap, expr, say: line }) {
   const m = meta().mascot;
-  const k = m.kind || 'brote';
+  const k = chosenKind() || 'copito';
   const lv = levelInfo().level;
   const done = completedChallengeIds();
   const decor = (DECOR[k] || []).filter((d) => isUnlocked(d, lv, done) && !(m.hiddenDecor || []).includes(d.id));
-  return html`<div class=${'scene' + (small ? ' small' : '')}>
+  return html`<div class=${'scene st-' + MASCOTS[k].stage + (small ? ' small' : '')}>
     <span class="sun" aria-hidden="true"></span><span class="cloud" aria-hidden="true"></span>
     <div class="hills" dangerouslySetInnerHTML=${{ __html: HILLS }}></div>
     <div class="sprouts" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: [7, 9, 6].map(SPROUT).join('') }}></div>
     <${Rama} kind="fresas" className="sc-bl" /><${Rama} kind="zanahorias" mirror className="sc-br" />
     ${small ? null : decor.map((d) => html`<${Em} n=${d.emoji} s=${0} className="deco" style=${`left:${d.x}%;top:${d.y}%;width:${d.s}%;height:auto;aspect-ratio:1`} />`)}
     ${line ? html`<p class="sc-say">${line}</p>` : null}
-    <${Mascot} expr=${expr || 'happy'} pose=${small ? 'idle' : 'wave'} onClick=${onTap} />
+    ${small ? html`<${Mascot} expr=${expr || 'happy'} pose="idle" />` : html`<${LiveMascot} expr=${expr || 'happy'} pose="wave" onTap=${onTap} className="sc-pet" />`}
   </div>`;
 }
 
 const FLAME = html`<svg class="title-flame" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c3.9 0 6.5-2.6 6.5-6.3 0-3.2-2.2-5.4-3.6-7.6-.6 1.8-1.6 2.8-2.9 3.3C12.6 7.4 11.4 5 9.3 3c.2 3.3-3.8 5.9-3.8 11.7C5.5 18.4 8.1 21 12 21z" fill="#F59A2B"/><path d="M12 20.5c-1.8 0-3-1.2-3-2.9 0-1.8 1.4-2.7 2.3-4.4.5 1.2 1.3 1.6 2.1 2.4.9.8 1.6 1.4 1.6 2.4 0 1.5-1.2 2.5-3 2.5z" fill="#FFF9C8"/></svg>`;
 export const LEAF = html`<svg class="leaf-ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20C4 11 10 4 21 3 20 13 14 19 4 20z" fill="var(--hoja)"/><path d="M4.5 19.5L13 11" stroke="var(--lemon)" stroke-width="1.8" stroke-linecap="round"/></svg>`;
-const SAY_RETOS = { brote: '¡Mi huerto crece contigo!', mochi: '¡Qué bien huele hoy!', oli: '¡Vamos a por el siguiente!' };
+const SAY_RETOS = { copito: '¡A por el siguiente reto!', pocholo: 'Paso a paso, y con buen apetito.', robin: 'Cada reto, un tesoro más.', chapi: 'Sin prisa, pero sin pausa.', chipas: '¡Retos! ¡Mi juego favorito!', pingu: 'Siguiente reto, según lo previsto.' };
 
 export function SpaceScreen() {
   const m = meta().mascot;
-  const k = m.kind;
+  const k = chosenKind();
   const [tab, setTab] = useState('wear');
   const [line, setLine] = useState(null);
   if (!k) return html`<${Screen} title="Tu rincón"><div class="empty"><h3>Sin compañero</h3><p>Puedes elegir uno en Ajustes cuando quieras.</p><button class="btn" onClick=${() => push('settings')}>Ir a Ajustes</button></div></${Screen}>`;
