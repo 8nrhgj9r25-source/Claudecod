@@ -94,7 +94,7 @@ El analizador entiende los formatos habituales (cantidad × precio, peso × €/
 - Los avisos se muestran dentro de la app; los avisos con la app cerrada necesitarían un servidor.
 - No hay cuentas ni cobros de mentira: la cuenta necesita un proveedor real de códigos y el plan de pago, productos reales en la tienda (ver «La bienvenida»). Hasta entonces la app lo dice y funciona entera sin cuenta.
 - Las recetas del mundo dicen qué se cambia respecto a la original cuando un ingrediente es difícil de encontrar en España (por ejemplo, el ají amarillo de la causa o las guascas del ajiaco).
-- Solo hay foto de una receta si tiene licencia libre y autor anotados; si no, se ve su ilustración.
+- Solo hay foto de una receta si tiene licencia libre y autor anotados; si no, se ve su ilustración. Hoy tienen foto 107 de las 121 recetas: de las 14 restantes no hay en Wikimedia Commons una foto libre que muestre de verdad ese plato.
 
 ## Tus datos
 

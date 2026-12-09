@@ -510,17 +510,41 @@ export const PHOTO_CREDITS = {
 "license": "CC0",
 "url": "https://commons.wikimedia.org/wiki/File%3AQuiche_lorraine_04.jpg"
 },
+"ratatouille": {
+"title": "Ratatouille 001.jpg",
+"author": "Arnaud 25",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ARatatouille_001.jpg"
+},
+"reina-pepiada": {
+"title": "Arepa-reina-pepiada-arepasdelgringo.jpg",
+"author": "Mitdralla",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AArepa-reina-pepiada-arepasdelgringo.jpg"
+},
 "revuelto-piquillos": {
 "title": "Revuelto de huevos con verduras tiernas y jamón serrano.jpg",
 "author": "Juan Emilio Prades Bel",
 "license": "CC BY-SA 4.0",
 "url": "https://commons.wikimedia.org/wiki/File%3ARevuelto_de_huevos_con_verduras_tiernas_y_jam%C3%B3n_serrano.jpg"
 },
+"ropa-vieja": {
+"title": "Ropa vieja, Cuba (9419809373).jpg",
+"author": "Rinaldo Wurglitsch from Vienna, Austria",
+"license": "CC BY 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ARopa_vieja%2C_Cuba_%289419809373%29.jpg"
+},
 "sandwich-queso": {
 "title": "Grilled Cheese Sandwich (16938984390).jpg",
 "author": "Willis Lam",
 "license": "CC BY-SA 2.0",
 "url": "https://commons.wikimedia.org/wiki/File%3AGrilled_Cheese_Sandwich_%2816938984390%29.jpg"
+},
+"seco-pollo": {
+"title": "Seco de pollo.jpg",
+"author": "MiguelAlanCS",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ASeco_de_pollo.jpg"
 },
 "shakshuka": {
 "title": "Shakshuka Dish.jpg",
@@ -540,17 +564,53 @@ export const PHOTO_CREDITS = {
 "license": "CC0",
 "url": "https://commons.wikimedia.org/wiki/File%3ARice_soup_with_tomato%2C_chicken%2C_sausage%2C_and_vegetables_-_Massachusetts.jpg"
 },
+"sopa-lentejas-rojas": {
+"title": "Mercimek çorbasi.jpg",
+"author": "E4024",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AMercimek_%C3%A7orbasi.jpg"
+},
+"souvlaki": {
+"title": "Souvlakiplate.jpg",
+"author": "Cifo Buscemi",
+"license": "CC BY 3.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ASouvlakiplate.jpg"
+},
+"tabule": {
+"title": "Flickr - cyclonebill - Tabbouleh.jpg",
+"author": "cyclonebill",
+"license": "CC BY-SA 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AFlickr_-_cyclonebill_-_Tabbouleh.jpg"
+},
 "tacos-carne": {
 "title": "001 Tacos de carnitas, carne asada y al pastor.jpg",
 "author": "Larry Miller",
 "license": "CC BY-SA 2.0",
 "url": "https://commons.wikimedia.org/wiki/File%3A001_Tacos_de_carnitas%2C_carne_asada_y_al_pastor.jpg"
 },
+"tajin-pollo": {
+"title": "Moroccan food-Chicken tagine with preserved lemons and olives-01.jpg",
+"author": "Foodista",
+"license": "CC BY 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AMoroccan_food-Chicken_tagine_with_preserved_lemons_and_olives-01.jpg"
+},
 "tarta-queso": {
 "title": "Basque-style cheesecake in Pepito, Tokyo.jpg",
 "author": "さえぼー",
 "license": "CC BY-SA 4.0",
 "url": "https://commons.wikimedia.org/wiki/File%3ABasque-style_cheesecake_in_Pepito%2C_Tokyo.jpg"
+},
+"tinga-pollo": {
+"title": "Tinga de pollo.JPG",
+"author": "Axochilt",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ATinga_de_pollo.JPG"
+},
+"tomate-huevo": {
+"title": "Hunan cuisine, stir-fried tomato with eggs.jpg",
+"author": "Huangdan2060",
+"license": "CC BY 3.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AHunan_cuisine%2C_stir-fried_tomato_with_eggs.jpg"
 },
 "torrijas": {
 "title": "Torrijas, gastronomía de Semana Santa (España).jpg",
