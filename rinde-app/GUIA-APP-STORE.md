@@ -99,6 +99,7 @@ En el repositorio de GitHub, entra en Settings → Secrets and variables → Act
 1. El flujo tiene que estar en la rama `main`, así que antes hay que fusionar la PR con estos cambios. Al fusionarla se publican también las páginas de privacidad y de ayuda.
 2. En GitHub, ve a la pestaña **Actions** → **iPhone · subir a TestFlight** → **Run workflow**.
    - Deja la versión vacía para usar la de `rinde-app/package.json` (ahora 1.0.0).
+   - En «Mac de GitHub» deja `macos-15`, que es el que suele estar libre. El flujo elige solo el Xcode más reciente que tenga ese Mac (Apple exige Xcode 26 o posterior).
    - Pulsa Run workflow.
 3. Tarda entre 10 y 20 minutos. En repositorios públicos, los Mac de GitHub Actions son gratuitos.
 4. Si termina en verde, la app aparece en App Store Connect → Rinde → **TestFlight** cuando Apple acaba de procesarla, normalmente en menos de 30 minutos. Te llegará un correo.
@@ -182,6 +183,8 @@ La app de la tienda lleva su propia copia de la web: **los cambios de `rinde/` n
 
 | Mensaje | Qué hacer |
 | --- | --- |
+| Se queda «En cola» y se cancela con `The job was not acquired by Runner…` | GitHub no tenía Macs libres de ese tipo. Vuelve a lanzarlo eligiendo otro en «Mac de GitHub» (`macos-15-intel`, `macos-26`…). |
+| `Este Mac no tiene Xcode 26 o posterior` | Vuelve a lanzarlo eligiendo `macos-26` en «Mac de GitHub». |
 | `Faltan secretos del repositorio` | Revisa el paso 5: los nombres tienen que ser exactos. |
 | No aparece «iPhone · subir a TestFlight» en Actions | El flujo tiene que estar en `main`: fusiona la PR. |
 | `Cloud signing permission error` | La clave de la API tiene que tener acceso de **Administrador** (paso 4). |

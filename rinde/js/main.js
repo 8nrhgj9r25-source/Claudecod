@@ -189,7 +189,15 @@ async function boot() {
   if (meta().onboarded) setTimeout(() => { try { monthClosedCheck(monthStats(shiftMonth(thisMonth(), -1))); } catch (e) { console.warn(e); } }, entrance ? 4200 : 1500);
   emit();
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude && window.top === window.self) {
-    try { navigator.serviceWorker.register('sw.js'); } catch (_) {}
+    // a new version takes over as soon as it is installed: reload once so the open app shows it
+    try {
+      const had = !!navigator.serviceWorker.controller;
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+      }).catch(() => {});
+    } catch (_) {}
   }
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => emit());
