@@ -17,7 +17,7 @@ Esta guía explica qué está preparado y qué tienes que hacer tú para publica
   - textos que explican por qué pide la cámara y las fotos;
   - manifiesto de privacidad y declaración de que la app no usa cifrado propio, para que Apple no pregunte por la exportación.
 - **Ficha de la tienda** en [`store/ficha-app-store.md`](store/ficha-app-store.md): nombre, subtítulo, descripción, palabras clave, privacidad, edad y notas para Apple.
-- **Siete capturas** de 6,9" (1320 × 2868) en [`store/capturas/`](store/capturas/), hechas con datos de ejemplo. Se rehacen con `node tools/capturas.mjs`.
+- **Nueve capturas** de 6,9" (1320 × 2868) en [`store/capturas/`](store/capturas/), hechas con datos de ejemplo. Se rehacen con `node tools/capturas.mjs`.
 - **Páginas de privacidad y de ayuda**: `rinde/privacidad.html` y `rinde/soporte.html`. Se publican en GitHub Pages cuando los cambios llegan a `main`. Apple exige que existan antes de enviar la app.
 - **Subida automática a TestFlight** con GitHub Actions, en `.github/workflows/ios-testflight.yml`. Un Mac de GitHub compila la app, la firma con un certificado que Apple guarda en su nube y la sube a App Store Connect. No necesitas un Mac ni crear certificados a mano.
 
@@ -136,7 +136,7 @@ Copia los textos de [`store/ficha-app-store.md`](store/ficha-app-store.md) en es
    - en el cuestionario, «No, no recopilamos datos de esta app»;
    - pulsa **Publicar**.
 4. **Página de la versión 1.0.0**:
-   - las 7 capturas de `store/capturas/` en orden, en el apartado de iPhone de 6,9" (vale para todos los tamaños);
+   - las 9 capturas de `store/capturas/` en orden, en el apartado de iPhone de 6,9" (vale para todos los tamaños);
    - texto promocional, descripción, palabras clave, URL de soporte y de marketing, y copyright;
    - en **Compilación**, elige la que subiste con TestFlight;
    - en **Información de la revisión**, tu nombre, teléfono y correo (solo los ve Apple) y las notas en inglés de la ficha;
@@ -194,7 +194,7 @@ La app de la tienda lleva su propia copia de la web: **los cambios de `rinde/` n
 
 ## Qué contiene la app (para responder a Apple)
 
-- **Datos**: se guardan solo en el iPhone, en el almacenamiento de la app. Sin cuentas, servidores, publicidad, analítica ni seguimiento. Entran en las copias de seguridad de iCloud del propio iPhone.
+- **Datos**: se guardan solo en el iPhone, en el almacenamiento de la app. No hace falta cuenta; sin servidores, publicidad, analítica ni seguimiento. Entran en las copias de seguridad de iCloud del propio iPhone.
 - **Fotos y PDF de tickets**: se leen en el iPhone con Tesseract y pdf.js, y no se guardan ni se envían.
 - **Permisos**: cámara y fotos, solo cuando eliges escanear un ticket.
 - **Contenido de terceros**: fotos de recetas de Wikimedia Commons con licencias libres (lista en Ajustes → Créditos), ilustraciones Fluent Emoji (MIT) y tipografías Gabarito y Figtree (OFL).

@@ -31,14 +31,18 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const BASE = `http://127.0.0.1:${server.address().port}`;
 
 // ---------------------------------------------------------------- what each screenshot shows
+// The companion of the pictures, and the cuisines and home of the demo person (invented, like the tickets).
+const KIND = 'chapi';
 const SHOTS = [
-  { file: '01-mi-mes', title: 'Tu mes de compra, claro', sub: 'Lo que llevas gastado y lo que te queda, de un vistazo.', tab: 'mes' },
-  { file: '02-ticket', title: 'Foto al ticket y listo', sub: 'Rinde lee los productos en tu iPhone. Tú revisas y guardas.', ticket: true },
-  { file: '03-lista', title: 'La lista, por pasillos', sub: 'Con lo que pide tu menú y lo que se acaba en casa.', tab: 'compra', sub2: 'lista' },
-  { file: '04-menu', title: 'El menú de la semana', sub: 'Desayuno, comida y cena con lo que ya tienes.', tab: 'menu' },
-  { file: '05-recetas', title: 'Recetas caseras y sencillas', sub: 'Con su coste aproximado y lo que te falta.', tab: 'recetas' },
-  { file: '06-precios', title: 'Sabrás cuándo sube un precio', sub: 'Compara lo que pagas por lo que compras siempre.', tab: 'compra', sub2: 'precios' },
-  { file: '07-retos', title: 'Ahorrar también es un juego', sub: 'Retos sencillos y un compañero que te anima.', tab: 'retos' },
+  { file: '01-mi-mes', title: 'Tu mes, de un vistazo', sub: 'Lo que llevas gastado, lo que te queda y qué puedes cocinar hoy.', tab: 'mes' },
+  { file: '02-companero', title: 'Elige quién te acompaña', sub: 'Seis compañeros, cada uno con su forma de ser.', pick: true },
+  { file: '03-ticket', title: 'Foto al ticket y listo', sub: 'Rinde lee los productos en tu iPhone. Tú revisas y guardas.', ticket: true },
+  { file: '04-despensa', title: 'Tu despensa, en orden', sub: 'Comida, limpieza y aseo, cada cosa en su sitio.', tab: 'compra', sub2: 'despensa' },
+  { file: '05-recetas', title: 'Recetas de casa y del mundo', sub: 'De tus cocinas favoritas, con su coste y lo que te falta.', tab: 'recetas' },
+  { file: '06-menu', title: 'El menú de la semana', sub: 'Desayuno, comida y cena con lo que ya tienes.', tab: 'menu' },
+  { file: '07-lista', title: 'La lista, por pasillos', sub: 'Con lo que pide tu menú y lo que se acaba en casa.', tab: 'compra', sub2: 'lista' },
+  { file: '08-precios', title: 'Sabrás cuándo sube un precio', sub: 'Qué ha subido y qué ha bajado desde tu última compra.', tab: 'compra', sub2: 'precios' },
+  { file: '09-retos', title: 'Ahorrar también es un juego', sub: 'Retos sencillos y un compañero que te anima.', tab: 'retos' },
 ];
 
 const b = await chromium.launch({ args: ['--lang=es-ES'], env: { ...process.env, LANG: 'es_ES.UTF-8', LANGUAGE: 'es_ES:es' } }); // Spanish date fields
@@ -51,15 +55,54 @@ p.on('pageerror', (e) => errors.push(e.message));
 await p.goto(`${BASE}/index.html?hoy=${DEMO_TODAY}`, { waitUntil: 'domcontentloaded' });
 await p.waitForSelector('#splash', { state: 'detached', timeout: 20000 });
 
-// onboarding as a new person would do it
-await p.fill('#onb-name', DEMO_NAME); await p.getByText(`¡Hola, ${DEMO_NAME}! Empezar`).click(); await p.waitForTimeout(600);
-await p.locator('.ccard').nth(0).click(); await p.waitForTimeout(200);
-await p.getByText('Elegir a Oli').click(); await p.waitForTimeout(400);
-await p.getByText('Continuar', { exact: true }).click(); await p.waitForTimeout(300);
-await p.getByText('Continuar', { exact: true }).click(); await p.waitForTimeout(300);
-await p.getByText('Entrar en Rinde', { exact: true }).click(); await p.waitForTimeout(900);
-const vamos = p.getByText('Vamos', { exact: true });
-if (await vamos.count()) { await vamos.click(); await p.waitForTimeout(500); }
+// iPhone chrome: safe areas, status bar at 9:41, Dynamic Island and home indicator
+const ICONS = `<svg width="19" height="12" viewBox="0 0 19 12"><rect x="0" y="8" width="3.2" height="4" rx=".8"/><rect x="5" y="5.5" width="3.2" height="6.5" rx=".8"/><rect x="10" y="3" width="3.2" height="9" rx=".8"/><rect x="15" y="0" width="3.2" height="12" rx=".8"/></svg>
+<svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.2c2.5 0 4.8 1 6.5 2.6l1.2-1.3C14.2 1.6 11.5.4 8.5.4S2.8 1.6.8 3.5L2 4.8c1.7-1.6 4-2.6 6.5-2.6Zm0 3.6c1.5 0 2.9.6 3.9 1.6l1.3-1.3C12.3 4.8 10.5 4 8.5 4s-3.8.8-5.2 2.1l1.3 1.3c1-1 2.4-1.6 3.9-1.6Zm0 3.6c.6 0 1.2.3 1.6.7L8.5 11.8 6.9 10.1c.4-.4 1-.7 1.6-.7Z"/></svg>
+<svg width="28" height="13" viewBox="0 0 28 13"><rect x=".6" y=".6" width="23.8" height="11.8" rx="3.6" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1.2"/><rect x="2.4" y="2.4" width="20.2" height="8.2" rx="2.2"/><path d="M26 4.4v4.2c.9-.3 1.5-1.2 1.5-2.1s-.6-1.8-1.5-2.1Z" fill-opacity=".45"/></svg>`;
+async function chrome() {
+  await p.evaluate((icons) => {
+    const r = document.documentElement; r.style.setProperty('--safe-t', '59px'); r.style.setProperty('--safe-b', '30px');
+    if (document.getElementById('demo-sb')) return;
+    const sb = document.createElement('div'); sb.id = 'demo-sb';
+    sb.style.cssText = 'position:fixed;left:0;right:0;top:0;height:54px;z-index:99999;pointer-events:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 52px;font:700 17px/1 Figtree,system-ui,sans-serif;color:#0B1A12;fill:#0B1A12';
+    sb.innerHTML = `<span>9:41</span><span style="display:flex;gap:6px;align-items:center">${icons}</span>`;
+    const island = document.createElement('div'); island.id = 'demo-island';
+    island.style.cssText = 'position:fixed;left:50%;top:11px;width:125px;height:37px;margin-left:-62.5px;border-radius:20px;background:#000;z-index:99999;pointer-events:none';
+    const hi = document.createElement('div'); hi.id = 'demo-hi';
+    hi.style.cssText = 'position:fixed;left:50%;bottom:8px;width:144px;height:5px;margin-left:-72px;border-radius:3px;background:#0B1A12;z-index:99999;pointer-events:none';
+    document.body.append(sb, island, hi);
+  }, ICONS);
+}
+async function calm() { // no floating leaves, toasts, reactions or celebrations in the pictures
+  await p.evaluate(async () => {
+    const N = await import('/js/ui/nav.js');
+    N.endCelebration(); N.nav.toasts.length = 0; N.nav.pop = null; N.emit();
+    document.querySelectorAll('.leafchip').forEach((e) => e.remove());
+  });
+  await p.waitForTimeout(500);
+}
+
+const raw = {};
+// the welcome as a new person sees it, up to choosing a companion: it jumps into the cart
+await p.waitForSelector('.wl-screen', { timeout: 20000 });
+await p.evaluate(async () => (await import('/js/core/store.js')).setMeta({ onboarding: { step: 'pick' } }));
+await p.reload({ waitUntil: 'domcontentloaded' });
+await p.waitForSelector('#splash', { state: 'detached', timeout: 20000 });
+await p.waitForSelector('.pk-screen .pk-pet', { timeout: 20000 }); await p.waitForTimeout(1500);
+const NAME = { copito: 'Copito', pocholo: 'Pocholo', robin: 'Robin', chapi: 'Chapi', chipas: 'Chipas', pingu: 'Pingu' }[KIND];
+await p.locator('.pk-pet', { hasText: NAME }).locator('button.live-mascot').click(); await p.waitForTimeout(900);
+await p.locator('.pk-card button.btn').click(); await p.waitForTimeout(2600);
+await chrome(); await p.waitForTimeout(300);
+raw['02-companero'] = await p.screenshot({ type: 'png' });
+// the rest of the welcome (account, glass doors, interview) is answered directly, with the same data it would save
+await p.evaluate(async ({ name, kind }) => {
+  const St = await import('/js/core/store.js');
+  St.setMascot({ kind, repick: false, visible: true });
+  St.setProfile({ name, people: 2, cuisines: ['es', 'it', 'mx', 'jp'], stores: ['Mercadona', 'Lidl'] });
+  St.setMeta({ onboarded: true, onboarding: { step: 'done', at: Date.now() } });
+  sessionStorage.setItem('rinde.entered', '1');
+}, { name: DEMO_NAME, kind: KIND });
+await p.waitForTimeout(900);
 
 // demo history, this week's menu (Monday already eaten) and the shopping list
 await p.evaluate(async ({ tickets, list }) => {
@@ -81,39 +124,12 @@ await p.evaluate(async ({ tickets, list }) => {
   for (const n of list) L.addFree(n);
   // a budget the month is comfortably inside of
   const spent = St.all('purchases').filter((x) => x.month === U.thisMonth()).reduce((s, x) => s + x.total, 0);
-  St.setProfile({ budget: Math.ceil(spent / 0.7 / 10) * 10 });
+  St.setProfile({ budget: Math.ceil(spent / 0.7 / 10) * 10, budgetAt: U.today() });
 }, { tickets: DEMO_TICKETS, list: DEMO_LIST });
 await p.waitForTimeout(1500);
 
-// iPhone chrome: safe areas, status bar at 9:41, Dynamic Island and home indicator
-const ICONS = `<svg width="19" height="12" viewBox="0 0 19 12"><rect x="0" y="8" width="3.2" height="4" rx=".8"/><rect x="5" y="5.5" width="3.2" height="6.5" rx=".8"/><rect x="10" y="3" width="3.2" height="9" rx=".8"/><rect x="15" y="0" width="3.2" height="12" rx=".8"/></svg>
-<svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.2c2.5 0 4.8 1 6.5 2.6l1.2-1.3C14.2 1.6 11.5.4 8.5.4S2.8 1.6.8 3.5L2 4.8c1.7-1.6 4-2.6 6.5-2.6Zm0 3.6c1.5 0 2.9.6 3.9 1.6l1.3-1.3C12.3 4.8 10.5 4 8.5 4s-3.8.8-5.2 2.1l1.3 1.3c1-1 2.4-1.6 3.9-1.6Zm0 3.6c.6 0 1.2.3 1.6.7L8.5 11.8 6.9 10.1c.4-.4 1-.7 1.6-.7Z"/></svg>
-<svg width="28" height="13" viewBox="0 0 28 13"><rect x=".6" y=".6" width="23.8" height="11.8" rx="3.6" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1.2"/><rect x="2.4" y="2.4" width="20.2" height="8.2" rx="2.2"/><path d="M26 4.4v4.2c.9-.3 1.5-1.2 1.5-2.1s-.6-1.8-1.5-2.1Z" fill-opacity=".45"/></svg>`;
-async function chrome() {
-  await p.evaluate((icons) => {
-    const r = document.documentElement; r.style.setProperty('--safe-t', '59px'); r.style.setProperty('--safe-b', '30px');
-    if (document.getElementById('demo-sb')) return;
-    const sb = document.createElement('div'); sb.id = 'demo-sb';
-    sb.style.cssText = 'position:fixed;left:0;right:0;top:0;height:54px;z-index:99999;pointer-events:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 52px;font:700 17px/1 Figtree,system-ui,sans-serif;color:#0B1A12;fill:#0B1A12';
-    sb.innerHTML = `<span>9:41</span><span style="display:flex;gap:6px;align-items:center">${icons}</span>`;
-    const island = document.createElement('div'); island.id = 'demo-island';
-    island.style.cssText = 'position:fixed;left:50%;top:11px;width:125px;height:37px;margin-left:-62.5px;border-radius:20px;background:#000;z-index:99999;pointer-events:none';
-    const hi = document.createElement('div'); hi.id = 'demo-hi';
-    hi.style.cssText = 'position:fixed;left:50%;bottom:8px;width:144px;height:5px;margin-left:-72px;border-radius:3px;background:#0B1A12;z-index:99999;pointer-events:none';
-    document.body.append(sb, island, hi);
-  }, ICONS);
-}
-async function calm() { // no floating leaves, toasts or celebrations in the pictures
-  await p.evaluate(async () => {
-    const N = await import('/js/ui/nav.js');
-    N.endCelebration(); N.nav.toasts.length = 0; N.emit();
-    document.querySelectorAll('.leafchip').forEach((e) => e.remove());
-  });
-  await p.waitForTimeout(500);
-}
-
-const raw = {};
 for (const s of SHOTS) {
+  if (s.pick) continue;
   if (s.ticket) {
     await p.evaluate(async () => (await import('/js/ui/nav.js')).go('mes'));
     await p.evaluate(async () => (await import('/js/ui/nav.js')).push('ticket')); await p.waitForTimeout(700);

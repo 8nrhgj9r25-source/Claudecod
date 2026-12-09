@@ -4,7 +4,7 @@ colour intensity and a slightly warm, bright finish. Conservative on purpose: it
 import numpy as np
 from PIL import Image, ImageFilter
 
-def grade(im):
+def grade(im, sharpen=True):
     a = np.asarray(im.convert('RGB')).astype(np.float32) / 255.0
     lum = a @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
     mx, mn = a.max(axis=2), a.min(axis=2)
@@ -34,4 +34,4 @@ def grade(im):
     a = l3 + (a - l3) * k
     a = a * np.array([1.012, 1.0, 0.982], dtype=np.float32)
     out = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
-    return out.filter(ImageFilter.UnsharpMask(radius=1.6, percent=35, threshold=3))
+    return out.filter(ImageFilter.UnsharpMask(radius=1.6, percent=35, threshold=3)) if sharpen else out
