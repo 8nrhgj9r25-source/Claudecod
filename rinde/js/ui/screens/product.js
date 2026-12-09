@@ -4,7 +4,7 @@ import { Screen, Em, EmTile, Icon, Tag, Delta, SecH, Sheet, Notice, Actions } fr
 import { PriceChart } from '../cards.js';
 import { push, openSheet, closeSheet, toast } from '../nav.js';
 import { put, meta, all } from '../../core/store.js';
-import { money, dateMed, today, uid, parseAmount, round2 } from '../../core/util.js';
+import { money, dateMed, today, uid, parseAmount, round2, norm } from '../../core/util.js';
 import { product, products, searchProducts, productIdFor, cheaperAlternatives } from '../../domain/products.js';
 import { CAT, CATEGORIES, ING, INGREDIENTS, STORES, guessCategory } from '../../data/catalog.js';
 import { addProducts, inList } from '../../domain/list.js';
@@ -65,20 +65,31 @@ export function ProductScreen({ id }) {
   const c = p.change;
   const alts = cheaperAlternatives().filter((a) => a.cheap.id === id || a.expensive.id === id);
   const ideas = p.ingredient ? recipesWith(p.ingredient, 8) : [];
+  // the same values the chart draws: lowest, highest and average price paid or seen
+  const pts = p.records.filter((r) => r.price != null).map((r) => ({ r, v: unit && r.unit && r.unit.unit === unit ? r.unit.shelf : r.price }));
+  const lo = pts.length >= 2 ? pts.reduce((a, b) => (b.v < a.v ? b : a)) : null;
+  const hi = pts.length >= 2 ? pts.reduce((a, b) => (b.v >= a.v ? b : a)) : null;
+  const avg = pts.length >= 2 ? pts.reduce((a, b) => a + b.v, 0) / pts.length : null;
+  const pv = (v) => (unit ? `${v.toFixed(2).replace('.', ',')} ${unitLabel(unit)}` : money(v));
   return html`<${Screen} title="" bar=${html`<button class="btn ghost" onClick=${() => openSheet(NotePriceSheet, { productId: id })}><${Icon} n="edit" s=${18} />Anotar precio</button>
       <button class="btn" disabled=${inList(id)} onClick=${() => { addProducts([p], 'manual'); toast('Añadido a la lista'); }}>${inList(id) ? 'En tu lista' : 'Añadir a la lista'}</button>`}
     right=${html`<button class="icon-btn" aria-label="Editar producto" onClick=${() => openSheet(EditProductSheet, { id })}><${Icon} n="more" /></button>`}>
     <div class="pad" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding-top:4px">
       <${Em} n=${emojiFor(p)} s=${86} />
       <h1 style="font-size:25px;line-height:1.12">${p.name}</h1>
-      <div class="tags" style="justify-content:center"><${Tag}>${(CAT[p.cat] || CAT.otros).name}</${Tag}>${p.storeBrand ? html`<${Tag} kind="sand">Marca blanca</${Tag}>` : null}${p.ingredient && ING[p.ingredient] ? html`<${Tag} kind="sage">${ING[p.ingredient].name}</${Tag}>` : null}</div>
+      <div class="tags" style="justify-content:center"><${Tag}>${(CAT[p.cat] || CAT.otros).name}</${Tag}>${p.storeBrand ? html`<${Tag} kind="sand">Marca blanca</${Tag}>` : null}${p.ingredient && ING[p.ingredient] && norm(ING[p.ingredient].name) !== norm((CAT[p.cat] || CAT.otros).name) ? html`<${Tag} kind="sage">${ING[p.ingredient].name}</${Tag}>` : null}</div>
     </div>
     <div class="pad mt-m"><div class="card">
       <div class="row-flex" style="align-items:flex-end"><div style="flex:1"><div class="muted" style="font-size:13px;font-weight:600">Último precio · ${p.last.store}</div>
         <div style="font:700 32px/1.1 var(--font-body);letter-spacing:-.02em">${money(p.last.price)}</div>
         <div class="muted" style="font-size:13.5px">${p.last.unit && p.last.unit.unit !== 'ud' ? `${p.last.unit.shelf.toFixed(2).replace('.', ',')} ${unitLabel(p.last.unit.unit)}${p.last.format && p.last.format.assumed ? ' (formato supuesto)' : ''}` : ''}${formatLabel(p.last.format) ? ` · ${formatLabel(p.last.format)}` : ''}</div></div>
         ${c && c.kind !== 'different' ? html`<div style="text-align:right"><div class="faint" style="font-size:12px">vs compra anterior</div>${c.kind === 'unit' && c.direction === 'same' ? html`<${Tag}>= €/${c.unit}</${Tag}>` : html`<${Delta} v=${c.kind === 'unit' ? c.diffUnit : c.diffPack} unit=${c.kind === 'unit' ? c.unit : ''} />`}</div>` : null}</div>
-      ${p.records.filter((r) => r.price != null).length >= 2 ? html`<div class="mt-m"><${PriceChart} records=${p.records} unit=${unit} /></div>` : html`<p class="faint mt-m" style="font-size:13px">Cuando lo compres otra vez verás cómo evoluciona su precio.</p>`}
+      ${pts.length >= 2 ? html`<div class="mt-m"><${PriceChart} records=${p.records} unit=${unit} /></div>
+        <dl class="pr-stats">
+          <div><dt>Más bajo</dt><dd>${pv(lo.v)}<small>${dateMed(lo.r.date)} · ${lo.r.store}</small></dd></div>
+          <div><dt>Más alto</dt><dd>${pv(hi.v)}<small>${dateMed(hi.r.date)} · ${hi.r.store}</small></dd></div>
+          <div><dt>Media</dt><dd>${pv(avg)}<small>${pts.length} precios</small></dd></div>
+        </dl>` : html`<p class="faint mt-m" style="font-size:13px">Cuando lo compres otra vez verás cómo evoluciona su precio.</p>`}
       ${c && c.kind === 'unit' && c.direction === 'same' ? html`<div class="mt-s"><${Notice} icon="scale">Pagaste ${money(Math.abs(c.diffPack))} ${c.diffPack > 0 ? 'más' : 'menos'} porque el paquete era ${c.diffPack > 0 ? 'más grande' : 'más pequeño'}: el precio por ${c.unit} no cambió.</${Notice}></div>` : null}
       ${c && c.kind === 'different' ? html`<div class="mt-s"><${Notice} kind="warn" icon="alert">El formato no coincide o el ticket no lo indica, así que no sé si es una subida real.</${Notice}></div>` : null}
     </div></div>

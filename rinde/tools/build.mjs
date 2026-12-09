@@ -1,8 +1,10 @@
 // Rinde — build helper (no bundler needed).
 //   node tools/build.mjs        → writes sw.js (offline cache list + content hash)
 //   node tools/build.mjs --artifact → also writes dist-artifact/ (page + file list) for publishing as a Claude artifact
-import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, existsSync } from 'node:fs';
-import { join, relative, dirname } from 'node:path';
+//   node tools/build.mjs --app [dir] → also writes the iPhone app's web files (default ../rinde-app/www), without
+//                                     the personal purchase history; run «npm ci» in rinde-app/ first
+import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, existsSync, copyFileSync, rmSync } from 'node:fs';
+import { join, relative, dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { splashHTML } from './splash.mjs';
@@ -26,6 +28,7 @@ const CORE = [
   'css/app.css', 'css/fonts.css', 'fonts/gabarito.woff2', 'fonts/figtree.woff2', 'img/emoji.webp',
   'vendor/preact.mjs', 'vendor/hooks.mjs', 'vendor/htm.mjs',
   ...walk('js').filter((f) => f.endsWith('.js')),
+  ...walk('img/flags').filter((f) => f.endsWith('.webp')),
 ].map((f) => f.replace(/\\/g, '/'));
 
 const hash = createHash('sha256');
@@ -93,7 +96,7 @@ ${splashHTML()}
     'vendor/preact.mjs', 'vendor/hooks.mjs', 'vendor/htm.mjs',
     // no on-device OCR here: its language model is an archive type pages cannot serve; Claude reads photos instead
     ...walk('vendor/pdfjs'),
-    'img/emoji.webp', 'img/sample-ticket.jpg', ...walk('img/r'),
+    'img/emoji.webp', 'img/sample-ticket.jpg', ...walk('img/r'), ...walk('img/flags').filter((f) => f.endsWith('.webp')),
   ].map((f) => f.replace(/\\/g, '/'));
   // sources are relative to rinde/ (publish with root = this folder). Module scripts must be served as
   // JavaScript; the OCR language model stays compressed (Tesseract unpacks it)
@@ -103,4 +106,38 @@ ${splashHTML()}
   writeFileSync(join(out, 'files.json'), JSON.stringify(map, null, 1));
   const bytes = files.reduce((s, f) => s + statSync(join(ROOT, f)).size, 0);
   console.log('artifact page', page.length, 'bytes;', files.length, 'files,', (bytes / 1048576).toFixed(1), 'MB');
+}
+
+if (process.argv.includes('--app')) {
+  // iPhone app (Capacitor): a clean copy of the app for the App Store build.
+  //  • no personal data: js/data/seed.js becomes an empty seed (the import options hide themselves)
+  //  • no service worker or web manifest: the app opens from its own files, offline by nature
+  //  • vendor/capacitor.js: Capacitor's plugin registry (the native shell injects window.Capacitor)
+  const arg = process.argv[process.argv.indexOf('--app') + 1];
+  const out = arg && !arg.startsWith('--') ? resolve(arg) : join(ROOT, '..', 'rinde-app', 'www');
+  const capCore = join(ROOT, '..', 'rinde-app', 'node_modules', '@capacitor', 'core', 'dist', 'capacitor.js');
+  if (!existsSync(capCore)) throw new Error('Falta @capacitor/core: ejecuta «npm ci» dentro de rinde-app/ y repite.');
+  rmSync(out, { recursive: true, force: true });
+  const files = [
+    'index.html', 'icon.svg', 'apple-touch-icon.png', 'css/app.css', 'css/fonts.css',
+    ...walk('fonts'), ...walk('js').filter((f) => f.endsWith('.js')), ...walk('vendor'), ...walk('img'),
+  ].map((f) => f.replace(/\\/g, '/'));
+  for (const f of files) {
+    const dst = join(out, f);
+    mkdirSync(dirname(dst), { recursive: true });
+    copyFileSync(join(ROOT, f), dst);
+  }
+  writeFileSync(join(out, 'js/data/seed.js'), `// App Store build: the personal purchase history is not part of the public app.
+export const SEED_TICKETS = [];
+export const SEED_MENU_MONTH = '';
+export const SEED_MENU = [];
+`);
+  copyFileSync(capCore, join(out, 'vendor/capacitor.js'));
+  const page = readFileSync(join(ROOT, 'index.html'), 'utf8')
+    .replace(/\n\s*<link rel="manifest"[^>]*>/, '')
+    .replace('<script type="module" src="js/main.js"></script>', '<script src="vendor/capacitor.js"></script>\n  <script type="module" src="js/main.js"></script>');
+  if (!page.includes('vendor/capacitor.js')) throw new Error('index.html: no se encontró el script principal');
+  writeFileSync(join(out, 'index.html'), page);
+  const bytes = files.reduce((s, f) => s + statSync(join(out, f)).size, 0);
+  console.log('app', relative(process.cwd(), out) || '.', files.length + 1, 'files,', (bytes / 1048576).toFixed(1), 'MB');
 }

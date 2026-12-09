@@ -1,6 +1,6 @@
 // Rinde — product catalog, price history and price intelligence. Everything here is derived from
 // the user's own purchases and the prices they note down: nothing is invented.
-import { S, all } from '../core/store.js';
+import { S, all, put } from '../core/store.js';
 import { slug, round2, by, daysBetween, today, norm, similarity } from '../core/util.js';
 import { ingredientFor, guessCategory, isStoreBrand, CAT } from '../data/catalog.js';
 import { unitPrice, unitLabel, assumeFormat } from './units.js';
@@ -67,6 +67,15 @@ export function catalog() {
     return map;
   });
 }
+/** The section the user chose for this product before (corrected in a ticket or in the pantry), if any */
+export const knownCategory = (name, productId) => { const ov = S.products[productId || productIdFor(name)]; return (ov && ov.cat) || null; };
+/** Remember the section the user chose, so the next ticket files this product the same way */
+export function teachCategory(name, cat, productId) {
+  const id = productId || productIdFor(name);
+  const ov = S.products[id] || { id };
+  if (ov.cat === cat) return ov;
+  return put('products', { ...ov, id, cat });
+}
 export const products = () => memo('productsList', () => [...catalog().values()]);
 export const product = (id) => catalog().get(id);
 
@@ -128,11 +137,14 @@ export function cheaperAlternatives() {
     const byIng = new Map();
     for (const p of products()) {
       if (!p.ingredient || !p.last || !p.last.unit || p.last.unit.unit === 'ud') continue;
-      if (!byIng.has(p.ingredient)) byIng.set(p.ingredient, []);
-      byIng.get(p.ingredient).push(p);
+      // same ingredient AND same section: «Natillas de chocolate» and «Nutella» share chocolate, not a use
+      const k = p.ingredient + '|' + (p.cat || '');
+      if (!byIng.has(k)) byIng.set(k, []);
+      byIng.get(k).push(p);
     }
     const out = [];
-    for (const [ing, list] of byIng) {
+    for (const [k, list] of byIng) {
+      const ing = k.split('|')[0];
       if (list.length < 2) continue;
       const units = new Set(list.map((p) => p.last.unit.unit));
       if (units.size !== 1) continue;
@@ -169,6 +181,47 @@ export function storeComparisons() {
       out.push({ product: p, rows, diff: round2(rows[rows.length - 1].price - rows[0].price) });
     }
     return out.sort(by((x) => x.diff, -1));
+  });
+}
+
+/** Which store came out cheapest most often among the products seen in more than one store */
+export function storeSummary() {
+  return memo('storesum', () => {
+    const cmp = storeComparisons().filter((x) => x.diff >= 0.01);
+    if (cmp.length < 2) return null;
+    const wins = new Map();
+    for (const x of cmp) wins.set(x.rows[0].store, (wins.get(x.rows[0].store) || 0) + 1);
+    const [store, n] = [...wins.entries()].sort((a, b) => b[1] - a[1])[0];
+    return { store, wins: n, of: cmp.length, stores: [...new Set(cmp.flatMap((x) => x.rows.map((r) => r.store)))] };
+  });
+}
+
+/**
+ * Price notices worth a look, most important first, only from comparable records of the user's own tickets:
+ * rise: up 10 % or more (and at least 0,10 €) since the previous purchase;
+ * high / low: the highest or lowest price paid over 3 or more comparable purchases;
+ * elsewhere: last bought where it costs more, and another store had it at least 0,20 € cheaper.
+ */
+export function priceAlerts() {
+  return memo('alerts', () => {
+    const out = [];
+    for (const p of products()) {
+      const c = p.change;
+      if (!c || c.kind === 'different' || c.direction === 'same') continue;
+      const d = c.kind === 'unit' ? c.diffUnit : c.diffPack;
+      const rs = p.records.filter((r) => r.kind === 'purchase' && r.price != null);
+      const fk = formatKey(c.to.format);
+      const vals = c.kind === 'unit' ? rs.filter((r) => r.unit && r.unit.unit === c.unit).map((r) => r.unit.shelf) : rs.filter((r) => formatKey(r.format) === fk).map((r) => r.price);
+      const last = vals[vals.length - 1], prev = vals.slice(0, -1);
+      const record = vals.length >= 3 && (c.direction === 'up' ? last > Math.max(...prev) + 0.004 : last < Math.min(...prev) - 0.004);
+      if (c.direction === 'up' && c.pct >= 0.1 && d >= 0.1) out.push({ kind: 'rise', p, c, record, n: vals.length, w: 3 + c.pct });
+      else if (record) out.push({ kind: c.direction === 'up' ? 'high' : 'low', p, c, v: last, n: vals.length, w: c.direction === 'up' ? 2.5 : 1 + Math.abs(c.pct) });
+    }
+    for (const x of storeComparisons()) {
+      const best = x.rows[0];
+      if (x.product.last && x.product.last.store !== best.store && x.diff >= 0.2) out.push({ kind: 'elsewhere', p: x.product, store: best.store, diff: x.diff, unit: best.unit, w: 2 + x.diff / 10 });
+    }
+    return out.sort(by((a) => a.w, -1));
   });
 }
 

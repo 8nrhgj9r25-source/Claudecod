@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ayuda · Rinde</title>
+  <meta name="description" content="Ayuda y contacto de Rinde: preguntas frecuentes y cómo escribirnos.">
+  <meta name="theme-color" content="#C6EED6">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/fonts.css">
+  <style>
+    :root { --bg: #F4F7F1; --card: #FFFFFF; --ink: #13382B; --muted: #4A6457; --line: #DCE7DD; --tea: #C6EED6; --accent: #2A7F51; --btn: #13382B; --btn-ink: #FFFFFF; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0E1913; --card: #15231B; --ink: #E3F6EA; --muted: #A9C2B4; --line: #24372C; --tea: #1C3A2B; --accent: #7FD3A0; --btn: #C6EED6; --btn-ink: #13382B; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 Figtree, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+    header { background: var(--tea); padding: calc(28px + env(safe-area-inset-top, 0px)) 20px 30px; }
+    header .in, main { max-width: 680px; margin: 0 auto; }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 20px/1 Gabarito, system-ui, sans-serif; }
+    .brand img { width: 44px; height: 44px; border-radius: 12px; }
+    h1 { font: 800 clamp(30px, 7vw, 40px)/1.08 Gabarito, system-ui, sans-serif; margin: 22px 0 8px; letter-spacing: -.01em; }
+    header p { margin: 0; color: var(--muted); }
+    main { padding: 8px 20px calc(48px + env(safe-area-inset-bottom, 0px)); }
+    .contact { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; margin: 22px 0 8px; }
+    .contact h2 { margin-top: 0; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--btn); color: var(--btn-ink); font-weight: 700; text-decoration: none; margin-top: 6px; }
+    h2 { font: 750 21px/1.25 Gabarito, system-ui, sans-serif; margin: 30px 0 6px; }
+    details { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 4px 18px; margin: 10px 0; }
+    summary { cursor: pointer; font-weight: 700; padding: 12px 0; list-style-position: outside; }
+    details p { margin: 0 0 14px; }
+    a { color: var(--accent); font-weight: 600; }
+    .muted { color: var(--muted); font-size: 14.5px; }
+    .foot { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header><div class="in">
+    <div class="brand"><img src="icon-192.png" alt="">Rinde</div>
+    <h1>Ayuda y contacto</h1>
+    <p>Tu compra, tu menú y tu despensa, sin complicaciones.</p>
+  </div></header>
+  <main>
+    <section class="contact">
+      <h2>¿Algo no va bien o tienes una idea?</h2>
+      <p>Cuéntanos qué ha pasado (y, si puedes, en qué pantalla). Respondemos lo antes posible.</p>
+      <a class="btn" href="https://github.com/8nrhgj9r25-source/Claudecod/issues/new" rel="noopener">Escribir una consulta</a>
+      <p class="muted">Se abre un formulario en GitHub. No incluyas datos personales ni fotos de tickets reales.</p>
+    </section>
+
+    <h2>Preguntas frecuentes</h2>
+    <details open><summary>¿Necesito crear una cuenta?</summary>
+      <p>No. Rinde funciona sin registro y sin conexión. Todo se guarda en tu iPhone.</p></details>
+    <details><summary>¿Cómo añado un ticket?</summary>
+      <p>En «Mi mes» o en «Compra», pulsa «Escanear ticket» y haz una foto (o elige una imagen o una factura en PDF). Para que se lea bien: el ticket estirado, con buena luz y entero en la foto. Antes de guardar, revisa lo marcado en amarillo. Si quieres probar primero, usa «Probar con un ticket de ejemplo».</p></details>
+    <details><summary>¿Se envían mis fotos a algún sitio?</summary>
+      <p>No. La lectura se hace en tu iPhone y la foto no se guarda. Más detalles en la <a href="privacidad.html">política de privacidad</a>.</p></details>
+    <details><summary>¿Cómo hago una copia o paso mis datos a otro iPhone?</summary>
+      <p>En Ajustes, pulsa «Exportar una copia» y guárdala en Archivos (o envíatela por AirDrop). En el otro iPhone, abre Rinde → Ajustes → «Importar una copia» y elige ese archivo.</p></details>
+    <details><summary>¿Por qué no me llegan avisos con la app cerrada?</summary>
+      <p>Rinde no usa servidores, así que los avisos (lo que conviene usar pronto, la lista lista para comprar…) aparecen al abrir la app.</p></details>
+    <details><summary>¿Los precios son de los supermercados?</summary>
+      <p>Son los de tus propios tickets y los que anotas tú. Rinde no está conectada con ninguna cadena ni muestra ofertas en tiempo real.</p></details>
+    <details><summary>¿Cómo borro todos mis datos?</summary>
+      <p>Ajustes → «Borrar todos los datos». También se borran al eliminar la app.</p></details>
+
+    <p class="foot"><a href="privacidad.html">Política de privacidad</a> · Rinde · tu compra, todo el mes</p>
+  </main>
+</body>
+</html>

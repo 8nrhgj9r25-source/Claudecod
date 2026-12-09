@@ -6,11 +6,14 @@ import { S, meta, put } from '../../core/store.js';
 import { money, dateMed, today, ym, thisMonth, shiftMonth, monthName, monthLabel, uid, parseAmount, amountInput, round2, sum } from '../../core/util.js';
 import { CAT, CATEGORIES, STORES, guessCategory, storeColor, ING, ingredientFor } from '../../data/catalog.js';
 import { savePurchase, deletePurchase, restorePurchase, lineTotal, storeLabel, sourceLabel } from '../../domain/purchases.js';
-import { catalog, productIdFor, matchProduct } from '../../domain/products.js';
+import { catalog, productIdFor, matchProduct, teachCategory } from '../../domain/products.js';
 import { formatLabel, unitPrice, unitLabel, lineFormat } from '../../domain/units.js';
 import { addProducts } from '../../domain/list.js';
 import { readImage, readPdf, readText, claudeVision, deviceOcr } from '../../import/ocr.js';
 import { say } from '../../mascot/voice.js';
+import { companionReacts, budgetCheck } from '../../mascot/react.js';
+import { monthStats } from '../../domain/purchases.js';
+import { isNative } from '../../core/platform.js';
 import { useItUp, cookableNow } from '../../domain/kitchen.js';
 
 // product already known → its ingredient; a new line from a ticket → guess the ingredient from the name; else the section
@@ -77,6 +80,13 @@ export function PurchaseScreen({ id }) {
 const blankLine = () => ({ id: uid('ln'), name: '', cat: 'otros', qty: 1, unitPrice: null, discount: 0, note: '' });
 function confClass(c) { return c == null ? '' : c >= 0.8 ? 'hi' : c >= 0.55 ? 'mid' : 'lo'; }
 
+/** Choose the section of a ticket line: the choice is remembered for this product */
+function CatPicker({ value, name, onPick }) {
+  return html`<${Sheet} title="¿En qué sección va?">
+    ${name ? html`<p class="muted" style="margin:-4px 0 12px">${name}. La próxima vez lo pondré aquí directamente.</p>` : null}
+    <div class="cat-grid">${CATEGORIES.map((c) => html`<button class=${'cat-opt' + (c.id === value ? ' on' : '')} aria-pressed=${c.id === value} onClick=${() => { onPick(c.id); closeSheet(); }}><${Em} n=${c.emoji} s=${30} /><span>${c.name}</span></button>`)}</div>
+  </${Sheet}>`;
+}
 function LineEditor({ l, onChange, onRemove, onDup }) {
   const [price, setPrice] = useState(amountInput(l.unitPrice));
   const [disc, setDisc] = useState(l.discount ? amountInput(l.discount) : '');
@@ -89,9 +99,11 @@ function LineEditor({ l, onChange, onRemove, onDup }) {
       <button class="icon-btn flat" style="width:34px;height:34px" aria-label="Más opciones" onClick=${() => openSheet(() => html`<${Sheet} title=${l.name || 'Línea'}><${Actions} items=${[
         { icon: 'copy', label: 'Duplicar línea', run: onDup },
         { icon: 'trash', label: 'Eliminar línea', danger: true, run: onRemove },
-      ]} /><label class="field mt-m"><span>Sección</span><select class="select" value=${l.cat} onChange=${(e) => { onChange({ cat: e.currentTarget.value }); }}>${CATEGORIES.map((c) => html`<option value=${c.id}>${c.name}</option>`)}</select></label>
+      ]} /><label class="field mt-m"><span>Sección</span><select class="select" value=${l.cat} onChange=${(e) => { const cat = e.currentTarget.value; onChange({ cat }); if (l.name.trim()) teachCategory(l.name, cat, l.productId); }}>${CATEGORIES.map((c) => html`<option value=${c.id}>${c.name}</option>`)}</select></label>
         <label class="field mt-m"><span>Formato o nota (p. ej. 500 g, 0,450 kg × 3,99 €/kg)</span><input class="input" value=${l.note || ''} onChange=${(e) => onChange({ note: e.currentTarget.value })} /></label></${Sheet}>`)}><${Icon} n="more" s=${18} /></button>
     </div>
+    <button class="cat-chip" aria-label=${`Sección: ${(CAT[l.cat] || CAT.otros).name}. Cambiar`} onClick=${() => openSheet(CatPicker, { value: l.cat, name: l.name, onPick: (cat) => { onChange({ cat }); if (l.name.trim()) teachCategory(l.name, cat, l.productId); } })}>
+      <${Em} n=${(CAT[l.cat] || CAT.otros).emoji} s=${18} />${(CAT[l.cat] || CAT.otros).name}<${Icon} n="down" s=${14} w=${2.4} /></button>
     <div class="nums">
       <label class="field"><span>Cant.</span><input class="input" inputmode="decimal" aria-label="Cantidad" value=${String(l.qty).replace('.', ',')} onChange=${(e) => { const v = parseAmount(e.currentTarget.value); onChange({ qty: v && v > 0 ? v : 1 }); }} /></label>
       <label class="field"><span>Precio ud. €</span><input class=${'input' + (l.unitPrice == null ? ' flagged' : '')} inputmode="decimal" aria-label="Precio por unidad" placeholder="0,00" value=${price} onInput=${(e) => setPrice(e.currentTarget.value)} onBlur=${() => { const v = parseAmount(price); if (v === undefined) { setPrice(amountInput(l.unitPrice)); return; } onChange({ unitPrice: v }); setPrice(amountInput(v)); }} /></label>
@@ -99,9 +111,8 @@ function LineEditor({ l, onChange, onRemove, onDup }) {
       <div style="text-align:right;font-weight:700;padding-bottom:11px" class="num">${l.unitPrice == null ? '—' : money(lineTotal(l))}</div>
     </div>
     <div class="row-flex" style="gap:6px;flex-wrap:wrap;font-size:12.5px">
-      <span class="tag" style="height:22px">${(CAT[l.cat] || CAT.otros).short}</span>
       ${l.note ? html`<span class="muted">${l.note}</span>` : null}
-      ${known && known.last && known.last.price != null && !(known.last.format || {}).weighedKg && l.unitPrice != null && Math.abs(known.last.price - l.unitPrice) >= 0.01 ? html`<span class="muted">· la última vez ${money(known.last.price)}</span>` : null}
+      ${known && known.last && known.last.price != null && !(known.last.format || {}).weighedKg && l.unitPrice != null && Math.abs(known.last.price - l.unitPrice) >= 0.01 ? html`<span class="muted">${l.note ? '· ' : ''}La última vez ${money(known.last.price)}</span>` : null}
       ${flagged ? html`<span class="tag warn" style="height:22px"><${Icon} n="alert" s=${13} />Revisar</span><button class="link" style="font-size:12.5px;padding:2px" onClick=${() => onChange({ ok: true })}>Está bien</button>` : null}
     </div>
   </div>`;
@@ -126,8 +137,9 @@ function PurchaseForm({ initial, mode, image, warnings = [], rawText, onSaved })
   const doSave = (status) => {
     const rec = { id: initial.id, store: store.trim() || 'Súper', channel: initial.channel || 'tienda', date, month, status, source: initial.source || 'manual', total: totalV || null, lines: valid.map(({ review, ok, confidence, flags, fromTicketKnown, ...l }) => l), subtotal: initial.subtotal ?? null, savings: initial.savings, coupon: initial.coupon || 0, payment: initial.payment || '', vat: initial.vat || [], notes: initial.notes || '', createdAt: initial.createdAt };
     if (rec.savings == null) delete rec.savings;
+    let before = null; try { before = monthStats(month); } catch (_) {}
     const saved = savePurchase(rec, { pantry: status === 'confirmed' });
-    onSaved && onSaved(saved, status);
+    onSaved && onSaved(saved, status, before);
   };
   const save = () => {
     if (!valid.length) { toast('Añade al menos un producto'); return; }
@@ -163,8 +175,12 @@ function PurchaseForm({ initial, mode, image, warnings = [], rawText, onSaved })
   </div>`;
 }
 
-function afterSave(saved, status, fromTicket) {
+function afterSave(saved, status, fromTicket, before) {
   if (status === 'draft') { back(); toast('Guardado como borrador'); return; }
+  // did this purchase take the month over its budget? The companion says so (once a day at most)
+  let over = false;
+  try { if (before && saved.month === before.month) over = budgetCheck(before, monthStats(saved.month)); } catch (_) {}
+  if (over) { replaceTop('purchase', { id: saved.id }); toast('Compra guardada'); return; }
   const hasMascot = meta().mascot.kind && meta().mascot.visible !== false;
   replaceTop('purchase', { id: saved.id });
   if (fromTicket || saved.lines.length >= 5) {
@@ -177,7 +193,7 @@ export function PurchaseEditScreen({ id, month, prefill }) {
   const existing = id ? S.purchases[id] : null;
   const initial = useMemo(() => existing ? { ...existing } : prefill || { month: month || thisMonth(), date: month && month !== thisMonth() ? `${month}-01` : today(), lines: [] }, [id]);
   return html`<${Screen} title=${existing ? (existing.status === 'draft' ? 'Borrador' : 'Editar compra') : 'Nueva compra'}>
-    <${PurchaseForm} initial=${initial} mode="manual" onSaved=${(s, st) => (existing && existing.status !== 'draft' ? (back(), toast('Cambios guardados')) : afterSave(s, st, false))} />
+    <${PurchaseForm} initial=${initial} mode="manual" onSaved=${(s, st, before) => (existing && existing.status !== 'draft' ? (back(), toast('Cambios guardados')) : afterSave(s, st, false, before))} />
   </${Screen}>`;
 }
 
@@ -206,6 +222,8 @@ export function TicketScreen() {
       else if (kind === 'pdf') { setImg(null); r = await readPdf(file, { onProgress: setProg }); }
       else { setImg(null); r = readText(text); }
       setResult(r); setStep('review');
+      // the companion notices the ticket it just read (how many products, nothing more)
+      if (r && r.lines && r.lines.length) setTimeout(() => companionReacts('scan', { n: r.lines.length }), 700);
     } catch (e) {
       if (e && e.code === 'cancelled') { setStep('source'); return; }
       console.warn(e);
@@ -229,8 +247,8 @@ export function TicketScreen() {
       conf: { store: result.store.confidence, date: result.date.confidence, total: result.total.confidence },
     };
     return html`<${Screen} title="Revisa el ticket">
-      <div class="pad"><${Notice} kind="sage" icon="info">${result.provider === 'claude' || result.source === 'claude' ? 'Leído con Claude.' : result.source === 'pdf' ? 'Leído del texto del PDF.' : result.source === 'text' ? 'Leído del texto pegado.' : 'Leído en tu móvil con reconocimiento de texto.'} Comprueba lo marcado en amarillo antes de guardar: nada se guarda sin tu confirmación.</${Notice}></div>
-      <${PurchaseForm} initial=${initial} mode="review" image=${img} warnings=${result.warnings} rawText=${result.rawText} onSaved=${(s, st) => afterSave(s, st, true)} />
+      <div class="pad"><${Notice} kind="sage" icon="info">${result.provider === 'claude' || result.source === 'claude' ? 'Leído con Claude.' : result.source === 'pdf' ? 'Leído del texto del PDF.' : result.source === 'text' ? 'Leído del texto pegado.' : (isNative() ? 'Leído en tu iPhone con reconocimiento de texto.' : 'Leído en tu móvil con reconocimiento de texto.')} Comprueba lo marcado en amarillo antes de guardar: nada se guarda sin tu confirmación.</${Notice}></div>
+      <${PurchaseForm} initial=${initial} mode="review" image=${img} warnings=${result.warnings} rawText=${result.rawText} onSaved=${(s, st, before) => afterSave(s, st, true, before)} />
     </${Screen}>`;
   }
   return html`<div style="display:flex;flex-direction:column;height:100%">
@@ -245,7 +263,7 @@ export function TicketScreen() {
       </div>
       <${Notice} icon="info">${claude == null ? 'Comprobando el lector disponible…'
         : claude ? (onDevice ? 'Las fotos las lee Claude, con mucha precisión. Si no está disponible, se leen en tu móvil.' : 'Las fotos las lee Claude, con mucha precisión; la primera vez te pedirá permiso.')
-        : onDevice ? 'Las fotos se leen en tu propio móvil (sin enviarlas a ningún servidor). La primera vez descarga el lector, unos 6 MB.'
+        : onDevice ? (isNative() ? 'Las fotos se leen en tu iPhone, sin enviarlas a ningún sitio.' : 'Las fotos se leen en tu propio móvil (sin enviarlas a ningún servidor). La primera vez descarga el lector, unos 6 MB.')
         : 'En esta vista no hay lector de fotos disponible: sube la factura en PDF, pega el texto del pedido o añádela a mano. La app instalada en el móvil lee las fotos sin conexión.'} Después revisas lo leído antes de guardarlo.</${Notice}>
       ${photos ? html`<button class="btn line block" onClick=${sample}><${Icon} n="receipt" s=${19} />Probar con un ticket de ejemplo</button>
       <p class="faint" style="font-size:12.5px;text-align:center">El ticket de ejemplo es ficticio y sirve para ver cómo funciona la lectura.</p>` : null}

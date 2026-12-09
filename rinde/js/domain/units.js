@@ -91,8 +91,8 @@ const grams = (kg) => (kg >= 1 ? `${num(kg)} kg` : `${Math.round(kg * 1000)} g`)
 const litres = (l) => (l >= 1 ? `${num(l)} l` : `${Math.round(l * 1000)} ml`);
 
 // ---------------------------------------------------------------- recipe quantities
-export const UNIT_LABEL = { g: 'g', ml: 'ml', ud: '', diente: 'diente', cda: 'cda', cdta: 'cdta', pizca: 'pizca', rebanada: 'rebanada', loncha: 'loncha', lata: 'lata', pastilla: 'pastilla', sobre: 'sobre' };
-const PLURAL = { diente: 'dientes', rebanada: 'rebanadas', loncha: 'lonchas', lata: 'latas', pastilla: 'pastillas', sobre: 'sobres', pizca: 'pizcas' };
+export const UNIT_LABEL = { g: 'g', ml: 'ml', ud: '', diente: 'diente', cda: 'cda', cdta: 'cdta', pizca: 'pizca', rebanada: 'rebanada', loncha: 'loncha', lata: 'lata', pastilla: 'pastilla', sobre: 'sobre', hoja: 'hoja', rama: 'rama' };
+const PLURAL = { diente: 'dientes', rebanada: 'rebanadas', loncha: 'lonchas', lata: 'latas', pastilla: 'pastillas', sobre: 'sobres', pizca: 'pizcas', hoja: 'hojas', rama: 'ramas' };
 const FRACTIONS = [[0.25, '¼'], [0.5, '½'], [0.75, '¾'], [0.33, '⅓'], [0.66, '⅔']];
 
 /** Nice quantity for display: 0.5 ud → "½", 270 g → "270 g", 1 diente → "1 diente" */
@@ -120,7 +120,7 @@ export function scaleQty(qty, unit, factor) {
   if (qty == null) return null;
   const v = qty * factor;
   if (unit === 'g' || unit === 'ml') return v;
-  if (unit === 'ud' || unit === 'diente' || unit === 'rebanada' || unit === 'loncha' || unit === 'lata') {
+  if (unit === 'ud' || unit === 'diente' || unit === 'rebanada' || unit === 'loncha' || unit === 'lata' || unit === 'hoja') {
     if (qty < 1) return Math.max(0.25, Math.round(v * 4) / 4);
     return Math.max(1, Math.round(v * 2) / 2);
   }

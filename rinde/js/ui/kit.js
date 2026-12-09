@@ -2,7 +2,9 @@
 import { html, useState, useEffect, useRef, useMemo, cx } from './h.js';
 import { Icon } from './icons.js';
 import { emojiBg, back, closeSheet, nav } from './nav.js';
-import { mascotSVG, stageFor } from '../mascot/art.js';
+import { mascotSVG, stageFor, isCompanion } from '../mascot/art.js';
+import { reducedMotion, react } from './motion.js';
+import { play } from '../core/sound.js';
 import { meta } from '../core/store.js';
 import { money } from '../core/util.js';
 import { levelInfo } from '../domain/game.js';
@@ -35,14 +37,56 @@ export function Img({ src, alt = '', fallback = 'plato', className = '', eager =
   </div>`;
 }
 
-export function Mascot({ kind, expr = 'happy', pose, wear, stage, prop, still, className = '', size, onClick }) {
+export const chosenKind = () => { const k = meta().mascot.kind; return isCompanion(k) ? k : null; };
+export function Mascot({ kind, expr = 'happy', pose, wear, stage, prop, still, className = '', size, onClick, arms, shadow }) {
   const m = meta().mascot;
-  const k = kind || m.kind || 'brote';
+  const k = isCompanion(kind) ? kind : chosenKind() || 'copito';
   const w = wear || m.wear || [];
   const st = stage || stageFor(levelInfo().level);
   const anim = m.animations !== false && !still;
-  const svg = useMemo(() => mascotSVG(k, { expr, pose, wear: w, stage: st, prop, still: !anim }), [k, expr, pose, w.join(','), st, prop, anim]);
+  const svg = useMemo(() => mascotSVG(k, { expr, pose, wear: w, stage: st, prop, still: !anim, arms, shadow }), [k, expr, pose, w.join(','), st, prop, anim, arms, shadow]);
   return html`<div class=${'mbox ' + className} style=${size ? `width:${size}px;height:${size}px` : ''} onClick=${onClick} dangerouslySetInnerHTML=${{ __html: svg }}></div>`;
+}
+
+// what each companion does now and then when left alone: [expression, pose, movement, ms]
+const MOMENTS = {
+  copito: [['joy', 'cheer', 'hop', 1300], ['happy', 'wave', 'wiggle', 1600], ['wink', null, 'hop', 1100]],
+  pocholo: [['love', null, 'squish', 1600], ['sleep', null, null, 2200], ['calm', null, 'nod', 1400]],
+  robin: [['wink', null, 'nod', 1300], ['curious', 'think', null, 1800], ['proud', null, 'wiggle', 1300]],
+  chapi: [['calm', null, 'nod', 1800], ['happy', null, null, 1500], ['love', null, 'squish', 1500]],
+  chipas: [['joy', 'cheer', 'spin', 1300], ['curious', null, 'wiggle', 1300], ['wink', 'wave', 'hop', 1300]],
+  pingu: [['proud', null, 'nod', 1400], ['happy', 'wave', null, 1600], ['wink', null, 'squish', 1100]],
+};
+const inView = (el) => { if (!el || document.hidden) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
+/**
+ * A companion that feels alive: idles with its own animation, does something of its own every few seconds
+ * (only while visible) and answers a tap with its voice and a hop. onTap runs after the reaction starts.
+ */
+export function LiveMascot({ kind, expr = 'happy', pose, size, className = '', still, onTap, idle = true, every = [6500, 12000], label }) {
+  const ref = useRef();
+  const [st, setSt] = useState(null);
+  const k = isCompanion(kind) ? kind : chosenKind() || 'copito';
+  const timer = useRef(0), back = useRef(0);
+  const doMoment = (m) => {
+    const [e, p, move, ms] = m;
+    setSt({ e, p });
+    if (move && ref.current) react(ref.current.firstElementChild, move);
+    clearTimeout(back.current); back.current = setTimeout(() => setSt(null), ms);
+  };
+  useEffect(() => {
+    if (!idle || still || reducedMotion()) return;
+    const loop = () => { timer.current = setTimeout(() => { if (inView(ref.current)) { const list = MOMENTS[k] || MOMENTS.copito; doMoment(list[(Math.random() * list.length) | 0]); } loop(); }, every[0] + Math.random() * (every[1] - every[0])); };
+    loop();
+    return () => { clearTimeout(timer.current); clearTimeout(back.current); };
+  }, [k, idle, still]);
+  const tap = (ev) => {
+    play('voice', { kind: k, mood: 'joy' });
+    doMoment(['joy', 'cheer', 'hop', 1200]);
+    onTap && onTap(ev);
+  };
+  return html`<button class=${'live-mascot ' + className} ref=${ref} style=${size ? `width:${size}px;height:${size}px` : ''} aria-label=${label || 'Tu compañero'} onClick=${tap}>
+    <span class="lm-in"><${Mascot} kind=${k} expr=${(st && st.e) || expr} pose=${(st && st.p) || pose} still=${still} /></span>
+  </button>`;
 }
 
 /** Tab page: large title that hands over to a compact bar when scrolled */
@@ -149,7 +193,7 @@ export function CountUp({ value, format = money, ms = 700 }) {
 
 export function Empty({ kind, expr = 'calm', title, text, children, emoji }) {
   const m = meta().mascot;
-  const showMascot = m.kind && m.visible !== false;
+  const showMascot = isCompanion(m.kind) && m.visible !== false;
   return html`<div class="empty">
     ${showMascot && !emoji ? html`<${Mascot} kind=${kind} expr=${expr} />` : html`<${Em} n=${emoji || 'cesta'} s=${84} />`}
     <h3>${title}</h3>${text && html`<p>${text}</p>`}

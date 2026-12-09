@@ -1,21 +1,23 @@
 // Rinde — COMPRA: shopping list, pantry, purchase history and prices.
 import { html, useState, useRef, useMemo, useEffect } from '../h.js';
-import { Page, Em, EmTile, Icon, Seg, Tag, Delta, SecH, Sheet, Actions, Empty, Notice, Stepper, StoreBadge, Confirm, Meter, CountUp } from '../kit.js';
+import { Page, Em, EmTile, Icon, Seg, Tag, SecH, Sheet, Actions, Empty, Notice, Stepper, StoreBadge, Confirm, Meter, CountUp } from '../kit.js';
 import { MonthBars } from '../cards.js';
 import { push, go, openSheet, closeSheet, toast, nav, setSub } from '../nav.js';
 import { S, meta, setSettings, all } from '../../core/store.js';
 import { money, monthLabel, monthName, shiftMonth, thisMonth, dateShort, dateMed, relDays, norm, today, startOfWeek, addDays, plural, round2 } from '../../core/util.js';
 import { CAT, CATEGORIES, ING, INGREDIENTS, guessCategory, storeColor } from '../../data/catalog.js';
 import { listRows, listTotals, addToList, toggle, updateItem, removeItem, clearChecked, uncheckAll, restore, addFree, addMenuMissing, addProducts, SOURCE_LABEL, inList } from '../../domain/list.js';
-import { pantryRows, confirmHave, markLow, markOut, toggleFrozen, removeItem as removePantry, addManual, freshnessText, STATE_LABEL, STORAGE_OF } from '../../domain/pantry.js';
 import { monthStats, spendSeries, drafts, storeLabel, sourceLabel } from '../../domain/purchases.js';
-import { priceMovements, cheaperAlternatives, storeComparisons, products, searchProducts } from '../../domain/products.js';
+import { searchProducts } from '../../domain/products.js';
 import { missingFor } from '../../domain/planner.js';
 import { likelyOut } from '../../domain/insights.js';
-import { qtyLabel, formatLabel, unitLabel } from '../../domain/units.js';
+import { qtyLabel } from '../../domain/units.js';
 import { listReady } from '../../actions.js';
+import { haptic } from '../../core/platform.js';
 import { emojiForProduct } from './mes.js';
 import { NotePriceSheet } from './product.js';
+import { DespensaView } from './despensa.js';
+import { PreciosView } from './precios.js';
 
 const emojiOfItem = (it) => (it.key && ING[it.key] ? ING[it.key].emoji : (CAT[it.cat] || CAT.otros).emoji);
 
@@ -83,7 +85,7 @@ function ListRow({ it }) {
   const srcs = (it.sources || []).filter((s) => s.type !== 'manual');
   return html`<div class=${'list-row' + (it.checked ? ' done' : '')}>
     <button class=${'check' + (it.checked ? ' on' : '') + (pop ? ' pop' : '')} role="checkbox" aria-checked=${it.checked} aria-label=${'Marcar ' + it.name}
-      onClick=${() => { setPop(true); setTimeout(() => setPop(false), 400); toggle(it.id); }}><${Icon} n="check" s=${17} w=${3} /></button>
+      onClick=${() => { setPop(true); setTimeout(() => setPop(false), 400); if (!it.checked) haptic(); toggle(it.id); }}><${Icon} n="check" s=${17} w=${3} /></button>
     <${EmTile} n=${emojiOfItem(it)} s=${24} />
     <button class="li-main" style="text-align:left" onClick=${() => openSheet(ListItemSheet, { id: it.id })}>
       <div class="li-title">${it.name}${it.qty != null ? html` <span class="muted" style="font-weight:500">· ${qtyLabel(it.qty, it.unit === 'ud' ? 'ud' : it.unit) || it.qty}</span>` : null}</div>
@@ -133,73 +135,14 @@ function ListaView() {
   </div>`;
 }
 
-// ================================================================== DESPENSA
-function PantryItemSheet({ id }) {
-  const r = pantryRows().find((x) => x.id === id);
-  if (!r) return null;
-  const emoji = r.key && ING[r.key] ? ING[r.key].emoji : (CAT[r.cat] || CAT.otros).emoji;
-  return html`<${Sheet} title=${r.name} icon=${html`<${EmTile} n=${emoji} />`}>
-    <p class="muted" style="margin:-4px 0 12px;font-size:14px">${freshnessText(r)}${r.boughtAt ? ` · comprado el ${dateMed(r.boughtAt)}` : ''}${r.confidence === 'estimated' ? '. Lo deduzco de tu compra: confírmalo si quieres.' : ''}</p>
-    <${Actions} items=${[
-      { em: 'check', label: 'Lo tengo', sub: 'Confirmar que sigue en casa', run: () => { confirmHave(id); toast('Confirmado'); } },
-      { em: 'reloj-arena', label: 'Queda poco', sub: 'Lo tendré en cuenta para la próxima compra', run: () => markLow(id) },
-      { em: 'reciclar', label: 'Se acabó', sub: 'Lo quito de tu despensa', run: () => { markOut(id); toast(`${r.name}: se acabó`, { action: 'Añadir a la lista', onAction: () => { addToList([{ name: r.name, productId: r.productId, key: r.key, cat: r.cat, source: { type: 'pantry', label: 'Se acabó' } }]); toast('Añadido a la lista'); } }); } },
-      { em: 'copo', label: r.frozen ? 'Sacado del congelador' : 'Lo he congelado', sub: r.frozen ? 'Vuelve a contar como fresco' : 'Aguanta mucho más', run: () => toggleFrozen(id) },
-      r.key ? { em: 'libro', label: 'Recetas con esto', run: () => push('collection', { id: 'ing:' + r.key }) } : null,
-      { icon: 'trash', label: 'Eliminar de la despensa', danger: true, run: () => removePantry(id) },
-    ]} />
-  </${Sheet}>`;
-}
-function AddPantrySheet() {
-  const [name, setName] = useState('');
-  const [frozen, setFrozen] = useState(false);
-  const cat = guessCategory(name);
-  const save = () => { if (!name.trim()) return; addManual({ name: name.trim(), cat, frozen }); closeSheet(); toast('Añadido a tu despensa'); };
-  return html`<${Sheet} title="Añadir a la despensa" foot=${html`<button class="btn" onClick=${save} disabled=${!name.trim()}>Añadir</button>`}>
-    <div class="stack"><label class="field"><span>Producto</span><input class="input" id="pa-name" value=${name} placeholder="Por ejemplo: calabacín" onInput=${(e) => setName(e.currentTarget.value)} /></label>
-      ${name.trim() ? html`<p class="muted" style="font-size:13.5px">Sección: ${CAT[cat].name}</p>` : null}
-      <label class="row-flex"><span style="flex:1;font-weight:600">Está en el congelador</span><button class=${'switch' + (frozen ? ' on' : '')} role="switch" aria-checked=${frozen} onClick=${() => setFrozen(!frozen)}></button></label></div>
-  </${Sheet}>`;
-}
-const PANTRY_FILTERS = [['all', 'Todo'], ['soon', 'Usar pronto'], ['nevera', 'Nevera'], ['congelador', 'Congelador'], ['despensa', 'Despensa'], ['check', 'Por confirmar']];
-const LOC_LABEL = { nevera: ['Nevera', 'fridge'], congelador: ['Congelador', 'snow'], despensa: ['Despensa', 'box'] };
-function DespensaView() {
-  const [f, setF] = useState('all');
-  const rows = pantryRows().filter((r) => r.state !== 'out');
-  const outRows = pantryRows().filter((r) => r.state === 'out');
-  const counts = { ok: 0, soon: 0, 'maybe-out': 0, low: 0 };
-  rows.forEach((r) => counts[r.state]++);
-  let view = rows;
-  if (f === 'soon') view = rows.filter((r) => r.state === 'soon' || r.state === 'low');
-  else if (f === 'check') view = rows.filter((r) => r.state === 'maybe-out');
-  else if (f !== 'all') view = rows.filter((r) => STORAGE_OF(r) === f);
-  const soon = view.filter((r) => r.state === 'soon');
-  const rest = view.filter((r) => r.state !== 'soon');
-  const byLoc = ['nevera', 'congelador', 'despensa'].map((loc) => ({ loc, items: rest.filter((r) => STORAGE_OF(r) === loc) })).filter((g) => g.items.length);
-  const Row = ({ r }) => html`<button class="li" onClick=${() => openSheet(PantryItemSheet, { id: r.id })}>
-    <${EmTile} n=${r.key && ING[r.key] ? ING[r.key].emoji : (CAT[r.cat] || CAT.otros).emoji} s=${24} />
-    <div class="li-main"><div class="li-title">${r.name}</div><div class="li-sub">${freshnessText(r)}</div></div>
-    <span class=${'state-pill ' + r.state}>${r.state === 'ok' ? (r.confidence === 'confirmed' ? 'Confirmado' : 'Estimado') : STATE_LABEL[r.state]}</span></button>`;
-  if (!rows.length && !outRows.length) return html`<${Empty} expr="calm" title="Tu despensa está vacía" text="Se llena sola cuando registras una compra. También puedes añadir cosas a mano.">
-    <button class="btn" onClick=${() => push('ticket')}>Escanear ticket</button><button class="btn ghost" onClick=${() => openSheet(AddPantrySheet)}>Añadir a mano</button></${Empty}>`;
-  return html`<div>
-    <div class="pad"><div class="card summary-card"><${Em} n="cesta" s=${44} /><div style="flex:1"><b>Tienes unas ${counts.ok + counts.low + counts.soon} cosas en casa</b>
-      <p>${counts.soon ? html`<span class="up" style="font-weight:700">${counts.soon === 1 ? '1 conviene usarla pronto' : `${counts.soon} conviene usarlas pronto`}</span>` : 'Nada urgente que usar'}</p></div></div>
-    ${counts['maybe-out'] ? html`<button class="btn block mt-m" onClick=${() => push('pantry-review')}><${Icon} n="hand" />¿Sigue en casa? Revisa ${counts['maybe-out']} cosas</button>` : null}
-    <p class="faint" style="font-size:12.5px;margin-top:10px">Se llena sola con tus compras. No hace falta apuntar lo que gastas.</p></div>
-    <div class="chips mt-m">${PANTRY_FILTERS.map(([v, l]) => html`<button class=${'chip' + (f === v ? ' on' : '')} onClick=${() => setF(v)}>${l}</button>`)}</div>
-    ${soon.length ? html`<div><div class="g-title"><${Em} n="reloj-arena" s=${20} />Usar pronto<span class="count">${soon.length}</span></div><div class="group" style="margin:0 var(--gutter)">${soon.map((r) => html`<${Row} key=${r.id} r=${r} />`)}</div></div>` : null}
-    ${byLoc.map((g) => html`<div><div class="g-title"><${Icon} n=${LOC_LABEL[g.loc][1]} s=${17} />${LOC_LABEL[g.loc][0]}<span class="count">${g.items.length}</span></div><div class="group" style="margin:0 var(--gutter)">${g.items.map((r) => html`<${Row} key=${r.id} r=${r} />`)}</div></div>`)}
-    ${!view.length ? html`<p class="muted pad mt-m">Nada en este filtro.</p>` : null}
-    <div class="pad mt-m"><button class="btn ghost block" onClick=${() => openSheet(AddPantrySheet)}><${Icon} n="plus" />Añadir a mano</button></div>
-    ${outRows.length ? html`<div class="mt-m"><div class="g-title">Se acabó<span class="count">${outRows.length}</span></div>
-      <div class="chips">${outRows.slice(0, 20).map((r) => html`<button class="chip" onClick=${() => { addToList([{ name: r.name, productId: r.productId, key: r.key, cat: r.cat, source: { type: 'pantry', label: 'Se acabó' } }]); toast(`${r.name} en la lista`); }}>${r.name}<${Icon} n="plus" s=${15} /></button>`)}</div></div>` : null}
-  </div>`;
-}
+// ================================================================== DESPENSA (js/ui/screens/despensa.js)
 
 // ================================================================== COMPRAS
 function ComprasView() {
-  const [m, setM] = useState(thisMonth());
+  // Mi mes can open a given month ("Ver las compras de noviembre")
+  const takeMonth = () => { const x = nav.sub.compraMonth; nav.sub.compraMonth = null; return x; };
+  const [m, setM] = useState(() => takeMonth() || thisMonth());
+  useEffect(() => { const x = nav.sub.compraMonth && takeMonth(); if (x && x !== m) setM(x); });
   const [store, setStore] = useState(null);
   const ms = monthStats(m);
   const stores = [...new Set(ms.purchases.map((p) => p.store))];
@@ -240,62 +183,7 @@ function ComprasView() {
   </div>`;
 }
 
-// ================================================================== PRECIOS
-function PriceRow({ p }) {
-  const c = p.change;
-  const sameUnit = c.kind === 'unit' && c.direction === 'same';
-  const line = c.kind === 'different' ? `${money(c.from.price)} → ${money(c.to.price)} · formato distinto o sin confirmar`
-    : sameUnit ? `Pagaste ${money(Math.abs(c.diffPack))} ${c.diffPack > 0 ? 'más' : 'menos'}, pero el precio por ${c.unit} es el mismo`
-    : c.kind === 'unit' ? `${money(c.from.unit.shelf)} → ${money(c.to.unit.shelf)} ${unitLabel(c.unit)}`
-    : `${money(c.from.price)} → ${money(c.to.price)}${formatLabel(c.to.format) ? ' · ' + formatLabel(c.to.format) : ''}`;
-  const v = c.kind === 'unit' ? c.diffUnit : c.diffPack;
-  return html`<button class="li" onClick=${() => push('product', { id: p.id })}>
-    <${EmTile} n=${emojiForProduct(p)} s=${24} />
-    <div class="li-main"><div class="li-title">${p.name}</div><div class="li-sub">${line}</div></div>
-    ${sameUnit ? html`<${Tag}>Igual</${Tag}>` : c.kind === 'different' ? html`<${Tag} kind="warn">Revisar</${Tag}>` : html`<span class=${'price-move ' + (v < 0 ? 'down' : 'up')}><${Icon} n=${v < 0 ? 'arrowDown' : 'arrowUp'} s=${14} w=${2.4} />${money(Math.abs(v))}</span>`}
-  </button>`;
-}
-function PreciosView() {
-  const mv = priceMovements();
-  const alts = cheaperAlternatives();
-  const cmp = storeComparisons();
-  const [q, setQ] = useState('');
-  const all = products().filter((p) => p.last && p.last.price != null);
-  const list = q.trim() ? searchProducts(q, 30) : all.sort((a, b) => b.purchases - a.purchases || a.name.localeCompare(b.name)).slice(0, 40);
-  const minSaving = meta().settings.minSaving || 2;
-  return html`<div>
-    <div class="pad" style="margin-bottom:12px"><button class="card tight tint-sand row-flex press" style="width:100%;text-align:left;gap:12px" onClick=${() => push('ahorro')}><${Em} n="hucha" s=${34} /><div style="flex:1"><b>Quiero gastar menos</b><div class="muted" style="font-size:13px">Cambios que ahorran, recetas baratas y temporada</div></div><${Icon} n="right" className="chev" /></button></div>
-    ${mv.compared ? html`<div class="pad"><div class="card">
-      <h2 class="month-line">${mv.ups.length === 0 && mv.downs.length ? html`Buenas noticias: <b>nada ha subido</b>` : mv.ups.length > mv.downs.length ? html`<b>${mv.ups.length === 1 ? 'Un producto ha subido' : `${mv.ups.length} productos han subido`}</b>` : html`<b>${mv.downs.length === 1 ? 'Un producto ha bajado' : `${mv.downs.length} productos han bajado`}</b>`}</h2>
-      <div class="move-row">
-        <span class="move down"><${Icon} n="arrowDown" s=${18} w=${2.4} /><b>${mv.downs.length}</b> más baratos</span>
-        <span class="move up"><${Icon} n="arrowUp" s=${18} w=${2.4} /><b>${mv.ups.length}</b> más caros</span>
-        <span class="move same"><b>${mv.same.length + mv.formatOnly.length}</b> igual</span>
-      </div>
-      <p class="faint" style="font-size:12.5px;margin-top:10px">Comparado con la vez anterior que los compraste, según tus tickets.</p></div></div>`
-      : html`<div class="pad mt-m"><div class="card flat"><b>Aún no hay comparaciones</b><p class="muted" style="font-size:14px;margin-top:4px">Cuando compres un producto por segunda vez verás aquí si ha subido o bajado, en euros.</p></div></div>`}
-    ${mv.ups.length ? html`<div><div class="g-title"><${Icon} n="trendUp" s=${17} />Han subido</div><div class="group" style="margin:0 var(--gutter)">${mv.ups.map((p) => html`<${PriceRow} p=${p} />`)}</div></div>` : null}
-    ${mv.downs.length ? html`<div><div class="g-title"><${Icon} n="trendDown" s=${17} />Han bajado</div><div class="group" style="margin:0 var(--gutter)">${mv.downs.map((p) => html`<${PriceRow} p=${p} />`)}</div></div>` : null}
-    ${mv.formatOnly.length || mv.different.length ? html`<details class="more pad mt-m"><summary>Otros cambios (${mv.formatOnly.length + mv.different.length})</summary>
-      ${mv.formatOnly.length ? html`<p class="muted" style="font-size:13.5px;margin:8px 0">Mismo precio por kilo: solo cambió el tamaño del paquete.</p><div class="group">${mv.formatOnly.map((p) => html`<${PriceRow} p=${p} />`)}</div>` : null}
-      ${mv.different.length ? html`<p class="muted" style="font-size:13.5px;margin:12px 0 8px">No se pueden comparar del todo (formato distinto o sin confirmar).</p><div class="group">${mv.different.map((p) => html`<${PriceRow} p=${p} />`)}</div>` : null}</details>` : null}
-    ${alts.length ? html`<div class="mt-m"><${SecH} title="Cambios que ahorran" sub="Con productos parecidos que ya has comprado" />
-      <div class="stack pad">${alts.slice(0, 4).map((a) => html`<div class="card tight"><div class="row-flex" style="gap:12px;align-items:flex-start"><${EmTile} n=${ING[a.ingredient] ? ING[a.ingredient].emoji : 'etiqueta'} />
-        <div style="flex:1">${a.perMonth ? html`<b>Ahorra unos ${money(a.perMonth)} al mes</b><br/>` : null}Con <b>${a.cheap.name}</b> en vez de ${a.expensive.name}.
-        <div class="muted" style="font-size:13px;margin-top:4px">${a.cheap.last.unit.shelf.toFixed(2).replace('.', ',')} €/${a.unit} frente a ${a.expensive.last.unit.shelf.toFixed(2).replace('.', ',')} €/${a.unit}${a.expensive.last.format && a.expensive.last.format.assumed || a.cheap.last.format && a.cheap.last.format.assumed ? ' (suponiendo formato de 1 l)' : ''}.</div></div></div></div>`)}</div></div>` : null}
-    <div class="mt-m"><${SecH} title="Comparar supermercados" />
-      <div class="pad">${cmp.length ? html`<div class="group">${cmp.slice(0, 8).map((c) => html`<button class="li" onClick=${() => push('product', { id: c.product.id })}><${EmTile} n=${emojiForProduct(c.product)} s=${24} /><div class="li-main"><div class="li-title">${c.product.name}</div><div class="li-sub">${c.rows.map((r) => `${r.store} ${money(r.price)}`).join(' · ')}</div></div>${c.diff >= 0.01 ? html`<${Tag} kind="sand">−${money(c.diff)}</${Tag}>` : null}</button>`)}</div>
-        <p class="faint" style="font-size:12.5px;margin-top:8px">Solo destacamos ahorros que compensen: por debajo de ${money(minSaving)} por compra no merece la pena desplazarse.</p>`
-        : html`<div class="card flat"><div class="row-flex" style="align-items:flex-start;gap:12px"><${Em} n="tienda" s=${38} /><div><b>Necesito precios de otro súper</b><p class="muted" style="font-size:14px;margin-top:4px">Rinde no tiene precios en tiempo real de los supermercados. Compara con los tickets que registres en otras tiendas o con los precios que anotes al verlos.</p>
-          <button class="btn small soft mt-s" onClick=${() => openSheet(NotePriceSheet, {})}><${Icon} n="edit" s=${18} />Anotar un precio visto</button></div></div></div>`}</div></div>
-    <div class="mt-l"><${SecH} title="Todos tus productos" sub=${`${all.length} con historial de precio`} />
-      <div class="search"><${Icon} n="search" s=${20} /><input class="input" id="price-search" type="search" placeholder="Buscar producto o marca" value=${q} onInput=${(e) => setQ(e.currentTarget.value)} /></div>
-      <div class="group mt-m" style="margin:12px var(--gutter) 0">${list.map((p) => html`<button class="li" onClick=${() => push('product', { id: p.id })}><${EmTile} n=${emojiForProduct(p)} s=${24} />
-        <div class="li-main"><div class="li-title">${p.name}</div><div class="li-sub">${p.purchases} ${p.purchases === 1 ? 'compra' : 'compras'} · ${p.last.store}${p.last.unit && p.last.unit.unit !== 'ud' ? ` · ${p.last.unit.shelf.toFixed(2).replace('.', ',')} ${unitLabel(p.last.unit.unit)}` : ''}</div></div>
-        <div class="li-end"><b>${money(p.last.price)}</b>${p.change && p.change.direction !== 'same' && p.change.kind !== 'different' ? html`<${Delta} v=${p.change.kind === 'unit' ? p.change.diffUnit : p.change.diffPack} small />` : null}</div></button>`)}</div>
-    </div>
-  </div>`;
-}
+// ================================================================== PRECIOS (js/ui/screens/precios.js)
 
 // ================================================================== tab
 const SEGS = [['lista', 'Lista'], ['despensa', 'Despensa'], ['compras', 'Compras'], ['precios', 'Precios']];
@@ -315,4 +203,4 @@ export function CompraTab() {
     ${sub === 'lista' ? html`<${ListaView} />` : sub === 'despensa' ? html`<${DespensaView} />` : sub === 'compras' ? html`<${ComprasView} />` : html`<${PreciosView} />`}
   </${Page}>`;
 }
-export { PantryItemSheet, ListItemSheet };
+export { ListItemSheet };

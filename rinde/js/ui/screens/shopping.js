@@ -12,6 +12,7 @@ import { qtyLabel } from '../../domain/units.js';
 import { logEvent } from '../../domain/game.js';
 import { pantryReviewed } from '../../actions.js';
 import { today } from '../../core/util.js';
+import { haptic } from '../../core/platform.js';
 
 const emojiOfItem = (it) => (it.key && ING[it.key] ? ING[it.key].emoji : (CAT[it.cat] || CAT.otros).emoji);
 
@@ -46,11 +47,11 @@ export function ShoppingScreen() {
     <div class="scroll no-tabbar" style="flex:1">
       ${!pending.length ? html`<div class="empty">${meta().mascot.kind ? html`<${Mascot} expr="celebrate" />` : html`<${Em} n="carrito" s=${80} />`}<h3>¡Todo en el carro!</h3><p>Cuando pagues, registra la compra para tenerla en tu mes.</p><button class="btn" onClick=${finish}>Terminar compra</button></div>` : null}
       ${groups.map((g) => html`<div><div class="g-title" style="position:sticky;top:0;background:var(--bg);z-index:2"><${Em} n=${(CAT[g.cat] || CAT.otros).emoji} s=${22} />${(CAT[g.cat] || CAT.otros).name}<span class="count">${g.items.length}</span></div>
-        <div class="group" style="margin:0 var(--gutter)">${g.items.map((it) => html`<button class="list-row" style="width:100%;text-align:left" key=${it.id} onClick=${() => toggle(it.id)}>
+        <div class="group" style="margin:0 var(--gutter)">${g.items.map((it) => html`<button class="list-row" style="width:100%;text-align:left" key=${it.id} onClick=${() => { if (!it.checked) haptic(); toggle(it.id); }}>
           <span class=${'check big' + (it.checked ? ' on' : '')}><${Icon} n="check" s=${22} w=${3} /></span><${EmTile} n=${emojiOfItem(it)} s=${28} />
           <div class="li-main"><div class="li-title">${it.name}</div>${it.qty != null || it.note ? html`<div class="li-sub" style="font-size:14.5px">${it.qty != null ? qtyLabel(it.qty, it.unit) || it.qty : ''}${it.note ? (it.qty != null ? ' · ' : '') + it.note : ''}</div>` : null}</div>
           ${it.est ? html`<div class="li-end"><b>${money(it.est.price)}</b></div>` : null}</button>`)}</div></div>`)}
-      ${done.length ? html`<div class="mt-m"><div class="g-title">En el carro<span class="count">${done.length}</span></div><div class="group" style="margin:0 var(--gutter)">${done.map((it) => html`<button class="list-row done" style="width:100%;text-align:left" key=${it.id} onClick=${() => toggle(it.id)}><span class="check big on"><${Icon} n="check" s=${22} w=${3} /></span><div class="li-main"><div class="li-title">${it.name}</div></div></button>`)}</div></div>` : null}
+      ${done.length ? html`<div class="mt-m"><div class="g-title">En el carro<span class="count">${done.length}</span></div><div class="group" style="margin:0 var(--gutter)">${done.map((it) => html`<button class="list-row done" style="width:100%;text-align:left" key=${it.id} onClick=${() => { if (!it.checked) haptic(); toggle(it.id); }}><span class="check big on"><${Icon} n="check" s=${22} w=${3} /></span><div class="li-main"><div class="li-title">${it.name}</div></div></button>`)}</div></div>` : null}
     </div>
   </div>`;
 }

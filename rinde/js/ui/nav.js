@@ -1,6 +1,7 @@
 // Rinde — navigation: tabs, a stack of pushed screens (with browser history so swipe/back works),
 // bottom sheets, toasts with undo, and gentle celebrations.
 import { useState, useEffect } from './h.js';
+import { haptic } from '../core/platform.js';
 
 export const TABS = [
   { id: 'mes', label: 'Mi mes', icon: 'home' },
@@ -94,7 +95,7 @@ export function dismissToast(id) {
 }
 
 // ---------------------------------------------------------------- celebration
-export function celebrate(c) { nav.celebration = { ...c, id: ++key }; emit(); }
+export function celebrate(c) { nav.celebration = { ...c, id: ++key }; emit(); haptic('success'); }
 export function endCelebration() { nav.celebration = null; emit(); }
 
 /** "+10" leaf chip that floats up from where the user tapped */
@@ -102,6 +103,7 @@ let lastPoint = { x: 0, y: 0 };
 if (typeof window !== 'undefined') window.addEventListener('pointerdown', (e) => { lastPoint = { x: e.clientX, y: e.clientY }; }, { capture: true, passive: true });
 export function leafFly(pts) {
   if (!pts) return;
+  haptic('light');
   const app = document.querySelector('.app');
   if (!app) return;
   const r = app.getBoundingClientRect();

@@ -1,0 +1,25 @@
+{
+  "name": "rinde-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rinde para iPhone: la app web de ../rinde dentro de un contenedor nativo (Capacitor).",
+  "scripts": {
+    "build": "node ../rinde/tools/build.mjs --app && cap sync ios",
+    "sync": "cap sync ios",
+    "open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.3",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/ios": "8.6.3",
+    "@capacitor/share": "8.0.3",
+    "@capacitor/status-bar": "8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

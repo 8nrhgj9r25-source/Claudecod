@@ -1,7 +1,8 @@
 // Rinde — in-memory state with write-through persistence and change notifications.
 import * as db from './db.js';
-import { DEFAULT_STAPLES, DEFAULT_AISLES } from '../data/catalog.js';
+import { DEFAULT_STAPLES, DEFAULT_AISLES, recategorize, migrateAisles } from '../data/catalog.js';
 import { today } from './util.js';
+import { isCompanion } from '../mascot/art.js';
 
 export const S = { ready: false, storage: 'local' };
 for (const c of db.COLLECTIONS) S[c] = {};
@@ -58,17 +59,19 @@ export function defaultMeta() {
   return {
     id: 'main', schema: 1, onboarded: false, createdAt: Date.now(),
     profile: {
-      name: '', people: 2, budget: null, stores: ['Dia'], diet: 'omnivora', dislikes: [], cookTime: 'normal',
-      goals: ['ahorrar', 'aprovechar'], staples: DEFAULT_STAPLES.slice(),
+      name: '', gender: null, people: 2, budget: null, stores: [], diet: 'omnivora', diets: [], dislikes: [], avoidCustom: [], cuisines: [], cookTime: 'normal',
+      goals: [], staples: DEFAULT_STAPLES.slice(),
       slots: { desayuno: false, media: false, comida: true, merienda: false, cena: true },
     },
     settings: {
-      theme: 'system', aisles: DEFAULT_AISLES.slice(), minSaving: 2, travelCost: 0,
+      theme: 'system', aisles: DEFAULT_AISLES.slice(), minSaving: 2, travelCost: 0, sound: true,
       notifications: { enabled: true, frequency: 'normal', quietFrom: 22, quietTo: 8, types: { recetas: true, ahorro: true, aprovechar: true, menu: true, retos: true } },
     },
     mascot: { kind: null, visible: true, messages: true, animations: true, wear: [], decor: [] },
     game: { enabled: true },
     lastOpen: null, prevOpen: null, seedImported: false, dismissed: {}, listMode: 'aisle',
+    // first-run flow (resumes where it was left) · account (only when a sign-in provider is connected) · plan
+    onboarding: { step: 'welcome' }, account: null, plan: 'free', reacted: {},
   };
 }
 export const meta = () => S.meta.main || defaultMeta();
@@ -95,6 +98,7 @@ export async function init() {
   const m = S.meta.main;
   const t = today();
   if (m.lastOpen !== t) { S.meta.main = { ...m, prevOpen: m.lastOpen, lastOpen: t }; db.localPut('meta', S.meta.main); }
+  migrateSections();
   S.ready = true;
   notify();
   syncCloud(local);
@@ -105,8 +109,42 @@ function mergeDefaults(m) {
     ...d, ...m,
     profile: { ...d.profile, ...(m.profile || {}), slots: { ...d.profile.slots, ...((m.profile || {}).slots || {}) } },
     settings: { ...d.settings, ...(m.settings || {}), notifications: { ...d.settings.notifications, ...((m.settings || {}).notifications || {}), types: { ...d.settings.notifications.types, ...(((m.settings || {}).notifications || {}).types || {}) } } },
-    mascot: { ...d.mascot, ...(m.mascot || {}) }, game: { ...d.game, ...(m.game || {}) },
+    mascot: migrateMascot({ ...d.mascot, ...(m.mascot || {}) }), game: { ...d.game, ...(m.game || {}) },
   };
+}
+// the first three companions (Oli, Monchi, Brote) were replaced by six new ones: people who had one chosen
+// are asked once to pick their new companion; everything else they had (wearables, decor, levels) is kept
+function migrateMascot(mc) {
+  if (mc.kind && !isCompanion(mc.kind)) return { ...mc, legacyKind: mc.kind, kind: null, repick: true };
+  return mc;
+}
+
+// The sections became 17 (Frutas, Verduras… Limpieza, Aseo personal): older records are re-filed once, by
+// product name. A record keeps the section the user chose when it still exists; only a section that was split
+// or removed is re-guessed. Changed records are stamped so that synced copies are updated too.
+const OLD_SECTIONS = new Set(['fruta-verdura', 'despensa', 'dulces']);
+const SPLIT_SECTIONS = new Set(['lacteos', 'panaderia', 'conservas']); // eggs, cereals and pulses used to live here
+function migrateSections() {
+  const m = S.meta.main;
+  const first = !(m.sectionsV >= 2);
+  const fix = (cat, name) => (OLD_SECTIONS.has(cat) || (first && SPLIT_SECTIONS.has(cat)) ? recategorize(name, cat) : cat);
+  let n = 0;
+  for (const p of Object.values(S.purchases)) {
+    let ch = false;
+    const lines = (p.lines || []).map((l) => { const c = fix(l.cat, l.name); if (c !== l.cat) { ch = true; return { ...l, cat: c }; } return l; });
+    if (ch) { const r = stamp({ ...p, lines }); S.purchases[r.id] = r; db.localPut('purchases', r); n++; }
+  }
+  for (const coll of ['products', 'list', 'pantry', 'prices']) {
+    for (const rec of Object.values(S[coll])) {
+      if (!rec.cat || rec.catSet) continue;
+      const c = fix(rec.cat, rec.name || '');
+      if (c !== rec.cat) { const r = stamp({ ...rec, cat: c }); S[coll][r.id] = r; db.localPut(coll, r); n++; }
+    }
+  }
+  if (first || n) {
+    S.meta.main = stamp({ ...S.meta.main, sectionsV: 2, settings: { ...S.meta.main.settings, aisles: migrateAisles(S.meta.main.settings.aisles) } });
+    db.localPut('meta', S.meta.main);
+  }
 }
 
 /** Mirror with the Claude viewer's store when available: newest record wins, tombstones delete. */
@@ -133,7 +171,7 @@ async function syncCloud(local) {
       if (!r || (!r._deleted && (l.updatedAt || 0) > (r.updatedAt || 0))) db.cloudPut(coll, l);
     }
   }
-  if (S.meta.main) S.meta.main = mergeDefaults(S.meta.main);
+  if (S.meta.main) { S.meta.main = mergeDefaults(S.meta.main); migrateSections(); }
   S.storage = 'cloud';
   if (changed) notify(); else notify();
 }
@@ -150,6 +188,7 @@ export async function importData(json) {
   for (const c of db.COLLECTIONS) putMany(c, (json.data[c] || []).filter((r) => r && r.id != null));
   if (!S.meta.main) S.meta.main = defaultMeta();
   S.meta.main = mergeDefaults(S.meta.main);
+  migrateSections();
   notify();
 }
 export async function resetAll(keepNothing = true) {

@@ -1,16 +1,18 @@
 // Rinde — RECETAS: discovery first, search when you want it.
 import { html, useState, useMemo, useEffect } from '../h.js';
-import { Page, Em, Icon, Tag, SecH, Img, Notice, Sheet, Mascot } from '../kit.js';
+import { Page, Em, Icon, Tag, SecH, Img, Notice, Sheet, LiveMascot, chosenKind } from '../kit.js';
 import { mascotOn } from '../../mascot/voice.js';
 import { RecipeCard, typeEmoji } from '../cards.js';
 import { push, openSheet, closeSheet, toast } from '../nav.js';
 import { S, all, put, meta } from '../../core/store.js';
 import { uid, money } from '../../core/util.js';
-import { search, analyze, imgOf, totalTime, tagsFor, recommended, favorites, getRecipe, allRecipes, cookableNow, mainCollections } from '../../domain/kitchen.js';
+import { search, analyze, imgOf, totalTime, tagsFor, recommended, favorites, getRecipe, allRecipes, cookableNow, mainCollections, fromMyKitchens, byCountry } from '../../domain/kitchen.js';
 import { pantryRows } from '../../domain/pantry.js';
 import { mealNow, mealSlot } from '../../domain/insights.js';
 import { ING, INGREDIENTS } from '../../data/catalog.js';
 import { TYPE_LABEL } from '../../data/recipes.js';
+import { CUISINES, CUISINE, flagSrc } from '../../data/cuisines.js';
+import { QuestionSheet } from './settings.js';
 
 
 function Feature({ r }) {
@@ -76,17 +78,31 @@ Devuelve SOLO un array JSON de 4 objetos: {"name": string, "desc": string (una f
   </${Sheet}>`;
 }
 
-// each way in keeps its own photo, so the five tiles are always easy to tell apart
-const COVER = { 'sin-compras': 'tortilla-patatas', rapidas: 'shakshuka', poco: 'lentejas-chorizo', desayunos: 'tortitas-platano', dulces: 'flan-huevo' };
-function CatTile({ c, big }) {
-  const r = getRecipe(COVER[c.id]) || c.list.find((x) => !x.user);
+// each way in keeps its own photo (a dish of that collection), so the four tiles are always easy to tell apart
+const COVER = { rapidas: 'espaguetis-atun', poco: 'crema-calabaza', desayunos: 'tortitas-platano', dulces: 'flan-huevo' };
+function CatTile({ c }) {
+  const cover = getRecipe(COVER[c.id]);
+  const r = cover && c.list.includes(cover) ? cover : c.list.find((x) => !x.user && x.img !== false) || cover;
   const n = c.list.length;
-  const count = `${n} ${n === 1 ? 'receta' : 'recetas'}`;
-  return html`<button class=${'cat press' + (big ? ' big' : '')} onClick=${() => push('collection', { id: c.id })}>
+  return html`<button class="cat press" onClick=${() => push('collection', { id: c.id })}>
     <${Img} src=${r ? imgOf(r, 's') : ''} alt="" fallback=${c.em || 'plato'} />
-    <span class="cat-txt"><b>${c.title}</b><small>${n ? (big ? `${count} · ${c.short.toLowerCase()}` : count) : c.id === 'sin-compras' ? 'Registra tu compra y te lo digo' : c.short}</small></span>
-    ${big ? html`<${Icon} n="right" s=${20} w=${2.2} />` : null}
+    <span class="cat-txt"><b>${c.title}</b><small>${n ? `${n} ${n === 1 ? 'receta' : 'recetas'}` : c.short}</small></span>
   </button>`;
+}
+
+/** «De tus cocinas»: the countries chosen in the interview, each with its dishes; or every cuisine to explore */
+function Kitchens() {
+  const p = meta().profile;
+  const mine = (p.cuisines || []).filter((c) => CUISINE[c]);
+  const codes = (mine.length ? mine : CUISINES.map((c) => c.code)).map((c) => [c, byCountry(c).length]).filter(([, n]) => n > 0);
+  if (!codes.length) return null;
+  const list = mine.length ? fromMyKitchens().slice(0, 10) : [];
+  const change = () => openSheet(QuestionSheet, { q: 'cuisines' });
+  return html`<section class="mt-l" aria-label=${mine.length ? 'De tus cocinas' : 'Cocinas del mundo'}>
+    <${SecH} title=${mine.length ? 'De tus cocinas' : 'Cocinas del mundo'} sub=${mine.length ? null : 'Elige las tuyas y te las propongo antes'} link=${mine.length ? 'Cambiar' : 'Elegir'} onLink=${change} />
+    <div class="chips cu-chips">${codes.map(([c, n]) => html`<button class="chip cu-chip" onClick=${() => push('collection', { id: 'pais:' + c })}><img src=${flagSrc(c)} alt="" />${CUISINE[c].name}<span class="cu-n">${n}</span></button>`)}</div>
+    ${list.length ? html`<div class="hscroll mt-s">${list.map((r) => html`<${RecipeCard} r=${r} flag />`)}</div>` : null}
+  </section>`;
 }
 
 export function RecetasTab() {
@@ -99,6 +115,7 @@ export function RecetasTab() {
   const top = cookableNow(30).find((r) => r.meals.includes(featSlot)) || recommended({ meal: featSlot, limit: 1 })[0];
   const favs = favorites();
   const mine = all('userRecipes');
+  const pal = chosenKind();
   return html`<${Page} id="tab-recetas" title="Recetas" right=${html`<button class="icon-btn" aria-label="Favoritas" onClick=${() => push('collection', { id: 'favoritas' })}><${Icon} n="heart" /></button>`}>
     <div class="search mt-s"><${Icon} n="search" s=${20} /><input class="input" id="recipe-search" type="search" placeholder="Busca una receta o un ingrediente" value=${q} onInput=${(e) => setQ(e.currentTarget.value)} />
       ${q ? html`<button class="icon-btn flat clear" aria-label="Borrar búsqueda" onClick=${() => setQ('')}><${Icon} n="x" s=${18} /></button>` : null}</div>
@@ -107,8 +124,9 @@ export function RecetasTab() {
       ${results.length ? html`<div class="rgrid">${results.map((r) => html`<${RecipeCard} r=${r} />`)}</div>` : html`<p class="pad muted">No hay recetas con eso. Prueba con otro ingrediente.</p>`}
     </div>` : html`<div>
       ${top ? html`<div class="mt-m"><${Feature} r=${top} /></div>` : null}
-      <div class="mt-l sec-pal"><${SecH} title="¿Qué te apetece?" />${mascotOn() ? html`<${Mascot} kind="mochi" expr="joy" className="pal" />` : null}</div>
-      <div class="cats">${cols.map((c, i) => html`<${CatTile} c=${c} big=${i === 0} />`)}</div>
+      <div class="mt-l sec-pal"><${SecH} title="¿Qué te apetece?" />${mascotOn() && pal ? html`<${LiveMascot} kind=${pal} expr="joy" className="pal" every=${[9000, 16000]} label="Tu compañero" />` : null}</div>
+      <div class="cats">${cols.map((c) => html`<${CatTile} c=${c} />`)}</div>
+      <${Kitchens} />
       ${favs.length ? html`<div class="mt-l"><${SecH} title="Tus favoritas" link="Ver todas" onLink=${() => push('collection', { id: 'favoritas' })} /><div class="hscroll">${favs.slice(0, 8).map((r) => html`<${RecipeCard} r=${r} />`)}</div></div>` : null}
       ${mine.length ? html`<div class="mt-l"><${SecH} title="Tus ideas de Claude" /><div class="hscroll">${mine.map((r) => html`<${RecipeCard} r=${getRecipe(r.id)} />`)}</div></div>` : null}
       ${sample ? html`<div class="pad mt-l"><button class="card tint-sand row-flex press" style="width:100%;text-align:left;gap:12px" onClick=${() => openSheet(IdeasSheet, { sample })}><${Em} n="chispas" s=${38} /><div style="flex:1"><b>Pide ideas a Claude</b><div class="muted" style="font-size:13.5px">Recetas nuevas con lo que hay en tu despensa</div></div><${Icon} n="right" className="chev" /></button></div>` : null}

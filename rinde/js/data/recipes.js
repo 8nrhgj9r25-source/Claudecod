@@ -2,8 +2,11 @@
 // The first 29 come from the user's original "Compra mensual" plan (generated for their Dia purchase),
 // now with photos, quantities, timers and tips. The rest broaden breakfasts, seasonal, international,
 // use-it-up and dessert ideas built around the same pantry.
+// recipes-world.js adds at least three dishes from each cuisine of the welcome interview.
 // Ingredient: [key, qty, unit, {opt, alt, note}] — qty for the recipe's `serves`.
 // Step: [text, minutes?] — minutes add a timer button in cooking mode.
+
+import { WORLD } from './recipes-world.js';
 
 const R = [];
 const r = (o) => R.push(o);
@@ -416,6 +419,7 @@ r({ id: 'huevos-rotos', name: 'Huevos rotos con patatas y chorizo', short: 'Huev
   steps: [['Fríe las patatas en bastones (o ásalas en el horno).', 18], ['Dora el chorizo.', 2], ['Fríe los huevos y rómpelos sobre las patatas.', 3]],
   tip: 'Versión ligera: patatas al horno o en freidora de aire.', tools: ['Sartén'] });
 
+for (const x of WORLD) R.push(x);
 export const RECIPES = R;
 export const RECIPE = Object.fromEntries(R.map((x) => [x.id, x]));
 export const TYPE_LABEL = {

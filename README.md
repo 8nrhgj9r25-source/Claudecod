@@ -3,6 +3,7 @@
 | App | Carpeta | Qué es |
 | --- | --- | --- |
 | **Rinde** | [`rinde/`](rinde/) | Tu compra, todo el mes: presupuesto, tickets, despensa, recetas, menú, precios y retos. Evolución de Compra mensual. |
+| **Rinde para iPhone** | [`rinde-app/`](rinde-app/) | La misma app de Rinde como app nativa para la App Store (Capacitor). Guía: [`rinde-app/GUIA-APP-STORE.md`](rinde-app/GUIA-APP-STORE.md). |
 | **Browine** | raíz | App de hidratación con un carpincho surfista. |
 
 ---
