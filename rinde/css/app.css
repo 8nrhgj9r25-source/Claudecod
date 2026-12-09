@@ -269,19 +269,21 @@ textarea.input { padding: 12px 14px; min-height: 120px; line-height: 1.45; resiz
 
 /* recipe categories (Recetas) */
 .sec-pal { position: relative; }
-.sec-pal .pal { position: absolute; right: 34px; bottom: -22px; width: 84px; height: 84px; z-index: 2; pointer-events: none; }
+.sec-pal .pal { position: absolute; right: 30px; bottom: -14px; width: 80px; height: 80px; z-index: 2; }
 .cats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 0 var(--gutter); }
 .cat { display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: var(--surface); box-shadow: var(--shadow-1); text-align: left; color: var(--ink); }
-.cat .ph { height: 84px; flex: none; }
+.cat .ph { aspect-ratio: 4 / 3; flex: none; }
 .cat-txt { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; min-width: 0; }
-.cat-txt b { font: 700 17px/1.2 var(--font-display); letter-spacing: -.01em; text-wrap: balance; }
+.cat-txt b { font: 700 16.5px/1.2 var(--font-display); letter-spacing: -.01em; text-wrap: balance; }
 .cat-txt small { font-size: 13px; line-height: 1.3; color: var(--ink-2); }
-.cat.big { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px; min-height: 104px; padding: 8px; background: var(--tea); color: var(--tea-ink); box-shadow: none; }
-.cat.big .ph { width: 104px; height: 88px; border-radius: 16px; }
-.cat.big .cat-txt { flex: 1; padding: 0; gap: 3px; }
-.cat.big .cat-txt b { font-size: 19px; }
-.cat.big .cat-txt small { font-size: 14px; color: var(--on-tea-2); }
-.cat.big > .ic { margin-right: 8px; flex: none; }
+/* «De tus cocinas»: one chip per country, with its flag and how many recipes it has */
+.cu-chips .cu-chip { gap: 8px; padding: 0 8px 0 10px; }
+.cu-chip img, .rc-flag img, .r-country img { width: 20px; height: 14px; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 1px rgba(19, 56, 43, .14); flex: none; }
+.cu-n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--surface-2); display: inline-grid; place-items: center; font: 750 12px var(--font-body); color: var(--ink-2); }
+.rc-flag { position: absolute; left: 8px; bottom: 8px; z-index: 2; display: inline-flex; align-items: center; gap: 5px; max-width: calc(100% - 16px); height: 24px; padding: 0 8px 0 5px; border-radius: 99px; background: rgba(255, 255, 255, .94); color: #13382B; font: 750 11.5px var(--font-body); white-space: nowrap; overflow: hidden; }
+.ph .rc-flag img { width: 17px; height: 12px; opacity: 1; }
+.r-country { display: inline-flex; align-items: center; gap: 8px; height: 32px; margin-top: 10px; padding: 0 8px 0 10px; border-radius: 99px; background: var(--surface-2); font: 700 13.5px var(--font-body); color: var(--ink-2); }
+.r-country svg { color: var(--ink-3); }
 .why { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
 .why.have { color: var(--sage-ink); }
 .why.cheap, .why.few, .why.season { color: var(--lemon-ink); background: var(--lemon); padding: 2px 8px; border-radius: 99px; align-self: flex-start; }

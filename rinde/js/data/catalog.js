@@ -70,6 +70,14 @@ I('manzana', 'Manzana', 'manzana', 'frutas', 'nevera', 21, { ref: [2.0, 'kg'], g
 I('naranja', 'Naranja o mandarina', 'naranja', 'frutas', 'despensa', 14, { ref: [1.6, 'kg'], g: 150, season: [11, 12, 1, 2, 3, 4] });
 I('aguacate', 'Aguacate', 'aguacate', 'frutas', 'despensa', 5, { ref: [5.0, 'kg'], g: 200, season: [11, 12, 1, 2, 3, 4] });
 I('fruta', 'Fruta variada', 'manzana', 'frutas', 'despensa', 10, { ref: [2.2, 'kg'], g: 150 });
+I('lima', 'Lima', 'limon', 'frutas', 'nevera', 21, { ref: [4.0, 'kg'], g: 70 });
+I('platano-macho', 'Plátano macho', 'platano', 'frutas', 'despensa', 10, { ref: [2.5, 'kg'], g: 300 });
+I('cebolleta', 'Cebolleta', 'cebolla', 'verduras', 'nevera', 10, { ref: [0.4, 'ud'], g: 60 });
+I('col', 'Col o repollo', 'verdura', 'verduras', 'nevera', 21, { ref: [1.2, 'kg'], g: 1000, season: [10, 11, 12, 1, 2, 3] });
+I('jengibre', 'Jengibre', 'hierbas', 'verduras', 'nevera', 30, { ref: [5.0, 'kg'], g: 30 });
+I('albahaca', 'Albahaca', 'hierbas', 'verduras', 'nevera', 7, { ref: [1.5, 'ud'], g: 30 });
+I('hierbabuena', 'Hierbabuena o menta', 'hierbas', 'verduras', 'nevera', 7, { ref: [1.5, 'ud'], g: 30 });
+I('boniato', 'Boniato', 'patata', 'verduras', 'despensa', 30, { ref: [1.8, 'kg'], g: 300, season: [10, 11, 12, 1, 2] });
 // Huevos y lácteos
 I('huevo', 'Huevos', 'huevo', 'huevos', 'nevera', 28, { ref: [0.25, 'ud'], g: 60, egg: true });
 I('leche', 'Leche', 'leche', 'lacteos', 'despensa', 60, { ref: [0.95, 'l'], dairy: true });
@@ -82,6 +90,8 @@ I('mozzarella', 'Mozzarella', 'queso', 'lacteos', 'nevera', 14, { ref: [8.0, 'kg
 I('queso-crema', 'Queso crema', 'queso', 'lacteos', 'nevera', 30, { ref: [10.5, 'kg'], dairy: true });
 I('queso-lonchas', 'Queso en lonchas', 'queso', 'lacteos', 'nevera', 25, { ref: [7.0, 'kg'], g: 20, dairy: true });
 I('queso-tierno', 'Queso tierno', 'queso', 'lacteos', 'nevera', 30, { ref: [9.0, 'kg'], dairy: true });
+I('queso-feta', 'Queso feta', 'queso', 'lacteos', 'nevera', 30, { ref: [11, 'kg'], dairy: true });
+I('leche-condensada', 'Leche condensada', 'leche', 'lacteos', 'despensa', 365, { ref: [4.5, 'kg'], dairy: true });
 // Carne
 I('carne-picada', 'Carne picada', 'carne', 'carne', 'nevera', 2, { ref: [7.5, 'kg'], meat: true });
 I('pechuga-pollo', 'Pechuga de pollo', 'pollo', 'carne', 'nevera', 3, { ref: [7.9, 'kg'], meat: true });
@@ -123,6 +133,12 @@ I('vinagre', 'Vinagre', 'tarro', 'salsas', 'despensa', 700, { ref: [0.9, 'l'] })
 I('salsa-soja', 'Salsa de soja', 'tarro', 'salsas', 'despensa', 700, { ref: [4.8, 'l'], gluten: true });
 I('miel', 'Miel', 'miel', 'otros-alimentos', 'despensa', 900, { ref: [7, 'kg'] });
 I('tahini', 'Tahini', 'tarro', 'salsas', 'despensa', 300, { ref: [12, 'kg'] });
+I('sesamo', 'Sésamo', 'semilla', 'salsas', 'despensa', 365, { ref: [9, 'kg'] });
+I('curcuma', 'Cúrcuma', 'curry', 'salsas', 'despensa', 700, { ref: [25, 'kg'] });
+I('laurel', 'Laurel', 'hoja', 'salsas', 'despensa', 700, { ref: [30, 'kg'], g: 0.2 });
+I('mayonesa', 'Mayonesa', 'tarro', 'salsas', 'despensa', 90, { ref: [4, 'kg'], egg: true });
+I('pasta-curry', 'Curry en pasta', 'curry', 'salsas', 'despensa', 180, { ref: [20, 'kg'] });
+I('vino-blanco', 'Vino blanco', 'vino', 'bebidas', 'despensa', 365, { ref: [2.5, 'l'] });
 I('leche-coco', 'Leche de coco', 'coco', 'conservas', 'despensa', 500, { ref: [1.6, 'ud'], g: 400 });
 I('tomate-frito', 'Tomate frito', 'lata', 'salsas', 'despensa', 365, { ref: [1.65, 'kg'] });
 I('tomate-triturado', 'Tomate triturado', 'lata', 'conservas', 'despensa', 500, { ref: [1.3, 'kg'] });
@@ -131,13 +147,26 @@ I('piquillo', 'Pimientos del piquillo', 'pimiento', 'conservas', 'despensa', 700
 I('lentejas', 'Lentejas cocidas', 'legumbres', 'legumbres', 'despensa', 700, { ref: [2.25, 'kg'] });
 I('garbanzos', 'Garbanzos cocidos', 'legumbres', 'legumbres', 'despensa', 700, { ref: [2.25, 'kg'] });
 I('alubias', 'Alubias cocidas', 'legumbres', 'legumbres', 'despensa', 700, { ref: [2.25, 'kg'] });
+I('alubias-negras', 'Frijoles negros cocidos', 'legumbres', 'legumbres', 'despensa', 700, { ref: [2.6, 'kg'] });
+I('alubias-rojas', 'Alubias rojas cocidas', 'legumbres', 'legumbres', 'despensa', 700, { ref: [2.4, 'kg'] });
+I('lentejas-rojas', 'Lentejas rojas', 'legumbres', 'legumbres', 'despensa', 365, { ref: [3.5, 'kg'] });
+I('aceitunas', 'Aceitunas', 'aceite', 'conservas', 'despensa', 365, { ref: [5, 'kg'] });
 I('fabada-lata', 'Fabada en lata', 'lata', 'conservas', 'despensa', 700, { ref: [1.45, 'ud'], g: 435, meat: true });
 I('masa-pizza', 'Masa de pizza', 'pizza', 'panaderia', 'nevera', 20, { ref: [1.69, 'ud'], gluten: true });
 I('masa-empanada', 'Masa de empanada', 'empanada', 'panaderia', 'nevera', 20, { ref: [1.39, 'ud'], gluten: true });
+I('masa-quebrada', 'Masa quebrada', 'empanada', 'panaderia', 'nevera', 20, { ref: [1.5, 'ud'], gluten: true });
 I('tortillas', 'Tortillas de trigo', 'taco', 'panaderia', 'despensa', 30, { ref: [0.2, 'ud'], gluten: true });
 I('pan', 'Pan o brioche', 'pan', 'panaderia', 'despensa', 7, { ref: [0.12, 'ud'], g: 25, per: 'rebanada', gluten: true });
 I('cereales', 'Cereales', 'harina', 'cereales', 'despensa', 120, { ref: [4.8, 'kg'], gluten: true });
 I('avena', 'Copos de avena', 'harina', 'cereales', 'despensa', 300, { ref: [2.0, 'kg'] });
+I('harina-maiz', 'Harina de maíz precocida', 'harina', 'cereales', 'despensa', 365, { ref: [2.4, 'kg'] });
+I('cuscus', 'Cuscús', 'arroz', 'cereales', 'despensa', 365, { ref: [2.2, 'kg'], gluten: true });
+I('fideos-arroz', 'Fideos de arroz', 'fideos', 'pasta-arroz', 'despensa', 365, { ref: [5.0, 'kg'] });
+I('fideos-orientales', 'Fideos orientales', 'fideos', 'pasta-arroz', 'despensa', 365, { ref: [4.0, 'kg'], gluten: true });
+I('pan-pita', 'Pan de pita', 'pan', 'panaderia', 'despensa', 7, { ref: [0.3, 'ud'], g: 60, gluten: true });
+I('pasas', 'Pasas', 'uva', 'otros-alimentos', 'despensa', 365, { ref: [6, 'kg'] });
+I('cacahuetes', 'Cacahuetes', 'cacahuete', 'otros-alimentos', 'despensa', 180, { ref: [6, 'kg'] });
+I('nueces', 'Nueces', 'castana', 'otros-alimentos', 'despensa', 180, { ref: [10, 'kg'] });
 I('chocolate', 'Chocolate o cacao', 'chocolate', 'otros-alimentos', 'despensa', 300, { ref: [11, 'kg'] });
 I('galletas', 'Galletas', 'galleta', 'panaderia', 'despensa', 120, { ref: [4.0, 'kg'], gluten: true });
 // Congelados
@@ -157,6 +186,19 @@ export const DEFAULT_STAPLES = D.filter((d) => d.staple).map((d) => d.key);
 // ---------------------------------------------------------------------------
 const RULES = [
   [/postre de soja|yogur|kefir|bifidus/, 'yogur'],
+  [/leche condensada/, 'leche-condensada'],
+  [/\bfeta\b/, 'queso-feta'],
+  [/frijoles negros|alubias? negras?|caraotas|judias negras/, 'alubias-negras'],
+  [/alubias? rojas?|frijoles (rojos|colorados)|habichuelas|judias rojas/, 'alubias-rojas'],
+  [/lentejas? (rojas?|coral|peladas)/, 'lentejas-rojas'],
+  [/harina (de )?maiz|maiz precocid|masarepa/, 'harina-maiz'],
+  [/fideos de arroz|noodles de arroz|tallarines de arroz/, 'fideos-arroz'],
+  [/noodles|ramen|yakisoba|udon|fideos (chinos|orientales|de huevo)/, 'fideos-orientales'],
+  [/pan (de )?pita|pan arabe|\bpitas?\b/, 'pan-pita'],
+  [/platano (macho|verde|para freir)/, 'platano-macho'],
+  [/cebolleta|cebolla tierna|cebollino/, 'cebolleta'],
+  [/aceitunas?/, 'aceitunas'],
+  [/pasta de curry|curry (rojo|verde|amarillo|en pasta)/, 'pasta-curry'],
   [/cereales|muesli|granola|copos de maiz/, 'cereales'],
   [/croquetas?/, 'croquetas'],
   [/piquillo/, 'piquillo'],
@@ -168,7 +210,8 @@ const RULES = [
   [/salsa de soja/, 'salsa-soja'],
   [/avecrem|pastillas? de caldo|caldo (de )?(pollo|verdura|carne|pescado)/, 'caldo'],
   [/masa.*pizza|base.*pizza/, 'masa-pizza'],
-  [/masa.*empanada|hojaldre|masa quebrada/, 'masa-empanada'],
+  [/masa quebrada|masa brisa|pasta brisa/, 'masa-quebrada'],
+  [/masa.*empanada|hojaldre/, 'masa-empanada'],
   [/fabada/, 'fabada-lata'],
   [/compango/, 'compango'],
   [/salpicon/, 'salpicon'],
@@ -216,6 +259,21 @@ const RULES = [
   [/^sal\b|\bsal (fina|gorda|marina)/, 'sal'],
   [/pimienta/, 'pimienta'],
   [/tahin/, 'tahini'],
+  [/sesamo/, 'sesamo'],
+  [/curcuma/, 'curcuma'],
+  [/laurel/, 'laurel'],
+  [/mayonesa|alioli/, 'mayonesa'],
+  [/cuscus/, 'cuscus'],
+  [/\bpasas\b/, 'pasas'],
+  [/cacahuete/, 'cacahuetes'],
+  [/nueces/, 'nueces'],
+  [/\bcol\b|repollo|berza|col china|lombarda/, 'col'],
+  [/\blimas?\b/, 'lima'],
+  [/jengibre/, 'jengibre'],
+  [/albahaca/, 'albahaca'],
+  [/hierbabuena|\bmenta\b/, 'hierbabuena'],
+  [/boniato|batata/, 'boniato'],
+  [/vino blanco/, 'vino-blanco'],
   [/\bmaiz\b/, 'maiz'],
   [/lentejas/, 'lentejas'],
   [/garbanzos/, 'garbanzos'],
@@ -253,7 +311,7 @@ const NON_INGREDIENT_CATS = new Set(['bebidas', 'limpieza', 'higiene', 'otros'])
 export function ingredientFor(name, cat) {
   if (cat && NON_INGREDIENT_CATS.has(cat)) return null;
   const n = stripAccents(String(name)).toLowerCase();
-  if ((cat === 'otros-alimentos' || cat === 'dulces') && (/natillas|tarta|tarrina|postre|crackers|sandwich|bombon/.test(n) || !/nutella|chocolate|cacao|galleta|miel/.test(n))) return null;
+  if ((cat === 'otros-alimentos' || cat === 'dulces') && (/natillas|tarta|tarrina|postre|crackers|sandwich|bombon/.test(n) || !/nutella|chocolate|cacao|galleta|miel|pasas|cacahuete|nueces/.test(n))) return null;
   if (cat === 'congelados' && /helado|sandwich de nata|polo|tarrina|churros/.test(n)) return null;
   for (const [re, key] of RULES) if (re.test(n)) return key;
   return null;
@@ -279,16 +337,16 @@ const CAT_RULES = [
   [/huevos?\b/, 'huevos'],
   [/garbanzos|lentejas|alubias|judias (blancas|pintas|rojas|negras)|frijoles|habas secas|soja texturizada/, 'legumbres'],
   [/atun|sardinas|mejillones|berberechos|anchoas|bonito|caballa en|tomate (natural )?(triturado|troceado)|maiz|pimientos? del piquillo|piquillo|caldo|conserva|\blata\b|fabada|aceitunas|pepinillos|alcaparras|esparragos|pimientos asados|melocoton en almibar|pina en almibar|cocido/, 'conservas'],
-  [/tomate frito|ketchup|mayonesa|mostaza|salsa|alioli|pesto|aceite|vinagre|^sal\b|\bsal (fina|gorda|marina|yodada)|azucar|edulcorante|pimenton|comino|oregano|especias|pimienta|canela|curry|colorante|nuez moscada|tomillo|romero|laurel|perejil seco|ajo en polvo|cebolla en polvo|caldo en pastillas|avecrem|soja\b|tahin|guindilla/, 'salsas'],
+  [/tomate frito|ketchup|mayonesa|mostaza|salsa|alioli|pesto|aceite|vinagre|^sal\b|\bsal (fina|gorda|marina|yodada)|azucar|edulcorante|pimenton|comino|oregano|especias|pimienta|canela|curry|colorante|nuez moscada|tomillo|romero|laurel|perejil seco|ajo en polvo|cebolla en polvo|caldo en pastillas|avecrem|soja\b|tahin|guindilla|sesamo|curcuma/, 'salsas'],
   [/merluza|bacalao|salmon|dorada|lubina|gambas|langostinos|calamar|pescado|sepia|pulpo|rape|boqueron|emperador|trucha|surimi|palitos de cangrejo|almejas|chirlas|navajas|marisco/, 'pescado'],
   [/pollo|pechuga|cerdo|lomo|ternera|vacuno|carne|chorizo|jamon|salchich|bacon|panceta|compango|morcilla|pavo|cordero|escalop|embutido|fuet|salchichon|hamburguesa|albondigas|costillas|chuleta|solomillo|longaniza|mortadela|chopped/, 'carne'],
   [/arroz con leche|leche|yogur|queso|mozzarella|burrata|parmesano|grana padano|ricotta|mascarpone|philadelphia|mantequilla|margarina|nata|natillas?|flan|kefir|cuajada|requeson|petit|actimel|danone|bifidus/, 'lacteos'],
   [/pan rallado|harina|cereales|muesli|granola|copos|avena|maicena|levadura|quinoa|cuscus|semola|salvado/, 'cereales'],
   [/arroz|pasta|macarr|espagu|fideos|tallarin|lasana|canelones|noodles|tortellini|raviolis|penne|plumas|helices|fusilli|ñoquis|noquis/, 'pasta-arroz'],
   [/\bpan\b|brioche|molde|tostadas|picos|regana|biscotes|bolleria|magdalenas|croissant|bizcocho|galletas?|donut|ensaimada|napolitana|palmera|baguette|chapata|hogaza|tortillas? de trigo|wraps?/, 'panaderia'],
-  [/mermelada|confitura|compota|nutella|crema de cacao|cacao soluble|chocolate|bombones|caramelos|gominolas|chicles|snack|palomitas|frutos secos|pipas|cacahuetes|almendras|nueces|pistachos|anacardos|\bmiel\b|patatas fritas|chips|nachos|crackers/, 'otros-alimentos'],
-  [/platano|banana|manzana|\bpera\b|peras\b|naranja|mandarina|clementina|limon|lima\b|fresa|uva|kiwi|melon|sandia|aguacate|pina\b|mango|melocoton|nectarina|ciruela|cereza|arandanos|frambuesa|frutos rojos|granada|caqui|papaya|higo|albaricoque|fruta/, 'frutas'],
-  [/tomate|patata|cebolla|\bajo|pimiento|calabac|berenjena|zanahoria|lechuga|champi|setas?\b|puerro|calabaza|coliflor|brocoli|espinaca|pepino|perejil|cilantro|judias verdes|alcachofa|apio|rabano|remolacha|\bcol\b|repollo|lombarda|acelga|canonigos|rucula|escarola|ensalada|verdura|hortaliza|batata|boniato|jengibre|esparrago verde/, 'verduras'],
+  [/mermelada|confitura|compota|nutella|crema de cacao|cacao soluble|chocolate|bombones|caramelos|gominolas|chicles|snack|palomitas|frutos secos|pipas|cacahuetes|almendras|nueces|pistachos|anacardos|\bmiel\b|\bpasas\b|patatas fritas|chips|nachos|crackers/, 'otros-alimentos'],
+  [/platano|banana|manzana|\bpera\b|peras\b|naranja|mandarina|clementina|limon|\blimas?\b|fresa|uva|kiwi|melon|sandia|aguacate|pina\b|mango|melocoton|nectarina|ciruela|cereza|arandanos|frambuesa|frutos rojos|granada|caqui|papaya|higo|albaricoque|fruta/, 'frutas'],
+  [/tomate|patata|cebolla|cebolleta|cebollino|albahaca|hierbabuena|\bmenta\b|eneldo|\bajo|pimiento|calabac|berenjena|zanahoria|lechuga|champi|setas?\b|puerro|calabaza|coliflor|brocoli|espinaca|pepino|perejil|cilantro|judias verdes|alcachofa|apio|rabano|remolacha|\bcol\b|repollo|lombarda|acelga|canonigos|rucula|escarola|ensalada|verdura|hortaliza|batata|boniato|jengibre|esparrago verde/, 'verduras'],
   [/postre|tarrina|sopa|crema de verduras|snack/, 'otros-alimentos'],
 ];
 export function guessCategory(name) {

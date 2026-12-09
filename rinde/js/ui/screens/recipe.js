@@ -1,12 +1,13 @@
 // Rinde — recipe detail, cooking mode, "I cooked it", add-to-menu, collections.
 import { html, useState, useEffect, useRef } from '../h.js';
-import { Screen, Head, Img, Em, EmTile, Icon, Tag, SecH, Sheet, Notice, Stepper, Mascot, Ring, Actions } from '../kit.js';
+import { Screen, Head, Img, Em, EmTile, Icon, Tag, SecH, Sheet, Notice, Stepper, Mascot, Ring, Actions, chosenKind } from '../kit.js';
 import { RecipeCard, typeEmoji } from '../cards.js';
 import { push, back, openSheet, closeSheet, toast, celebrate, go, replaceTop, nav } from '../nav.js';
 import { S, meta } from '../../core/store.js';
 import { money, today, addDays, weekday, dateMed, cap, uid, fromISO, startOfWeek, weekDays } from '../../core/util.js';
-import { getRecipe, analyze, tagsFor, imgOf, totalTime, recipeState, similar, collections, mainCollections, recipesWith, search, isVeggie } from '../../domain/kitchen.js';
-import { DIFF_LABEL, TYPE_LABEL, CUISINE_LABEL, MEAL_LABEL } from '../../data/recipes.js';
+import { getRecipe, analyze, tagsFor, imgOf, totalTime, recipeState, similar, collections, mainCollections, recipesWith, search, isVeggie, byCountry } from '../../domain/kitchen.js';
+import { DIFF_LABEL, TYPE_LABEL, MEAL_LABEL } from '../../data/recipes.js';
+import { countryOf, CUISINE, flagSrc } from '../../data/cuisines.js';
 import { ING } from '../../data/catalog.js';
 import { qtyLabel } from '../../domain/units.js';
 import { addRecipeMissing } from '../../domain/list.js';
@@ -100,6 +101,7 @@ export function RecipeScreen({ id, servings: s0, planned }) {
   const st = recipeState(id);
   const tags = tagsFor(r, a);
   const sims = similar(r, 6);
+  const country = countryOf(r);
   const share = async () => {
     const txt = `${r.name}\n\nIngredientes (${servings} raciones):\n${a.ings.filter((i) => !i.opt).map((i) => `• ${i.name}${i.qty != null ? ' — ' + qtyLabel(i.qty, i.unit) : ''}`).join('\n')}\n\nPasos:\n${r.steps.map(([t], i) => `${i + 1}. ${t}`).join('\n')}`;
     try { if (await shareText({ title: r.name, text: txt })) return; } catch (_) { /* web ways below */ }
@@ -118,6 +120,7 @@ export function RecipeScreen({ id, servings: s0, planned }) {
         <div class="pad">
           <div class="tags r-tags">${tags.slice(0, 2).map(([k, l]) => html`<${Tag} kind=${k === 'aprovecha' ? 'terra' : k === 'economica' ? 'sand' : 'tea'}>${l}</${Tag}>`)}${r.mine ? html`<${Tag}>De tu recetario</${Tag}>` : null}${r.user ? html`<${Tag} kind="sand">Idea de Claude</${Tag}>` : null}</div>
           <h1 class="r-title">${r.name}</h1>
+          ${country && country !== 'es' ? html`<button class="r-country press" onClick=${() => push('collection', { id: 'pais:' + country })}><img src=${flagSrc(country)} alt="" />Cocina ${CUISINE[country].adj}<${Icon} n="right" s=${15} w=${2.4} /></button>` : null}
           ${r.desc ? html`<p class="r-desc">${r.desc}</p>` : null}
           <div class="facts mt-m">
             <div class="fact"><b>${totalTime(r)} min</b><small>${r.time ? `${r.time[0]} prep. + ${r.time[1]} fuego` : 'en total'}</small></div>
@@ -141,7 +144,7 @@ export function RecipeScreen({ id, servings: s0, planned }) {
           <span class=${'ing-status ' + i.status}><${Icon} n=${STATUS_ICON[i.status]} s=${13} w=${2.6} /></span></button>`)}</div></div>
         <div class="sec-h mt-l"><h2>Preparación</h2></div>
         <div class="pad">${r.steps.map(([t, m], i) => html`<div class="step"><span class="n">${i + 1}</span><div style="flex:1;display:flex;flex-direction:column;gap:10px"><p>${t}</p>${m ? html`<${Timer} minutes=${m} />` : null}</div></div>`)}</div>
-        ${r.tip ? html`<div class="pad mt-m"><aside class=${'tipbox' + (mascotOn() ? ' with-pal' : '')} aria-label="Truco">${mascotOn() ? html`<${Mascot} kind="mochi" expr="wink" prop="cuchara" still className="pal" />` : html`<${Em} n="bombilla" s=${40} />`}<div><span class="tip-label">Truco para que rinda</span><p>${r.tip}</p></div></aside></div>` : null}
+        ${r.tip ? html`<div class="pad mt-m"><aside class=${'tipbox' + (mascotOn() && chosenKind() ? ' with-pal' : '')} aria-label="Truco">${mascotOn() && chosenKind() ? html`<${Mascot} kind=${chosenKind()} expr="wink" prop="cuchara" still className="pal" />` : html`<${Em} n="bombilla" s=${40} />`}<div><span class="tip-label">Truco para que rinda</span><p>${r.tip}</p></div></aside></div>` : null}
         ${(r.swaps && r.swaps.length) || (r.tools && r.tools.length) ? html`<details class="more pad mt-m"><summary>${r.swaps && r.swaps.length ? 'Utensilios y alternativas' : 'Utensilios'}</summary><div class="stack" style="gap:8px;padding-top:8px">
           ${r.tools && r.tools.length ? html`<p class="muted" style="font-size:14px"><b style="color:var(--ink)">Utensilios:</b> ${r.tools.join(', ').toLowerCase()}.</p>` : null}
           ${(r.swaps || []).map((s) => html`<p class="muted" style="font-size:14px"><b style="color:var(--ink)">Alternativa:</b> ${s}</p>`)}</div></details>` : null}
@@ -197,6 +200,10 @@ export function CollectionScreen({ id, q }) {
     title = `Con ${ING[k] ? ING[k].name.toLowerCase() : k}`; sub = 'Recetas que lo usan';
     list = recipesWith(k, 40);
   } else if (id === 'favoritas') { title = 'Tus favoritas'; list = search('', { fav: true }); sub = 'Guardadas con el corazón'; }
+  else if (id && id.startsWith('pais:')) {
+    const c = CUISINE[id.slice(5)];
+    if (c) { title = `Cocina ${c.adj}`; sub = c.name; list = byCountry(c.code); }
+  }
   else {
     const c = mainCollections().find((x) => x.id === id) || collections().find((x) => x.id === id);
     if (c) { title = c.title; sub = c.sub; list = c.list; }

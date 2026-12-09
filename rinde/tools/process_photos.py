@@ -1,8 +1,13 @@
-"""Download chosen Commons photos at 1280px, crop 4:3, write WebP (960 + 480) and credits.
-usage: process_photos.py picks.json out_img_dir credits_js
+"""Download chosen Commons photos at 1280px, crop 4:3, apply the common editorial grade (grade.py), write
+WebP (960 + 480) and credits.
+usage: process_photos.py picks.json out_img_dir credits_js [--force]   (--force: redo photos already written)
 picks.json: {"recipe-id": ["batch", candidate_index]} or [..., [left, top, right, bottom]] to frame the dish first"""
 import json, os, sys, io, re, time, html, urllib.request
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from grade import grade
+FORCE = '--force' in sys.argv
+sys.argv = [a for a in sys.argv if a != '--force']
 UA = "RindeImageCurator/1.0 (recipe app image curation)"
 S = os.path.dirname(os.path.abspath(sys.argv[1]))
 picks = json.load(open(sys.argv[1])); OUT = sys.argv[2]; CRED = sys.argv[3]
@@ -28,7 +33,7 @@ for slug, pick in sorted(picks.items()):
     if batch not in cands: cands[batch] = json.load(open(os.path.join(S, '..', batch, 'candidates.json')))
     c = cands[batch][slug][idx]
     lp = os.path.join(OUT, slug + '.webp')
-    if not os.path.exists(lp):
+    if FORCE or not os.path.exists(lp):
         orig = c['url'].split('?')[0]
         pre, rest = orig.split('/wikipedia/commons/', 1)
         name = rest.split('/')[-1]
@@ -42,6 +47,7 @@ for slug, pick in sorted(picks.items()):
         W, H = im.size; target = 4/3
         if W / H > target: nw = int(H * target); im = im.crop(((W-nw)//2, 0, (W-nw)//2+nw, H))
         else: nh = int(W / target); top = max(0, int((H-nh)*0.45)); im = im.crop((0, top, W, top+nh))
+        im = grade(im)
         im.resize((960, 720), Image.LANCZOS).save(lp, 'WEBP', quality=76, method=6)
         im.resize((480, 360), Image.LANCZOS).save(os.path.join(OUT, slug + '-s.webp'), 'WEBP', quality=72, method=6)
         time.sleep(8)

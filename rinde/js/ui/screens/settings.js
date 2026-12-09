@@ -204,7 +204,7 @@ export function CreditsScreen() {
   const photos = Object.entries(PHOTO_CREDITS || {});
   return html`<${Screen} title="Créditos y licencias">
     <div class="pad stack">
-      <div class="card flat"><b>Fotografías de recetas</b><p class="muted" style="font-size:14px;margin-top:4px">De Wikimedia Commons, con sus licencias libres. Recortadas y comprimidas para la app.</p></div>
+      <div class="card flat"><b>Fotografías de recetas</b><p class="muted" style="font-size:14px;margin-top:4px">De Wikimedia Commons, con sus licencias libres. Para la app se han recortado, se les ha aplicado el mismo ajuste de luz y color y se han comprimido.</p></div>
     </div>
     <div class="group mt-m" style="margin:12px var(--gutter) 0">${photos.map(([slug, c]) => { const r = getRecipe(slug); return html`<div class="li noicon"><div class="li-main"><div class="li-title" style="font-size:14px">${r ? r.short || r.name : slug}</div><div class="li-sub">${c.author || 'Autor desconocido'} · ${c.license}${c.url ? html` · <a href=${c.url} target="_blank" rel="noopener" style="color:var(--sage-ink)">origen</a>` : ''}</div></div></div>`; })}</div>
     <div class="pad stack mt-m">

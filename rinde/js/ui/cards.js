@@ -4,6 +4,7 @@ import { Img, Em, Icon, Tag, Ring } from './kit.js';
 import { push } from './nav.js';
 import { analyze, imgOf, totalTime, recipeState, whyLine } from '../domain/kitchen.js';
 import { TYPE_LABEL } from '../data/recipes.js';
+import { countryOf, flagSrc, cuisineName } from '../data/cuisines.js';
 import { toggleFav } from '../actions.js';
 import { money, monthName, dateShort } from '../core/util.js';
 import { leafFly } from './nav.js';
@@ -16,15 +17,17 @@ export function HaveLine({ a }) {
   return html`<span class="have some">Tienes ${a.have}/${a.needed}</span>`;
 }
 
-export function RecipeCard({ r, wide, servings, onOpen }) {
+export function RecipeCard({ r, wide, servings, onOpen, flag }) {
   const a = analyze(r, servings);
   const why = whyLine(r, a);
   const fav = recipeState(r.id).fav;
+  const c = flag ? countryOf(r) : null;
   return html`<button class=${cx('rcard press', wide && 'wide')} onClick=${onOpen || (() => push('recipe', { id: r.id }))}>
     <${Img} src=${imgOf(r)} alt="" fallback=${typeEmoji(r)}>
       <span class="icon-btn glass fav" role="button" aria-label=${fav ? 'Quitar de favoritas' : 'Guardar en favoritas'} onClick=${(e) => { e.stopPropagation(); if (toggleFav(r.id)) leafFly(1); }}>
         <${Icon} n=${fav ? 'heartFill' : 'heart'} s=${18} className=${fav ? 'up' : ''} />
       </span>
+      ${c ? html`<span class="rc-flag"><img src=${flagSrc(c)} alt="" />${cuisineName(c)}</span>` : null}
     </${Img}>
     <h4>${r.short || r.name}</h4>
     <div class="meta"><span><${Icon} n="clock" s=${14} />${totalTime(r)} min</span><span>${money(a.perServing)}/ración</span></div>

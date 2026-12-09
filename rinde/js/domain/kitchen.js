@@ -6,7 +6,8 @@ import { availableKeys, soonKeys, pantryItemForKey, pantryRows } from './pantry.
 import { ingredientPrice } from './products.js';
 import { toBase, scaleQty } from './units.js';
 import { norm, round2, by, now, rng, today, daysBetween } from '../core/util.js';
-import { countryOf } from '../data/cuisines.js';
+import { countryOf, CUISINE } from '../data/cuisines.js';
+import { PHOTO_CREDITS } from '../data/photo-credits.js';
 
 let memo = { v: -1 };
 function cached(key, fn) { const v = getVersion(); if (memo.v !== v) memo = { v }; if (!(key in memo)) memo[key] = fn(); return memo[key]; }
@@ -17,7 +18,8 @@ export function allRecipes() {
 export const getRecipe = (id) => RECIPE[id] || (S.userRecipes[id] ? { ...S.userRecipes[id], user: true } : null);
 export const recipeState = (id) => S.recipeState[id] || { id, fav: false, cooked: 0 };
 export const totalTime = (r) => (r.time ? r.time[0] + r.time[1] : 30);
-export const imgOf = (r, size = 's') => (r.img === false || r.user ? null : `img/r/${r.img || r.id}${size === 'l' ? '' : '-s'}.webp`);
+// only photos with their licence and author recorded are shown (photo-credits.js is written with the photos)
+export const imgOf = (r, size = 's') => (r.img === false || r.user || !PHOTO_CREDITS[r.img || r.id] ? null : `img/r/${r.img || r.id}${size === 'l' ? '' : '-s'}.webp`);
 
 // ---------------------------------------------------------------- cost
 const PLACEHOLDER_UNITS = { pizca: true };
@@ -89,9 +91,10 @@ export function analyze(recipe, servings) {
 // Everything the welcome interview asks is used here: diets and foods to avoid decide what is shown at all;
 // cuisines, cooking time, goals and "alto en proteínas / bajo en azúcar" decide the order.
 const DISLIKE_KEYS = {
-  champinon: ['champinon'], cebolla: ['cebolla'], berenjena: ['berenjena'], cilantro: ['cilantro'], huevo: ['huevo'],
-  pimiento: ['pimiento', 'piquillo', 'pimientos-congelados'], picante: ['guindilla'], legumbres: ['lentejas', 'garbanzos', 'alubias', 'fabada-lata'],
-  queso: ['queso-rallado', 'mozzarella', 'queso-crema', 'queso-lonchas', 'queso-tierno'], pescado: ['atun', 'pescado-blanco', 'salmon'],
+  champinon: ['champinon'], cebolla: ['cebolla', 'cebolleta'], berenjena: ['berenjena'], cilantro: ['cilantro'], huevo: ['huevo', 'mayonesa'],
+  pimiento: ['pimiento', 'piquillo', 'pimientos-congelados'], picante: ['guindilla', 'pasta-curry'],
+  legumbres: ['lentejas', 'garbanzos', 'alubias', 'fabada-lata', 'alubias-negras', 'alubias-rojas', 'lentejas-rojas'],
+  queso: ['queso-rallado', 'mozzarella', 'queso-crema', 'queso-lonchas', 'queso-tierno', 'queso-feta'], pescado: ['atun', 'pescado-blanco', 'salmon'],
   marisco: ['salpicon', 'gambas'], cerdo: ['cerdo-tacos', 'lomo-cerdo', 'chorizo', 'jamon', 'compango', 'bacon', 'fabada-lata'],
 };
 const LEGACY_DIETS = { vegana: ['vegano'], vegetariana: ['vegetariano'], singluten: ['singluten'], sinlactosa: ['sinlactosa'] };
@@ -252,23 +255,27 @@ export function collections() {
       { id: 'cuchara', title: 'Cuchara y guisos', sub: 'Legumbres, sopas y cremas', list: sortS(fit.filter((r) => (r.tags || []).includes('cuchara'))) },
       { id: 'pocos', title: 'Con 5 ingredientes o menos', sub: 'Sin complicaciones', list: sortS(fit.filter((r) => coreIngredients(r).length <= 5)) },
       { id: 'poco', title: 'Gastar poco', sub: 'Baratas y con 5 ingredientes o menos', list: fit.filter((r) => { if (r.type === 'postre') return false; const ps = analyze(r).perServing; return ps <= 0.6 || (ps <= 1 && coreIngredients(r).length <= 5); }).sort(by((r) => analyze(r).perServing)) },
-      { id: 'mundo', title: 'Vuelta al mundo', sub: 'Italia, México, India…', list: sortS(fit.filter((r) => !['casera', 'española', 'gallega', 'asturiana'].includes(r.cuisine))) },
+      { id: 'mundo', title: 'Vuelta al mundo', sub: 'De Cuba a Japón, pasando por la India', list: sortS(fit.filter((r) => !['casera', 'española', 'gallega', 'asturiana'].includes(r.cuisine))) },
       { id: 'tupper', title: 'Para llevar en tupper', sub: 'Cocinas una vez, comes dos', list: sortS(fit.filter((r) => (r.tags || []).includes('tupper'))) },
       { id: 'desayunos', title: 'Desayuno y merienda', sub: 'Para empezar el día o para media tarde', list: sortS(fit.filter((r) => r.meals.includes('desayuno') || r.meals.includes('merienda'))) },
-      { id: 'dulces', title: 'Dulces caseros', sub: 'Flan, natillas, bizcochos y más, hechos en casa', list: sortS(fit.filter((r) => r.type === 'postre')) },
+      { id: 'dulces', title: 'Dulces y postres', sub: 'Flan, natillas, crepes, bizcochos y más, hechos en casa', list: sortS(fit.filter((r) => r.type === 'postre')) },
     ];
     return cols.filter((c) => c.list.length > 0);
   });
 }
-/** The five ways into the recipe book, always shown (even when one is empty for now) */
-export const MAIN_COLLECTIONS = ['sin-compras', 'rapidas', 'poco', 'desayunos', 'dulces'];
+/** The four ways into the recipe book («¿Qué te apetece?»), always shown (even when one is empty for now) */
+export const MAIN_COLLECTIONS = ['rapidas', 'poco', 'desayunos', 'dulces'];
 export function mainCollections() {
   return cached('mainCols', () => {
     const all = collections();
-    const meta = { 'sin-compras': ['check', 'Sin comprar nada', 'Con lo que ya tienes'], rapidas: ['cronometro', 'En 20 minutos', 'Para días con prisa'], poco: ['hucha', 'Gastar poco', 'O con 5 ingredientes'], desayunos: ['cafe', 'Desayuno y merienda', 'Para empezar bien'], dulces: ['tarta', 'Dulces caseros', 'Hechos en casa'] };
+    const meta = { rapidas: ['cronometro', 'En 20 minutos', 'Para días con prisa'], poco: ['hucha', 'Gastar poco', 'Baratas y sencillas'], desayunos: ['cafe', 'Desayuno y merienda', 'Para empezar bien'], dulces: ['tarta', 'Dulces y postres', 'Hechos en casa'] };
     return MAIN_COLLECTIONS.map((id) => { const c = all.find((x) => x.id === id) || { id, list: [] }; const [em, title, sub] = meta[id]; return { ...c, id, em, title, short: sub, sub: c.sub || sub }; });
   });
 }
+/** Recipes of one country (code of cuisines.js) that suit this person, best first */
+export const byCountry = (code) => cached('country_' + code, () => allRecipes().filter((r) => countryOf(r) === code && fitsProfile(r)).sort(by((r) => score(r), -1)));
+/** Recipes from the cuisines chosen in the interview, best first */
+export const fromMyKitchens = () => cached('mykitchens', () => allRecipes().filter((r) => fromMyCuisines(r) && fitsProfile(r)).sort(by((r) => score(r), -1)));
 /** One short reason to cook it, for cards: "Tienes todo", "Aprovecha el plátano", "Solo 0,40 €/ración"… */
 export function whyLine(r, a = analyze(r)) {
   if (a.canCook && a.usesSoon.length) return { kind: 'have', text: `Aprovecha ${a.usesSoon[0].toLowerCase()}` };
@@ -299,7 +306,8 @@ export function search(q, f = {}) {
     if (f.veggie && !isVeggie(r)) return false;
     if (f.few && coreIngredients(r).length > 5) return false;
     if (words.length) {
-      const hay = norm(r.name + ' ' + (r.desc || '') + ' ' + r.ings.map(([k]) => (ING[k] ? ING[k].name : k)).join(' ') + ' ' + (r.type || ''));
+      const cu = CUISINE[countryOf(r)];
+      const hay = norm(r.name + ' ' + (r.desc || '') + ' ' + r.ings.map(([k]) => (ING[k] ? ING[k].name : k)).join(' ') + ' ' + (r.type || '') + (cu ? ` ${cu.name} ${cu.adj} ${cu.also}` : ''));
       if (!words.every((w) => hay.includes(w))) return false;
     }
     return true;
