@@ -12,18 +12,6 @@ export const PHOTO_CREDITS = {
 "license": "CC BY-SA 4.0",
 "url": "https://commons.wikimedia.org/wiki/File%3AAlb%C3%B3ndigas_en_salsa_con_patatas_fritas._Espa%C3%B1a.jpg"
 },
-"aloo-gobi": {
-"title": "Variation on Aloo Gobi (6575226121).jpg",
-"author": "Tom Ipri",
-"license": "CC BY-SA 2.0",
-"url": "https://commons.wikimedia.org/wiki/File%3AVariation_on_Aloo_Gobi_%286575226121%29.jpg"
-},
-"arepas-queso": {
-"title": "Arepa de huevo por dentro.jpg",
-"author": "Jdvillalobos",
-"license": "CC BY 3.0",
-"url": "https://commons.wikimedia.org/wiki/File%3AArepa_de_huevo_por_dentro.jpg"
-},
 "arroz-con-leche": {
 "title": "Arroz con leche espolvoreado con canela molida.jpg",
 "author": "Juan Emilio Prades Bel",
@@ -48,12 +36,6 @@ export const PHOTO_CREDITS = {
 "license": "CC BY-SA 2.5",
 "url": "https://commons.wikimedia.org/wiki/File%3AArroz-con-Pollo.jpg"
 },
-"baba-ganoush": {
-"title": "Baba ganoush closeup.jpg",
-"author": "avlxyz",
-"license": "CC BY-SA 2.0",
-"url": "https://commons.wikimedia.org/wiki/File%3ABaba_ganoush_closeup.jpg"
-},
 "bacalhau-bras": {
 "title": "Sintra (47851539671).jpg",
 "author": "MollySVH",
@@ -65,18 +47,6 @@ export const PHOTO_CREDITS = {
 "author": "BiHVolim",
 "license": "CC BY-SA 4.0",
 "url": "https://commons.wikimedia.org/wiki/File%3AStuffed_eggplant_%28Punjeni_patlid%C5%BEan%29.JPG"
-},
-"bibimbap": {
-"title": "Seoul Bibimbap (beef) - Time For Kimchi.jpg",
-"author": "Andy Li",
-"license": "CC0",
-"url": "https://commons.wikimedia.org/wiki/File%3ASeoul_Bibimbap_%28beef%29_-_Time_For_Kimchi.jpg"
-},
-"bifanas": {
-"title": "Cervejaria Ramiro (41171394540).jpg",
-"author": "Kent Wang from London, United Kingdom",
-"license": "CC BY-SA 2.0",
-"url": "https://commons.wikimedia.org/wiki/File%3ACervejaria_Ramiro_%2841171394540%29.jpg"
 },
 "bife-chimichurri": {
 "title": "Steak with Chimichurri Sauce (13316522335).jpg",
@@ -90,17 +60,65 @@ export const PHOTO_CREDITS = {
 "license": "CC BY 2.0",
 "url": "https://commons.wikimedia.org/wiki/File%3APound_cake%2C_September_2007_%28cropped%29.jpg"
 },
+"brigadeiros": {
+"title": "Brigadeiro.jpg",
+"author": "User Mayra (Maych) on Flickr",
+"license": "CC BY-SA 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ABrigadeiro.jpg"
+},
+"bulgogi": {
+"title": "Bulgogi (Marinated beef. Served with rice) - Kogi 2023-09-11.jpg",
+"author": "Andy Li",
+"license": "CC0",
+"url": "https://commons.wikimedia.org/wiki/File%3ABulgogi_%28Marinated_beef._Served_with_rice%29_-_Kogi_2023-09-11.jpg"
+},
+"cachapas": {
+"title": "Cachapa Con Queso e Mano.JPG",
+"author": "jonathan de Almeida",
+"license": "CC BY-SA 3.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ACachapa_Con_Queso_e_Mano.JPG"
+},
 "calabacines-rellenos": {
 "title": "Бродчиња од тиквички.jpg",
 "author": "Deodora333",
 "license": "CC BY-SA 4.0",
 "url": "https://commons.wikimedia.org/wiki/File%3A%D0%91%D1%80%D0%BE%D0%B4%D1%87%D0%B8%D1%9A%D0%B0_%D0%BE%D0%B4_%D1%82%D0%B8%D0%BA%D0%B2%D0%B8%D1%87%D0%BA%D0%B8.jpg"
 },
+"caldo-verde": {
+"title": "Caldo Verde.jpg",
+"author": "Michael",
+"license": "CC BY 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ACaldo_Verde.jpg"
+},
+"causa-limena": {
+"title": "Causa a la Limeña (48836160237).jpg",
+"author": "F Delventhal from Outside Washington, D.C., US",
+"license": "CC BY 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ACausa_a_la_Lime%C3%B1a_%2848836160237%29.jpg"
+},
+"cazuela-ave": {
+"title": "Cazuela de Ave 01.JPG",
+"author": "Marco Antonio Correa Flores",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ACazuela_de_Ave_01.JPG"
+},
 "cerdo-pimientos-arroz": {
 "title": "Pork stir-fried with black pepper (37000148695).jpg",
 "author": "NuCastiel from Bangkok, Thailand",
 "license": "CC BY 2.0",
 "url": "https://commons.wikimedia.org/wiki/File%3APork_stir-fried_with_black_pepper_%2837000148695%29.jpg"
+},
+"ceviche": {
+"title": "Ceviche de pescado (La Punta, Callao).jpg",
+"author": "Jorge G. Mori",
+"license": "Public domain",
+"url": "https://commons.wikimedia.org/wiki/File%3ACeviche_de_pescado_%28La_Punta%2C_Callao%29.jpg"
+},
+"ceviche-camaron": {
+"title": "Ceviche de camarón ecuatoriano.jpg",
+"author": "Ceibos",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ACeviche_de_camar%C3%B3n_ecuatoriano.jpg"
 },
 "champinones-ajillo": {
 "title": "Champiñones al ajillo (Madrid).jpg",
@@ -132,6 +150,12 @@ export const PHOTO_CREDITS = {
 "license": "CC BY-SA 2.0",
 "url": "https://commons.wikimedia.org/wiki/File%3AMon_Plaisir%2C_Covent_Garden%2C_London_%283717184145%29.jpg"
 },
+"crepes": {
+"title": "Crêpes à Lannion (38513).jpg",
+"author": "Syced",
+"license": "CC0",
+"url": "https://commons.wikimedia.org/wiki/File%3ACr%C3%AApes_%C3%A0_Lannion_%2838513%29.jpg"
+},
 "croquetas-huevo": {
 "title": "Croquetas Caseras (7068664101).jpg",
 "author": "Jonathan Pincas from Leon, Spain",
@@ -144,17 +168,47 @@ export const PHOTO_CREDITS = {
 "license": "CC BY-SA 4.0",
 "url": "https://commons.wikimedia.org/wiki/File%3ASimple_chana_masala.jpg"
 },
+"curry-tailandes": {
+"title": "Green Curry, Siam House, Paris 001.jpg",
+"author": "Guilhem Vellut from Paris, France",
+"license": "CC BY 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AGreen_Curry%2C_Siam_House%2C_Paris_001.jpg"
+},
+"cuscus-verduras": {
+"title": "Couscous aux légumes de saison, Sayada 27 mars 2017.jpg",
+"author": "Habib M'henni",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ACouscous_aux_l%C3%A9gumes_de_saison%2C_Sayada_27_mars_2017.jpg"
+},
+"dal": {
+"title": "Dal Tadka-Delhi.jpg",
+"author": "AugustineKajur",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ADal_Tadka-Delhi.jpg"
+},
 "empanada-atun": {
 "title": "Empanada gallega de caballa (1944px).jpg",
 "author": "Yoolian",
 "license": "CC0",
 "url": "https://commons.wikimedia.org/wiki/File%3AEmpanada_gallega_de_caballa_%281944px%29.jpg"
 },
+"empanadas-criollas": {
+"title": "Empanadas salteñas 2.jpg",
+"author": "Gonzalo Rivero",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AEmpanadas_salte%C3%B1as_2.jpg"
+},
 "ensalada-garbanzos": {
 "title": "Ensalada de Garbanzo - Barcelona.JPG",
 "author": "Tamorlan",
 "license": "CC BY 3.0",
 "url": "https://commons.wikimedia.org/wiki/File%3AEnsalada_de_Garbanzo_-_Barcelona.JPG"
+},
+"ensalada-griega": {
+"title": "Greek salad (5178297958).jpg",
+"author": "Geoff Peters from Vancouver, BC, Canada",
+"license": "CC BY 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AGreek_salad_%285178297958%29.jpg"
 },
 "ensalada-pasta": {
 "title": "Pasta salad closeup.JPG",
@@ -180,6 +234,18 @@ export const PHOTO_CREDITS = {
 "license": "CC BY-SA 2.0",
 "url": "https://commons.wikimedia.org/wiki/File%3AFabada_Asturiana_y_Compangu_%2813231802453%29.jpg"
 },
+"fattoush": {
+"title": "Fattoush 1.JPG",
+"author": "Miansari66",
+"license": "CC0",
+"url": "https://commons.wikimedia.org/wiki/File%3AFattoush_1.JPG"
+},
+"feijoada": {
+"title": "Feijoada completa.jpg",
+"author": "Andre Rebeiro",
+"license": "CC BY 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AFeijoada_completa.jpg"
+},
 "flan-huevo": {
 "title": "Crème au caramel 2.jpg",
 "author": "muriel amaury from France",
@@ -204,6 +270,12 @@ export const PHOTO_CREDITS = {
 "license": "CC BY 3.0",
 "url": "https://commons.wikimedia.org/wiki/File%3AHomemade_cheeseburger.jpg"
 },
+"huevos-pericos": {
+"title": "Arepa perico.jpg",
+"author": "Pequeño mar",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AArepa_perico.jpg"
+},
 "huevos-rotos": {
 "title": "Huevos rotos - Madrid.JPG",
 "author": "Tamorlan",
@@ -222,6 +294,12 @@ export const PHOTO_CREDITS = {
 "license": "CC BY 2.0",
 "url": "https://commons.wikimedia.org/wiki/File%3AQuick_Lentils_with_Chorizo_%287017166123%29.jpg"
 },
+"locro-papa": {
+"title": "Locro de papa.jpg",
+"author": "J. Miers - User: (WT-shared) Jtesla16 at wts wikivoyage",
+"license": "CC BY-SA 3.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ALocro_de_papa.jpg"
+},
 "lomo-empanado": {
 "title": "2017-05-28 Wiener Schnitzel mit Pommes frites anagoria.jpg",
 "author": "Anagoria",
@@ -233,6 +311,12 @@ export const PHOTO_CREDITS = {
 "author": "Juan Emilio Prades Bel",
 "license": "CC BY-SA 4.0",
 "url": "https://commons.wikimedia.org/wiki/File%3ALomo_de_cerdo_a_la_brasa.jpg"
+},
+"lomo-saltado": {
+"title": "Lomo saltado, a Peruvian dish.jpg",
+"author": "AngieSP",
+"license": "CC BY 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3ALomo_saltado%2C_a_Peruvian_dish.jpg"
 },
 "macarrones-gratinados": {
 "title": "Macarrones gratinados - Javier Leiva.jpg",
@@ -252,17 +336,71 @@ export const PHOTO_CREDITS = {
 "license": "CC BY-SA 4.0",
 "url": "https://commons.wikimedia.org/wiki/File%3APlain_vanilla_muffin_in_Tuntorp.jpg"
 },
+"mangu": {
+"title": "Dominican Mangu.jpg",
+"author": "Ll1324",
+"license": "CC0",
+"url": "https://commons.wikimedia.org/wiki/File%3ADominican_Mangu.jpg"
+},
+"menemen": {
+"title": "Menemen in a sahan.jpg",
+"author": "E4024",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AMenemen_in_a_sahan.jpg"
+},
+"milanesa-napolitana": {
+"title": "Milanesa napolitana con papas fritas rodajas de tomate y orégano.jpg",
+"author": "www.flickr.com/photos/viajescangrejo/",
+"license": "CC BY 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AMilanesa_napolitana_con_papas_fritas_rodajas_de_tomate_y_or%C3%A9gano.jpg"
+},
 "mini-pizzas": {
 "title": "Pizza toast, at Gusto.jpg",
 "author": "Lombroso",
 "license": "CC BY-SA 3.0",
 "url": "https://commons.wikimedia.org/wiki/File%3APizza_toast%2C_at_Gusto.jpg"
 },
+"moqueca": {
+"title": "Moqueca Bahiana (232340163).jpeg",
+"author": "Bhasker Thodla",
+"license": "CC BY 3.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AMoqueca_Bahiana_%28232340163%29.jpeg"
+},
 "natillas": {
 "title": "Natilla, postre popular de la gastronomia española.jpg",
 "author": "Juan Emilio Prades Bel",
 "license": "CC BY-SA 4.0",
 "url": "https://commons.wikimedia.org/wiki/File%3ANatilla%2C_postre_popular_de_la_gastronomia_espa%C3%B1ola.jpg"
+},
+"oyakodon": {
+"title": "Oyakodon 003.jpg",
+"author": "Ocdp",
+"license": "CC0",
+"url": "https://commons.wikimedia.org/wiki/File%3AOyakodon_003.jpg"
+},
+"pabellon-criollo": {
+"title": "Pabellón Criollo Venezolano 1.jpg",
+"author": "Byfreddygutierrez",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3APabell%C3%B3n_Criollo_Venezolano_1.jpg"
+},
+"pad-kra-pao": {
+"title": "Kao Rad Pad Kra-pao with chicken and fried egg - Unithai 2025-07-30.jpg",
+"author": "Andy Li",
+"license": "CC0",
+"url": "https://commons.wikimedia.org/wiki/File%3AKao_Rad_Pad_Kra-pao_with_chicken_and_fried_egg_-_Unithai_2025-07-30.jpg"
+},
+"pad-thai": {
+"title": "Pad Thai Noodles - Little Thai, Brighton 2024-03-21.jpg",
+"author": "Andy Li",
+"license": "CC0",
+"url": "https://commons.wikimedia.org/wiki/File%3APad_Thai_Noodles_-_Little_Thai%2C_Brighton_2024-03-21.jpg"
+},
+"pajeon": {
+"title": "Pajeon (spring onion pancake) - Kogi, Brighton.jpg",
+"author": "Andy Li",
+"license": "CC0",
+"url": "https://commons.wikimedia.org/wiki/File%3APajeon_%28spring_onion_pancake%29_-_Kogi%2C_Brighton.jpg"
 },
 "pan-tomate": {
 "title": "Típico pan con tomate (La Barona, Castellón).jpg",
@@ -282,6 +420,12 @@ export const PHOTO_CREDITS = {
 "license": "CC BY 2.0",
 "url": "https://commons.wikimedia.org/wiki/File%3APasta_primavera_%281%29_%28cropped%29.jpg"
 },
+"pastel-choclo": {
+"title": "Pastel de choclo.jpg",
+"author": "Paloma Baytelman from Santiago, Chile",
+"license": "CC BY-SA 2.0",
+"url": "https://commons.wikimedia.org/wiki/File%3APastel_de_choclo.jpg"
+},
 "patatas-chorizo": {
 "title": "Plato de patatas a la riojana 2.jpg",
 "author": "Artistosteles",
@@ -293,6 +437,12 @@ export const PHOTO_CREDITS = {
 "author": "PattayaPatrol",
 "license": "CC BY-SA 4.0",
 "url": "https://commons.wikimedia.org/wiki/File%3ADFC_4623_Sweet_and_savory_stir-fried_chicken_with_colorful_bell_peppers_onions_and_a_side_salad_-_a_perfect_Thai_comfort_meal_in_Pattaya.jpg"
+},
+"picadillo-habanera": {
+"title": "Picadillo habanero à La Bodeguite Cubana (mai 2022).jpg",
+"author": "Benoît Prieur",
+"license": "CC0",
+"url": "https://commons.wikimedia.org/wiki/File%3APicadillo_habanero_%C3%A0_La_Bodeguite_Cubana_%28mai_2022%29.jpg"
 },
 "piquillos-rellenos": {
 "title": "Pimientos del piquillo rellenos en cazuela.jpg",
@@ -312,11 +462,35 @@ export const PHOTO_CREDITS = {
 "license": "CC BY 4.0",
 "url": "https://commons.wikimedia.org/wiki/File%3AVegetable_pizza_food.jpg"
 },
+"pollo-curry": {
+"title": "Homemade chicken tikka masala.jpg",
+"author": "Rezwalker",
+"license": "CC BY-SA 3.0",
+"url": "https://commons.wikimedia.org/wiki/File%3AHomemade_chicken_tikka_masala.jpg"
+},
+"pollo-guisado": {
+"title": "\"Rostit\",ajadas de pollo guisado con cebolla.jpg",
+"author": "Juan Emilio Prades Bel",
+"license": "CC BY 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3A%22Rostit%22%2Cajadas_de_pollo_guisado_con_cebolla.jpg"
+},
 "pollo-horno-patatas": {
 "title": "Chicken leg quarter 20260412 145303.jpg",
 "author": "Vauia Rex",
 "license": "CC0",
 "url": "https://commons.wikimedia.org/wiki/File%3AChicken_leg_quarter_20260412_145303.jpg"
+},
+"pollo-teriyaki": {
+"title": "Chicken teriyaki 20220503 122449.jpg",
+"author": "GALAXY 2018 A7",
+"license": "CC0",
+"url": "https://commons.wikimedia.org/wiki/File%3AChicken_teriyaki_20220503_122449.jpg"
+},
+"porotos-granados": {
+"title": "Porotos granados (Chilean bean stew).jpg",
+"author": "E4024",
+"license": "CC BY-SA 4.0",
+"url": "https://commons.wikimedia.org/wiki/File%3APorotos_granados_%28Chilean_bean_stew%29.jpg"
 },
 "porridge-platano": {
 "title": "Porrrrrrage.jpg",
@@ -329,6 +503,12 @@ export const PHOTO_CREDITS = {
 "author": "Juan Emilio Prades Bel",
 "license": "CC BY 4.0",
 "url": "https://commons.wikimedia.org/wiki/File%3APotaje_de_garbanzos_con_pulpo._Gastronom%C3%ADa_espa%C3%B1ola.jpg"
+},
+"quiche-lorraine": {
+"title": "Quiche lorraine 04.jpg",
+"author": "Arnaud 25",
+"license": "CC0",
+"url": "https://commons.wikimedia.org/wiki/File%3AQuiche_lorraine_04.jpg"
 },
 "revuelto-piquillos": {
 "title": "Revuelto de huevos con verduras tiernas y jamón serrano.jpg",
