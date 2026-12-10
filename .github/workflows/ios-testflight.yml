@@ -20,11 +20,11 @@ on:
       runner:
         description: 'Mac de GitHub. Si se queda «En cola» y se cancela, prueba otro'
         type: choice
-        default: macos-15
+        default: macos-15-intel
         options:
+          - macos-15-intel
           - macos-15
           - macos-26
-          - macos-15-intel
           - macos-26-intel
 
 permissions:
@@ -37,7 +37,9 @@ concurrency:
 jobs:
   testflight:
     name: Compilar, firmar y subir
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    # Intel by default: since November 2026 GitHub's Apple-silicon Macs often never come online
+    # (the job waits 15 minutes and is cancelled), while the Intel ones keep working.
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
@@ -48,8 +50,8 @@ jobs:
           cache: npm
           cache-dependency-path: rinde-app/package-lock.json
 
-      # Apple only accepts apps built with Xcode 26 or newer; the macos-15 image ships Xcode 16 as default,
-      # so pick the newest installed Xcode 26+ explicitly.
+      # Apple only accepts apps built with Xcode 26 or newer; the macos-15 images ship Xcode 16 as default,
+      # so pick the newest installed Xcode 26+ explicitly (26.3 on macos-15-intel).
       - name: Elegir Xcode
         run: |
           x=$(ls -d /Applications/Xcode_[0-9]*.app 2>/dev/null | grep -E 'Xcode_[0-9]+(\.[0-9]+)*\.app$' \

@@ -42,7 +42,20 @@ redact() {
     done
   done
 }
-show() { redact; grep -E "error:|Error:" "$1" | head -40 || true; echo "--- últimas líneas de $(basename "$1") ---"; tail -n 40 "$1"; }
+# Prints the Xcode errors of a log. On GitHub the first ones also become annotations, which show up
+# in the run summary (and through the API) without opening the log.
+show() { # $1 = log file, $2 = error | warning
+  redact
+  local errs
+  errs=$(grep -E "error:|Error:" "$1" | head -40 || true)
+  [ -z "$errs" ] || printf '%s\n' "$errs"
+  if on_github && [ -n "$errs" ]; then
+    printf '%s\n' "$errs" | head -5 | cut -c1-400 | sed 's/%/%25/g' |
+      while IFS= read -r line; do echo "::${2:-error} title=$(basename "$1")::$line"; done
+  fi
+  echo "--- últimas líneas de $(basename "$1") ---"
+  tail -n 40 "$1"
+}
 
 rm -rf "$WORK/asc" "$ARCHIVE" "$WORK/export"
 mkdir -p "$WORK/asc" "$LOG_DIR"
@@ -155,9 +168,10 @@ for s in "${STRATEGIES[@]}"; do
   if ! archive "archive-$s.log" $(args_for "$s"); then
     if signing_problem "$LOG_DIR/archive-$s.log" && [ "$s" != automatic ]; then
       warn "Xcode no aceptó compilar la app $(describe "$s"); pruebo de otra forma."
+      show "$LOG_DIR/archive-$s.log" warning
       continue
     fi
-    show "$LOG_DIR/archive-$s.log"
+    show "$LOG_DIR/archive-$s.log" error
     fail "No se pudo compilar la app. El detalle está arriba y en los registros de Xcode."
   fi
   tail -n 3 "$LOG_DIR/archive-$s.log"
@@ -177,10 +191,10 @@ for s in "${STRATEGIES[@]}"; do
     exit 0
   fi
   if account_problem "$LOG_DIR/upload-$s.log" || [ "$s" = automatic ]; then
-    show "$LOG_DIR/upload-$s.log"
+    show "$LOG_DIR/upload-$s.log" error
     fail "Apple no aceptó la subida. El detalle está arriba; busca el mensaje en «Problemas frecuentes» de la guía."
   fi
   warn "Apple no pudo firmar la app compilada $(describe "$s"); pruebo de otra forma."
-  show "$LOG_DIR/upload-$s.log"
+  show "$LOG_DIR/upload-$s.log" warning
 done
 fail "No se pudo firmar la app de ninguna forma. Pasa los registros de Xcode para revisarlo."

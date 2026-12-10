@@ -99,9 +99,9 @@ En el repositorio de GitHub, entra en Settings → Secrets and variables → Act
 1. El flujo tiene que estar en la rama `main` (ya lo está). Si cambia, hay que fusionar antes la PR con los cambios.
 2. En GitHub, ve a la pestaña **Actions** → **iPhone · subir a TestFlight** → **Run workflow**.
    - Deja la versión vacía para usar la de `rinde-app/package.json` (ahora 1.0.0).
-   - En «Mac de GitHub» deja `macos-15`, que es el que suele estar libre. El flujo elige solo el Xcode más reciente que tenga ese Mac (Apple exige Xcode 26 o posterior).
+   - En «Mac de GitHub» deja `macos-15-intel`. Desde noviembre de 2026 los Mac de GitHub con chip de Apple (`macos-15`, `macos-26`) a menudo no llegan a arrancar, y los Intel sí. El flujo elige solo el Xcode más reciente que tenga ese Mac (Apple exige Xcode 26 o posterior).
    - Pulsa Run workflow.
-3. Tarda entre 10 y 20 minutos. En repositorios públicos, los Mac de GitHub Actions son gratuitos.
+3. Tarda entre 15 y 30 minutos (los Mac Intel son algo más lentos). En repositorios públicos, los Mac de GitHub Actions son gratuitos.
 4. Si termina en verde, la app aparece en App Store Connect → Rinde → **TestFlight** cuando Apple acaba de procesarla, normalmente en menos de 30 minutos. Te llegará un correo.
 5. Si falla:
    - abre la ejecución, mira el paso en rojo y descarga el artefacto **registros-xcode**;
@@ -215,7 +215,7 @@ La app de la tienda lleva su propia copia de la web: **los cambios de `rinde/` n
 
 | Mensaje | Qué hacer |
 | --- | --- |
-| Se queda «En cola» y se cancela con `The job was not acquired by Runner…` | GitHub no tenía Macs libres. Vuelve a lanzarlo eligiendo otro en «Mac de GitHub» (`macos-15-intel`, `macos-26`…) o sube la app con [Codemagic](#si-github-no-tiene-macs-libres-subirla-con-codemagic). |
+| Se queda «En cola» y se cancela con `The job was not acquired by Runner…` | GitHub no consiguió un Mac. Vuelve a lanzarlo (suele funcionar al segundo o tercer intento), con `macos-15-intel` en «Mac de GitHub», o sube la app con [Codemagic](#si-github-no-tiene-macs-libres-subirla-con-codemagic). |
 | `Este Mac no tiene Xcode 26 o posterior` / `Este Mac usa Xcode 16…` | En GitHub, vuelve a lanzarlo eligiendo `macos-26` en «Mac de GitHub». |
 | `Faltan estos datos: …` | Falta algún secreto (GitHub, paso 5) o alguna variable del grupo `testflight` (Codemagic). Los nombres tienen que ser exactos. |
 | `… no parece un Team ID`, `… el ID de una clave` o `… un ID de emisor` | Ese dato está mal copiado. Vuelve a pegarlo sin espacios. |
