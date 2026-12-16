@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Página no encontrada</title>
+  <script>
+    // lovi usa rutas reales (/Claudecod/lovi/hoy). GitHub Pages no las conoce, así que las
+    // reenviamos a la app como ?/hoy; lovi/index.html recupera la ruta. El resto del sitio no cambia.
+    (function (l) {
+      var m = l.pathname.match(/^\/claudecod\/lovi(?:\/(.*))?$/i);
+      if (!m) return;
+      var rest = (m[1] || '').replace(/&/g, '~and~');
+      var query = l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '';
+      l.replace('/Claudecod/lovi/?/' + rest + query + l.hash);
+    })(window.location);
+  </script>
+  <style>body{font-family:system-ui,sans-serif;text-align:center;padding:4rem 1rem;color:#333}</style>
+</head>
+<body>
+  <h1>404</h1>
+  <p>Esta página no existe.</p>
+  <p><a href="/Claudecod/">Volver al inicio</a></p>
+</body>
+</html>

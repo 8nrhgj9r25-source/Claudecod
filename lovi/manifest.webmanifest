@@ -1,0 +1,19 @@
+{
+  "name": "lovi",
+  "short_name": "lovi",
+  "description": "Vuestro espacio privado: cuánto cariño sentís, preguntas, notas y momentos.",
+  "lang": "es-ES",
+  "dir": "ltr",
+  "start_url": "./hoy",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFDBDB",
+  "theme_color": "#FFDBDB",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
