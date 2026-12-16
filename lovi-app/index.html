@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#FFDBDB" />
+    <meta name="color-scheme" content="light" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="lovi" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>lovi</title>
+    <script>
+      // GitHub Pages: el 404.html de la raíz del sitio reenvía las rutas profundas (p. ej. /hoy) como ?/hoy.
+      // Aquí se recupera la ruta original antes de que arranque la app; en cualquier otro servidor no hace nada.
+      (function (l) {
+        if (l.search.slice(0, 2) !== '?/') return;
+        var q = l.search.slice(2).split('&').map(function (s) { return s.replace(/~and~/g, '&'); });
+        var path = q.shift();
+        history.replaceState(null, '', l.pathname.replace(/\/?$/, '/') + path + (q.length ? '?' + q.join('&') : '') + l.hash);
+      })(window.location);
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>lovi necesita JavaScript para funcionar.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

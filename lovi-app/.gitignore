@@ -1,0 +1,22 @@
+node_modules
+dist
+dist-e2e
+dist-capturas
+# Configuración local del entorno de desarrollo (rutas propias de cada máquina)
+.claude/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+coverage
+test-results
+playwright-report
+# Material de referencia: nunca dentro del repositorio
+*.mp4
+*.mov
+indice.csv
+fotogramas/
+frames/
+supabase/.temp
+supabase/.branches
