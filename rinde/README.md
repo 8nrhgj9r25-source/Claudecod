@@ -139,8 +139,12 @@ tools/                  build.mjs (service worker, placa de apertura, versión p
                         y para el iPhone), make-icons.mjs, splash.mjs, sprite y fotos:
                         commons_candidates.py (busca fotos con licencia libre en Wikimedia Commons
                         y hace hojas de contactos), process_photos.py (descarga las elegidas,
-                        recorta a 4:3, aplica grade.py y anota autor y licencia)
+                        recorta a 4:3, aplica grade.py y anota autor y licencia), arte.py
+                        (convierte las imágenes generadas con fondo magenta en recortes WebP,
+                        corta las hojas de poses, alinea parpadeos y prepara los vídeos)
 ```
+
+`python3 tools/arte.py ../arte-nuevo/ --preview` procesa de una vez lo que se genere con el kit de imágenes: quita el fondo magenta con bordes suaves y sin halo, corta las hojas de 9, 12 o 16 figuras aunque no estén en una rejilla exacta, pega el parpadeo, la boca cerrada y el guiño sobre el retrato para que encajen al píxel, recorta escenarios y fotos de recetas, y convierte cada vídeo en un MP4 con el color arriba y la transparencia abajo (se reproduce con transparencia también en iPhone). Los nombres de archivo dicen qué es cada cosa (`copito-heroe`, `chapi-poses`, `receta-fabada`…). Con `--preview` deja `arte-revision.jpg` con todos los recortes sobre fondo claro y oscuro.
 
 `node tools/build.mjs` regenera `sw.js` con la lista de archivos y su huella. Con `--artifact` prepara la versión para publicar como página de Claude en `dist-artifact/`, y con `--app` la de la App Store en `../rinde-app/www`.
 
