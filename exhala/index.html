@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Exhala">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="Deja el vapeo calada a calada">
+  <title>Exhala</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Onboarding: each step is rendered into #obBody by js/onboarding.js -->
+    <section id="onboarding" class="screen ob" hidden>
+      <header class="ob-top">
+        <button class="round-btn" id="obBack" aria-label="Atrás"></button>
+      </header>
+      <div class="ob-body" id="obBody"></div>
+      <footer class="ob-foot" id="obFoot">
+        <button class="btn" id="obNext">Continuar</button>
+        <button class="btn-link" id="obAlt" hidden></button>
+      </footer>
+    </section>
+
+    <!-- Main app: tabs rendered by js/screens.js -->
+    <section id="main" class="screen main" hidden>
+      <div class="pages">
+        <div class="page" id="page-today" data-tab="today"></div>
+        <div class="page" id="page-plan" data-tab="plan" hidden></div>
+        <div class="page" id="page-badges" data-tab="badges" hidden></div>
+        <div class="page" id="page-jar" data-tab="jar" hidden></div>
+        <div class="page" id="page-squad" data-tab="squad" hidden></div>
+      </div>
+      <button class="sos-fab" id="sosFab" aria-label="SOS">SOS</button>
+      <nav class="tabbar" id="tabbar"></nav>
+    </section>
+
+    <!-- Overlays -->
+    <section id="sos" class="sos" hidden></section>
+    <section id="celebrate" class="celebrate" hidden></section>
+    <div id="sheetWrap" class="sheet-wrap" hidden>
+      <div class="sheet-scrim" id="sheetScrim"></div>
+      <div class="sheet" id="sheet"></div>
+    </div>
+    <div id="toast" class="toast" hidden></div>
+    <canvas id="confetti" class="confetti"></canvas>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/onboarding.js"></script>
+  <script src="js/screens.js"></script>
+  <script src="js/sos.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

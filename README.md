@@ -5,6 +5,7 @@
 | **Rinde** | [`rinde/`](rinde/) | Tu compra, todo el mes: presupuesto, tickets, despensa, recetas, menú, precios y retos. Evolución de Compra mensual. |
 | **Rinde para iPhone** | [`rinde-app/`](rinde-app/) | La misma app de Rinde como app nativa para la App Store (Capacitor). Guía: [`rinde-app/GUIA-APP-STORE.md`](rinde-app/GUIA-APP-STORE.md). |
 | **lovi** | [`lovi-app/`](lovi-app/) (código) · [`lovi/`](lovi/) (demo compilada) | App privada para parejas: ¿cuánto cariño sientes ahora mismo? Demo: https://8nrhgj9r25-source.github.io/Claudecod/lovi/ |
+| **Exhala** | [`exhala/`](exhala/) | Deja el vapeo calada a calada: ritmo diario, plan de 50 días, SOS de respiración, insignias, hucha y grupo. Tema blanco y azul marino. |
 | **Browine** | raíz | App de hidratación con un carpincho surfista. |
 
 ---
