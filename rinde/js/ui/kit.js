@@ -2,7 +2,8 @@
 import { html, useState, useEffect, useRef, useMemo, cx } from './h.js';
 import { Icon } from './icons.js';
 import { emojiBg, back, closeSheet, nav } from './nav.js';
-import { mascotSVG, stageFor, isCompanion } from '../mascot/art.js';
+import { mascotSVG, stageFor, isCompanion, extrasSVG, MASCOTS } from '../mascot/art.js';
+import { artFor, markFailed, FX_OVER_ART, objectArt, cartArt } from '../mascot/assets.js';
 import { reducedMotion, react } from './motion.js';
 import { play } from '../core/sound.js';
 import { meta } from '../core/store.js';
@@ -38,14 +39,44 @@ export function Img({ src, alt = '', fallback = 'plato', className = '', eager =
 }
 
 export const chosenKind = () => { const k = meta().mascot.kind; return isCompanion(k) ? k : null; };
-export function Mascot({ kind, expr = 'happy', pose, wear, stage, prop, still, className = '', size, onClick, arms, shadow }) {
+/**
+ * A companion. Uses its felt illustration when there is one for this mood (see mascot/assets.js) and the drawn
+ * SVG otherwise: with accessories, with drawn props, with `drawn`, with the illustrations turned off, or as soon
+ * as a picture fails to load. `act` asks for one of the nine action pictures (ticket, cesta, caja, hucha,
+ * corazon, campana, olla, trofeo, calendario) and falls back to `expr`.
+ */
+export function Mascot({ kind, expr = 'happy', pose, wear, stage, prop, act, still, className = '', size, onClick, arms, shadow, drawn }) {
   const m = meta().mascot;
   const k = isCompanion(kind) ? kind : chosenKind() || 'copito';
   const w = wear || m.wear || [];
-  const st = stage || stageFor(levelInfo().level);
   const anim = m.animations !== false && !still;
+  const [, setFails] = useState(0);
+  const art = drawn || arms === false ? null : artFor(k, { expr, pose, prop, wear: w, act });
+  if (art) return html`<${MascotArt} k=${k} art=${art} expr=${expr} anim=${anim} className=${className} size=${size} onClick=${onClick} shadow=${shadow} onFail=${() => setFails((n) => n + 1)} />`;
+  return html`<${MascotDrawn} k=${k} expr=${expr} pose=${pose} w=${w} stage=${stage} prop=${prop} anim=${anim} className=${className} size=${size} onClick=${onClick} arms=${arms} shadow=${shadow} />`;
+}
+function MascotDrawn({ k, expr, pose, w, stage, prop, anim, className, size, onClick, arms, shadow }) {
+  const st = stage || stageFor(levelInfo().level);
   const svg = useMemo(() => mascotSVG(k, { expr, pose, wear: w, stage: st, prop, still: !anim, arms, shadow }), [k, expr, pose, w.join(','), st, prop, anim, arms, shadow]);
   return html`<div class=${'mbox ' + className} style=${size ? `width:${size}px;height:${size}px` : ''} onClick=${onClick} dangerouslySetInnerHTML=${{ __html: svg }}></div>`;
+}
+// the picture is 512 px with a 256 px copy: the browser picks by the slot it fills (sizes="auto" where supported)
+function MascotArt({ k, art, expr, anim, className, size, onClick, shadow, onFail }) {
+  const [blinkOk, setBlinkOk] = useState(true);
+  const sizes = size ? `${size}px` : 'auto, 150px';
+  const set = (src) => `${src.replace(/\.webp$/, '-s.webp')} 256w, ${src} 512w`;
+  const fx = FX_OVER_ART.includes(expr) ? extrasSVG(expr) : '';
+  const fail = () => { markFailed(art.src); onFail(); };
+  return html`<div class=${'mbox ' + className} style=${size ? `width:${size}px;height:${size}px` : ''} onClick=${onClick}>
+    <div class=${`mascot mart m-${k} e-${expr} a-${art.name}${anim ? '' : ' still'}`} role="img" aria-label=${MASCOTS[k].name}>
+      ${shadow !== false ? html`<span class="m-shadow" aria-hidden="true"></span>` : null}
+      <span class="m-body">
+        <img class="ma-img" src=${art.src} srcset=${set(art.src)} sizes=${sizes} alt="" decoding="async" loading="lazy" draggable="false" onError=${fail} />
+        ${art.blink && anim && blinkOk ? html`<img class="ma-blink" src=${art.blink} srcset=${set(art.blink)} sizes=${sizes} alt="" decoding="async" loading="lazy" draggable="false" onError=${() => setBlinkOk(false)} />` : null}
+      </span>
+      ${fx ? html`<svg class="ma-fx" viewBox="0 0 200 200" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: fx }}></svg>` : null}
+    </div>
+  </div>`;
 }
 
 // what each companion does now and then when left alone: [expression, pose, movement, ms]
@@ -191,14 +222,33 @@ export function CountUp({ value, format = money, ms = 700 }) {
   return html`<span>${format(Math.round(v * 100) / 100)}</span>`;
 }
 
-export function Empty({ kind, expr = 'calm', title, text, children, emoji }) {
+export function Empty({ kind, expr = 'calm', act, obj = 'cesta', title, text, children, emoji }) {
   const m = meta().mascot;
   const showMascot = isCompanion(m.kind) && m.visible !== false;
+  const felt = !emoji && objectArt(obj);
   return html`<div class="empty">
-    ${showMascot && !emoji ? html`<${Mascot} kind=${kind} expr=${expr} />` : html`<${Em} n=${emoji || 'cesta'} s=${84} />`}
+    ${showMascot && !emoji ? html`<${Mascot} kind=${kind} expr=${expr} act=${act} />` : felt ? html`<${Obj} name=${obj} size=${96} />` : html`<${Em} n=${emoji || 'cesta'} s=${84} />`}
     <h3>${title}</h3>${text && html`<p>${text}</p>`}
     ${children && html`<div class="btn-row" style="justify-content:center;margin-top:6px;width:100%">${children}</div>`}
   </div>`;
+}
+
+/** The companion with its felt cart ('saludo': sitting in it and waving · 'carrera': running with it);
+ *  the drawn companion with `expr` if the picture is off or fails */
+export function CartPic({ kind, which = 'saludo', height = 180, expr = 'celebrate', className = '' }) {
+  const [bad, setBad] = useState(false);
+  const k = isCompanion(kind) ? kind : chosenKind() || 'copito';
+  const c = !bad && cartArt(k, which);
+  if (!c) return html`<${Mascot} kind=${k} expr=${expr} size=${Math.round(height * 0.8)} className=${className} />`;
+  return html`<img class=${'cart-pic ' + className} src=${c.src} srcset=${`${c.small} 330w, ${c.src} 660w`} sizes=${`${Math.round(height * 0.92)}px`} style=${`height:${height}px`} alt=${`${MASCOTS[k].name} con el carro`} decoding="async" draggable="false" onError=${() => { markFailed(c.src); setBad(true); }} />`;
+}
+
+/** A felt object (img/objetos), with an emoji as fallback */
+export function Obj({ name, size = 64, emoji, className = '' }) {
+  const [bad, setBad] = useState(false);
+  const src = !bad && objectArt(name);
+  if (!src) return html`<${Em} n=${emoji || name} s=${size * 0.86} className=${className} />`;
+  return html`<img class=${'obj ' + className} src=${src} width=${size} height=${size} alt="" aria-hidden="true" decoding="async" loading="lazy" draggable="false" onError=${() => { markFailed(src); setBad(true); }} />`;
 }
 
 export function Notice({ kind = '', icon = 'info', children }) {

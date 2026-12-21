@@ -274,7 +274,7 @@ export function TicketScreen() {
       <button class="btn block" disabled=${text.trim().length < 6} onClick=${() => run('text')}>Leer texto</button>
     </div></div>` : null}
     ${step === 'processing' ? html`<div class="proc">
-      ${img ? html`<div class="scanline"><img src=${img} alt="" /></div>` : html`<${Mascot} expr="think" />`}
+      ${img ? html`<div class="scanline"><img src=${img} alt="" /></div>` : html`<${Mascot} expr="think" act="ticket" />`}
       <div><b style="font-size:18px">${prog.text || 'Leyendo…'}</b>${prog.progress != null ? html`<p class="muted num">${Math.round(prog.progress * 100)} %</p>` : null}</div>
       ${prog.progress != null ? html`<div style="width:220px"><div class="meter thin"><i style=${`width:${Math.round(prog.progress * 100)}%`}></i></div></div>` : null}
       <button class="btn ghost small" onClick=${() => { ctl.current && ctl.current.abort(); setStep('source'); }}>Cancelar</button>

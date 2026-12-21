@@ -3,7 +3,8 @@
 // still, apart from a gentle sway. ramaSVG(kind, { mirror }) → SVG markup (viewBox 0 0 200 200).
 //   citricos / tomates grow from the top-left corner (mirror → top-right)
 //   fresas / zanahorias grow from the bottom-left corner (mirror → bottom-right)
-import { html } from './h.js';
+import { html, useState } from './h.js';
+import { branchArt, markFailed } from '../mascot/assets.js';
 
 const LEAF = 'M0 0C14 -11 34 -11 48 0C34 11 14 11 0 0Z', LEAF_H = 'M0 0C14 -11 34 -11 48 0Z';
 const LOBED = 'M0 0C5 -8 11 -9 15 -5C19 -11 27 -11 31 -5C35 -9 43 -8 48 0C43 8 35 9 31 5C27 11 19 11 15 5C11 9 5 8 0 0Z';
@@ -49,7 +50,15 @@ export function ramaSVG(kind = 'citricos', { mirror = false } = {}) {
   return `<svg viewBox="0 0 200 200" class="rama-svg" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%;overflow:visible"><g${mirror ? ' transform="translate(200 0) scale(-1 1)"' : ''}>${art}</g></svg>`;
 }
 
-/** Decorative branch. Position it with a class (e.g. deco-tr) or inline style; it never takes clicks. */
+/** Decorative branch. Position it with a class (e.g. deco-tr) or inline style; it never takes clicks.
+ *  Uses the felt sprig (img/ramas) when available, laid from the same corner as the drawing; the drawing otherwise. */
+const CORNER = { citricos: 't', tomates: 't', fresas: 'b', zanahorias: 'b' };
 export function Rama({ kind = 'citricos', mirror = false, className = '', style = '' }) {
+  const [bad, setBad] = useState(false);
+  const src = !bad && branchArt(kind);
+  if (src) {
+    const corner = (CORNER[kind] || 't') + (mirror ? 'r' : 'l');
+    return html`<div class=${'rama felt ' + className} style=${style} aria-hidden="true"><img class=${'rama-img rc-' + corner} src=${src} alt="" decoding="async" loading="lazy" draggable="false" onError=${() => { markFailed(src); setBad(true); }} /></div>`;
+  }
   return html`<div class=${'rama ' + className} style=${style} aria-hidden="true" dangerouslySetInnerHTML=${{ __html: ramaSVG(kind, { mirror }) }}></div>`;
 }

@@ -345,6 +345,9 @@ function extras(expr) {
   return '';
 }
 
+/** The drawn extras alone (sparkles, z, ?, hearts…), in the 200 × 200 box: they also float over the pictures */
+export const extrasSVG = (expr) => extras(expr);
+
 /** Main entry */
 let seq = 0;
 export function mascotSVG(kind = 'copito', o = {}) {

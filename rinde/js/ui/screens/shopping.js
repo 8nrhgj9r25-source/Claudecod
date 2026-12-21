@@ -1,6 +1,6 @@
 // Rinde — shopping mode (big targets, one hand, no distractions) and the one-minute pantry review.
 import { html, useState, useEffect, useRef } from '../h.js';
-import { Head, Em, EmTile, Icon, Meter, Mascot, Sheet, Confirm } from '../kit.js';
+import { Head, Em, EmTile, Icon, Meter, Mascot, Sheet, Confirm, CartPic, Obj } from '../kit.js';
 import { push, back, openSheet, closeSheet, toast, replaceTop, celebrate } from '../nav.js';
 import { S, meta, all } from '../../core/store.js';
 import { money, plural } from '../../core/util.js';
@@ -13,6 +13,7 @@ import { logEvent } from '../../domain/game.js';
 import { pantryReviewed } from '../../actions.js';
 import { today } from '../../core/util.js';
 import { haptic } from '../../core/platform.js';
+import { cartArt } from '../../mascot/assets.js';
 
 const emojiOfItem = (it) => (it.key && ING[it.key] ? ING[it.key].emoji : (CAT[it.cat] || CAT.otros).emoji);
 
@@ -41,11 +42,13 @@ export function ShoppingScreen() {
         <button class="btn line block" onClick=${() => { closeSheet(); back(); }}>Ahora no</button>
       </div></${Sheet}>`);
   };
+  // the companion runs with its felt cart along the progress bar
+  const runner = meta().mascot.visible !== false && meta().mascot.kind ? cartArt(meta().mascot.kind, 'carrera') : null;
   return html`<div class="shop" style="display:flex;flex-direction:column;height:100%">
     <${Head} title="Modo compra" right=${html`<button class="btn small" onClick=${finish}>Terminar</button>`} />
-    <div class="pad" style="padding-bottom:10px"><div class="row-flex" style="font-weight:650"><span style="flex:1">${t.checked} de ${t.count} en el carro</span><span class="muted">${t.checkedEst ? `llevas ≈ ${money(t.checkedEst)}` : ''}</span></div><div class="mt-s"><${Meter} pct=${t.count ? t.checked / t.count : 0} /></div></div>
+    <div class="pad" style="padding-bottom:10px"><div class="row-flex" style="font-weight:650"><span style="flex:1">${t.checked} de ${t.count} en el carro</span><span class="muted">${t.checkedEst ? `llevas ≈ ${money(t.checkedEst)}` : ''}</span></div><div class="mt-s shop-track">${runner && t.count ? html`<img class="shop-runner" src=${runner.small} alt="" aria-hidden="true" decoding="async" style=${`--p:${(t.checked / t.count).toFixed(3)}`} onError=${(e) => { e.currentTarget.style.display = 'none'; }} />` : null}<${Meter} pct=${t.count ? t.checked / t.count : 0} /></div></div>
     <div class="scroll no-tabbar" style="flex:1">
-      ${!pending.length ? html`<div class="empty">${meta().mascot.kind ? html`<${Mascot} expr="celebrate" />` : html`<${Em} n="carrito" s=${80} />`}<h3>¡Todo en el carro!</h3><p>Cuando pagues, registra la compra para tenerla en tu mes.</p><button class="btn" onClick=${finish}>Terminar compra</button></div>` : null}
+      ${!pending.length ? html`<div class="empty">${meta().mascot.kind && meta().mascot.visible !== false ? html`<${CartPic} which="saludo" height=${170} />` : html`<${Obj} name="carrito" size=${96} />`}<h3>¡Todo en el carro!</h3><p>Cuando pagues, registra la compra para tenerla en tu mes.</p><button class="btn" onClick=${finish}>Terminar compra</button></div>` : null}
       ${groups.map((g) => html`<div><div class="g-title" style="position:sticky;top:0;background:var(--bg);z-index:2"><${Em} n=${(CAT[g.cat] || CAT.otros).emoji} s=${22} />${(CAT[g.cat] || CAT.otros).name}<span class="count">${g.items.length}</span></div>
         <div class="group" style="margin:0 var(--gutter)">${g.items.map((it) => html`<button class="list-row" style="width:100%;text-align:left" key=${it.id} onClick=${() => { if (!it.checked) haptic(); toggle(it.id); }}>
           <span class=${'check big' + (it.checked ? ' on' : '')}><${Icon} n="check" s=${22} w=${3} /></span><${EmTile} n=${emojiOfItem(it)} s=${28} />
@@ -78,7 +81,7 @@ export function PantryReviewScreen() {
   const outIds = () => all('pantry').filter((p) => p.status === 'out' && p.outAt === today());
   return html`<div style="display:flex;flex-direction:column;height:100%">
     <${Head} title="Revisar despensa" right=${html`<span class="muted num" style="width:40px;text-align:right;font-weight:650">${Math.min(i + 1, queue.length)}/${queue.length}</span>`} />
-    ${finished ? html`<div class="triage"><div class="tcard">${meta().mascot.kind ? html`<${Mascot} expr="celebrate" size=${120} />` : html`<${Em} n="check" s=${70} />`}<h2>¡Despensa al día!</h2>
+    ${finished ? html`<div class="triage"><div class="tcard">${meta().mascot.kind ? html`<${Mascot} expr="celebrate" size=${120} />` : html`<${Obj} name="nevera" size=${90} emoji="check" />`}<h2>¡Despensa al día!</h2>
       <p class="muted">${stats.have} confirmados · ${stats.low} quedan poco · ${stats.out} se acabaron</p>
       ${stats.out ? html`<button class="btn block mt-s" onClick=${() => { const outs = outIds(); addToList(outs.map((p) => ({ name: p.name, productId: p.productId, key: p.key, cat: p.cat, source: { type: 'pantry', label: 'Se acabó' } }))); toast(`${outs.length} añadidos a la lista`); back(); }}>Añadir los ${stats.out} que se acabaron a la lista</button>` : null}
       <button class="btn ghost block" onClick=${back}>Hecho</button></div></div>`

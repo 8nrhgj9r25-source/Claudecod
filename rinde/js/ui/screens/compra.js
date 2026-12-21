@@ -118,7 +118,7 @@ function ListaView() {
     ${out.length ? html`<div class="mt-m"><div class="g-title" style="padding-top:4px">Se te pueden haber acabado</div>
       <div class="chips">${out.slice(0, 14).map((p) => html`<button class="chip" onClick=${() => { addProducts([p]); toast(`${p.name} añadido`); listReady(); }}><${Em} n=${emojiForProduct(p)} s=${22} />${p.name.length > 24 ? p.name.slice(0, 23) + '…' : p.name}<${Icon} n="plus" s=${15} /></button>`)}</div>
       ${out.length > 3 ? html`<div class="pad" style="margin-top:4px"><button class="link" onClick=${() => { const r = addProducts(out); toast(`${r.added} añadidos a la lista`); listReady(); }}>Añadir los ${out.length}</button></div>` : null}</div>` : null}
-    ${!lt.count ? html`<${Empty} expr="curious" title="Tu lista está vacía" text="Añade lo que necesitas, o deja que la lista se llene sola con tus habituales y lo que falta del menú.">
+    ${!lt.count ? html`<${Empty} expr="curious" act="cesta" obj="lista" title="Tu lista está vacía" text="Añade lo que necesitas, o deja que la lista se llene sola con tus habituales y lo que falta del menú.">
         ${out.length ? html`<button class="btn" onClick=${() => { addProducts(out); listReady(); }}>Añadir habituales (${out.length})</button>` : null}
         <button class="btn ghost" onClick=${() => go('menu')}>Planificar menú</button></${Empty}>` : null}
     ${groups.map((g) => html`<div><div class="g-title"><${Em} n=${CAT[g.cat] ? CAT[g.cat].emoji : 'bolsas'} s=${20} />${(CAT[g.cat] || CAT.otros).name}<span class="count">${g.items.length}</span></div>

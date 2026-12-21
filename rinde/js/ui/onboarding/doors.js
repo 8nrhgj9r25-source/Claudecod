@@ -6,12 +6,16 @@
 // Seen from inside the shop, so the front-facing companions run *toward* the camera. Everything is drawn
 // live (SVG + canvas) and timed in one loop, so movement, cracks, shards and sounds stay in sync.
 // With reduced motion: a still picture of the companion at the open doors and a greeting, then a fade.
+// Felt version: the shop picture (inside looking out to the street) gives the doorway and the horizon, and the
+// companion sits in its felt cart. Both pictures are loaded before the scene starts; if either is missing or slow
+// the drawn shop and cart are used instead, so the timing never changes.
 import { html, useState, useEffect, useRef } from '../h.js';
 import { Mascot } from '../kit.js';
 import { reducedMotion, afterSplash } from '../motion.js';
 import { play } from '../../core/sound.js';
 import { cartBack, cartFront } from '../../mascot/cart.js';
-import { pawColor } from '../../mascot/art.js';
+import { pawColor, extrasSVG } from '../../mascot/art.js';
+import { shopArt, cartArt, preload } from '../../mascot/assets.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -21,10 +25,16 @@ const easeInOut = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2)
 let rnd = Math.random;
 function seeded(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
-/** The shop geometry for a W × H screen */
-function geometry(W, H) {
+/** The shop geometry for a W × H screen; with `shop` (a picture and where its doorway is), the doorway, threshold
+ *  and horizon come from the picture as it covers the screen */
+function geometry(W, H, shop) {
   const g = { W, H, L: W * 0.08, R: W * 0.92, T: H * 0.17, B: H * 0.82, hz: H * 0.53 };
-  g.mid = W / 2;
+  if (shop) {
+    const k = Math.max(W / shop.w, H / shop.h), iw = shop.w * k, ih = shop.h * k, ox = (W - iw) / 2, oy = (H - ih) / 2;
+    Object.assign(g, { L: Math.max(0, ox + shop.L * iw), R: Math.min(W, ox + shop.R * iw), T: oy + shop.T * ih, B: oy + shop.B * ih, hz: oy + shop.hz * ih });
+    g.img = { src: shop.src, x: ox, y: oy, w: iw, h: ih };
+  }
+  g.mid = (g.L + g.R) / 2;
   g.cartW = Math.min(W * 0.62, H * 0.36);
   g.P = { x: g.mid + W * 0.01, y: g.B - g.cartW * 0.42 };
   return g;
@@ -139,6 +149,23 @@ function shopSVG(g) {
   </svg>`;
 }
 
+// felt version: the same picture twice, behind the runner (the street through the doorway) and in front of it
+// with the doorway cut out (the shop's wall and floor), plus the shop's sign on the lintel
+const FX_DOORS = ['surprised', 'celebrate', 'cheer'];
+const picStyle = (g) => `position:absolute;left:${g.img.x.toFixed(1)}px;top:${g.img.y.toFixed(1)}px;width:${g.img.w.toFixed(1)}px;height:${g.img.h.toFixed(1)}px;max-width:none`;
+function wallClip(g) {
+  const p = (x, y) => `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+  // outer edge clockwise, then the doorway the other way round: the doorway becomes a hole
+  return `polygon(${[p(0, 0), p(g.W, 0), p(g.W, g.H), p(0, g.H), p(0, 0), p(g.L, g.T), p(g.L, g.B), p(g.R, g.B), p(g.R, g.T), p(g.L, g.T), p(0, 0)].join(',')})`;
+}
+function signSVG(g) {
+  const { W, T } = g, w = Math.min(W * 0.46, 220), h = Math.max(30, T * 0.3), y = Math.max(8, T * 0.5 - h / 2);
+  return `<svg width="${W}" height="${g.H}" viewBox="0 0 ${W} ${g.H}" aria-hidden="true" style="position:absolute;left:0;top:0">
+    <rect x="${(W - w) / 2}" y="${y}" width="${w}" height="${h}" rx="${h * 0.28}" fill="#13382B"/>
+    <text x="${W / 2}" y="${y + h * 0.7}" text-anchor="middle" font-family="Gabarito, Figtree, system-ui, sans-serif" font-weight="800" font-size="${h * 0.62}" fill="#FFF9C8">Rinde</text>
+  </svg>`;
+}
+
 // ------------------------------------------------------------------ the scene
 export function GlassDoors({ kind, mode = 'smash', line, onDone }) {
   const box = useRef(), world = useRef(), runner = useRef(), glass = useRef(), cracks = useRef(), canvas = useRef(), flash = useRef(), shop = useRef(), panels = useRef();
@@ -146,11 +173,17 @@ export function GlassDoors({ kind, mode = 'smash', line, onDone }) {
   const [expr, setExpr] = useState('joy');
   const [say, setSay] = useState(null);
   const [running, setRunning] = useState(true);
+  const [cart, setCart] = useState(null);
   const ended = useRef(false), raf = useRef(0), timers = useRef([]);
   const end = () => { if (ended.current) return; ended.current = true; cancelAnimationFrame(raf.current); timers.current.forEach(clearTimeout); onDone && onDone(); };
   useEffect(() => {
     const r = box.current.getBoundingClientRect();
-    setG(geometry(r.width, r.height));
+    const shop = shopArt(r.width, r.height), c = cartArt(kind, 'saludo');
+    if (!shop || !c) setG(geometry(r.width, r.height));
+    else Promise.all([preload(shop.src, 1400), preload(c.src, 1400)]).then(([a, b]) => {
+      if (ended.current) return;
+      if (a && b) { setCart(c); setG(geometry(r.width, r.height, shop)); } else setG(geometry(r.width, r.height));
+    });
     return () => { ended.current = true; cancelAnimationFrame(raf.current); timers.current.forEach(clearTimeout); };
   }, []);
   useEffect(() => { if (g) afterSplash().then(() => { if (!ended.current) (reducedMotion() ? still() : mode === 'smash' ? smash() : enter()); }); }, [g]);
@@ -288,17 +321,22 @@ export function GlassDoors({ kind, mode = 'smash', line, onDone }) {
   const front = cartFront({ uid: 'gdf', paws: pawColor(kind) });
   return html`<div class=${'gd-screen ' + mode} ref=${box} onClick=${() => { if (mode === 'enter') end(); }} role="img" aria-label=${mode === 'smash' ? 'Tu compañero entra en la tienda atravesando las puertas de cristal' : 'Tu compañero entra en la tienda'}>
     ${g ? html`<div class="gd-world" ref=${world}>
-      <div class="gd-layer" dangerouslySetInnerHTML=${{ __html: outsideSVG(g) }}></div>
+      ${g.img ? html`<div class="gd-layer gd-pic" style=${`width:${g.W}px;height:${g.H}px`}><img src=${g.img.src} alt="" style=${picStyle(g)} /></div>` : html`<div class="gd-layer" dangerouslySetInnerHTML=${{ __html: outsideSVG(g) }}></div>`}
       <div class=${'gd-runner' + (running ? ' running' : '')} ref=${runner} style=${`width:${g.cartW}px;height:${g.cartW * 190 / 220}px`}>
-        <div class="gd-rig">
+        <div class="gd-rig">${cart ? html`
+          <img class="gd-cartimg" src=${cart.src} alt="" draggable="false" />
+          ${FX_DOORS.includes(expr) ? html`<svg class="gd-fx mascot" viewBox="0 0 200 200" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: extrasSVG(expr) }}></svg>` : null}` : html`
           <div class="gd-pet"><${Mascot} kind=${kind} expr=${expr} pose="idle" arms=${false} shadow=${false} /></div>
           <div class="cart-layer" dangerouslySetInnerHTML=${{ __html: cartBack({ uid: 'gdb' }) }}></div>
-          <div class="cart-layer front" dangerouslySetInnerHTML=${{ __html: front }}></div>
+          <div class="cart-layer front" dangerouslySetInnerHTML=${{ __html: front }}></div>`}
         </div>
       </div>
       <svg class="gd-layer gd-glass" ref=${glass} width=${g.W} height=${g.H} viewBox=${`0 0 ${g.W} ${g.H}`} aria-hidden="true"><g class="gd-panels" ref=${panels} style=${`--slide:${g.mid - g.L + 12}px`} dangerouslySetInnerHTML=${{ __html: glassSVG(g) }}></g></svg>
       <svg class="gd-layer gd-cracks" ref=${cracks} width=${g.W} height=${g.H} viewBox=${`0 0 ${g.W} ${g.H}`} aria-hidden="true"></svg>
-      <div class="gd-layer gd-shop" ref=${shop} dangerouslySetInnerHTML=${{ __html: shopSVG(g) }}></div>
+      ${g.img ? html`<div class="gd-layer gd-shop" ref=${shop} style=${`width:${g.W}px;height:${g.H}px`}>
+        <div class="gd-pic" style=${`width:${g.W}px;height:${g.H}px;clip-path:${wallClip(g)};-webkit-clip-path:${wallClip(g)}`}><img src=${g.img.src} alt="" style=${picStyle(g)} /></div>
+        <div dangerouslySetInnerHTML=${{ __html: signSVG(g) }}></div>
+      </div>` : html`<div class="gd-layer gd-shop" ref=${shop} dangerouslySetInnerHTML=${{ __html: shopSVG(g) }}></div>`}
       <canvas class="gd-layer gd-shards" ref=${canvas} style=${`width:${g.W}px;height:${g.H}px`}></canvas>
       <div class="gd-flash" ref=${flash}></div>
     </div>` : null}

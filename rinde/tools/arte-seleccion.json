@@ -1,0 +1,1330 @@
+{
+ "importadas": [
+  {
+   "origen": "mascotas/copito/base",
+   "salida": [
+    "img/m/copito/base.webp",
+    "img/m/copito/base-s.webp"
+   ],
+   "alto_figura": 0.998,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/sonrisa",
+   "salida": [
+    "img/m/copito/sonrisa.webp",
+    "img/m/copito/sonrisa-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/guino",
+   "salida": [
+    "img/m/copito/guino.webp",
+    "img/m/copito/guino-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/guino-variante",
+   "salida": [
+    "img/m/copito/guino-variante.webp",
+    "img/m/copito/guino-variante-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/ojos-cerrados",
+   "salida": [
+    "img/m/copito/ojos-cerrados.webp",
+    "img/m/copito/ojos-cerrados-s.webp"
+   ],
+   "alto_figura": 1.001,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/poses-3x3 · happy",
+   "salida": [
+    "img/m/copito/happy.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/poses-3x3 · wave",
+   "salida": [
+    "img/m/copito/wave.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/poses-3x3 · celebrate",
+   "salida": [
+    "img/m/copito/celebrate.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/poses-3x3 · think",
+   "salida": [
+    "img/m/copito/think.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/poses-3x3 · cook",
+   "salida": [
+    "img/m/copito/cook.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/poses-3x3 · proud",
+   "salida": [
+    "img/m/copito/proud.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/poses-3x3 · worried",
+   "salida": [
+    "img/m/copito/worried.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/poses-3x3 · sleep",
+   "salida": [
+    "img/m/copito/sleep.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/poses-3x3 · surprised",
+   "salida": [
+    "img/m/copito/surprised.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/acciones-3x3 · ticket",
+   "salida": [
+    "img/m/copito/accion-ticket.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/acciones-3x3 · cesta",
+   "salida": [
+    "img/m/copito/accion-cesta.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/acciones-3x3 · caja",
+   "salida": [
+    "img/m/copito/accion-caja.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/acciones-3x3 · hucha",
+   "salida": [
+    "img/m/copito/accion-hucha.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/acciones-3x3 · corazon",
+   "salida": [
+    "img/m/copito/accion-corazon.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/acciones-3x3 · campana",
+   "salida": [
+    "img/m/copito/accion-campana.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/acciones-3x3 · olla",
+   "salida": [
+    "img/m/copito/accion-olla.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/acciones-3x3 · trofeo",
+   "salida": [
+    "img/m/copito/accion-trofeo.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/acciones-3x3 · calendario",
+   "salida": [
+    "img/m/copito/accion-calendario.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/copito/carrito-carrera",
+   "salida": [
+    "img/m/copito/carrito-carrera.webp",
+    "img/m/copito/carrito-carrera-s.webp"
+   ]
+  },
+  {
+   "origen": "mascotas/copito/carrito-saludo",
+   "salida": [
+    "img/m/copito/carrito-saludo.webp",
+    "img/m/copito/carrito-saludo-s.webp"
+   ]
+  },
+  {
+   "origen": "mascotas/copito/icono",
+   "salida": [
+    "img/m/copito/icono.webp",
+    "img/m/copito/icono-s.webp"
+   ],
+   "fondo": "conservado"
+  },
+  {
+   "origen": "mascotas/pocholo/base",
+   "salida": [
+    "img/m/pocholo/base.webp",
+    "img/m/pocholo/base-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/sonrisa",
+   "salida": [
+    "img/m/pocholo/sonrisa.webp",
+    "img/m/pocholo/sonrisa-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/guino",
+   "salida": [
+    "img/m/pocholo/guino.webp",
+    "img/m/pocholo/guino-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/ojos-cerrados",
+   "salida": [
+    "img/m/pocholo/ojos-cerrados.webp",
+    "img/m/pocholo/ojos-cerrados-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/poses-3x3 · happy",
+   "salida": [
+    "img/m/pocholo/happy.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/poses-3x3 · wave",
+   "salida": [
+    "img/m/pocholo/wave.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/poses-3x3 · celebrate",
+   "salida": [
+    "img/m/pocholo/celebrate.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/poses-3x3 · think",
+   "salida": [
+    "img/m/pocholo/think.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/poses-3x3 · cook",
+   "salida": [
+    "img/m/pocholo/cook.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/poses-3x3 · proud",
+   "salida": [
+    "img/m/pocholo/proud.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/poses-3x3 · worried",
+   "salida": [
+    "img/m/pocholo/worried.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/poses-3x3 · sleep",
+   "salida": [
+    "img/m/pocholo/sleep.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/poses-3x3 · surprised",
+   "salida": [
+    "img/m/pocholo/surprised.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/acciones-3x3 · ticket",
+   "salida": [
+    "img/m/pocholo/accion-ticket.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/acciones-3x3 · cesta",
+   "salida": [
+    "img/m/pocholo/accion-cesta.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/acciones-3x3 · caja",
+   "salida": [
+    "img/m/pocholo/accion-caja.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/acciones-3x3 · hucha",
+   "salida": [
+    "img/m/pocholo/accion-hucha.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/acciones-3x3 · corazon",
+   "salida": [
+    "img/m/pocholo/accion-corazon.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/acciones-3x3 · campana",
+   "salida": [
+    "img/m/pocholo/accion-campana.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/acciones-3x3 · olla",
+   "salida": [
+    "img/m/pocholo/accion-olla.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/acciones-3x3 · trofeo",
+   "salida": [
+    "img/m/pocholo/accion-trofeo.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/acciones-3x3 · calendario",
+   "salida": [
+    "img/m/pocholo/accion-calendario.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pocholo/carrito-carrera",
+   "salida": [
+    "img/m/pocholo/carrito-carrera.webp",
+    "img/m/pocholo/carrito-carrera-s.webp"
+   ]
+  },
+  {
+   "origen": "mascotas/pocholo/carrito-saludo",
+   "salida": [
+    "img/m/pocholo/carrito-saludo.webp",
+    "img/m/pocholo/carrito-saludo-s.webp"
+   ]
+  },
+  {
+   "origen": "mascotas/pocholo/icono",
+   "salida": [
+    "img/m/pocholo/icono.webp",
+    "img/m/pocholo/icono-s.webp"
+   ],
+   "fondo": "conservado"
+  },
+  {
+   "origen": "mascotas/robin/base",
+   "salida": [
+    "img/m/robin/base.webp",
+    "img/m/robin/base-s.webp"
+   ],
+   "alto_figura": 1.107,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/sonrisa",
+   "salida": [
+    "img/m/robin/sonrisa.webp",
+    "img/m/robin/sonrisa-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/guino",
+   "salida": [
+    "img/m/robin/guino.webp",
+    "img/m/robin/guino-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/ojos-cerrados",
+   "salida": [
+    "img/m/robin/ojos-cerrados.webp",
+    "img/m/robin/ojos-cerrados-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/base-variante",
+   "salida": [
+    "img/m/robin/base-variante.webp",
+    "img/m/robin/base-variante-s.webp"
+   ],
+   "alto_figura": 1.13,
+   "recorte": 5
+  },
+  {
+   "origen": "mascotas/robin/poses-3x3 · happy",
+   "salida": [
+    "img/m/robin/happy.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/poses-3x3 · wave",
+   "salida": [
+    "img/m/robin/wave.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/poses-3x3 · celebrate",
+   "salida": [
+    "img/m/robin/celebrate.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/poses-3x3 · think",
+   "salida": [
+    "img/m/robin/think.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/poses-3x3 · cook",
+   "salida": [
+    "img/m/robin/cook.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/poses-3x3 · proud",
+   "salida": [
+    "img/m/robin/proud.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/poses-3x3 · worried",
+   "salida": [
+    "img/m/robin/worried.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/poses-3x3 · sleep",
+   "salida": [
+    "img/m/robin/sleep.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/poses-3x3 · surprised",
+   "salida": [
+    "img/m/robin/surprised.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/acciones-3x3 · ticket",
+   "salida": [
+    "img/m/robin/accion-ticket.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/acciones-3x3 · cesta",
+   "salida": [
+    "img/m/robin/accion-cesta.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/acciones-3x3 · caja",
+   "salida": [
+    "img/m/robin/accion-caja.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/acciones-3x3 · hucha",
+   "salida": [
+    "img/m/robin/accion-hucha.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/acciones-3x3 · corazon",
+   "salida": [
+    "img/m/robin/accion-corazon.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/acciones-3x3 · campana",
+   "salida": [
+    "img/m/robin/accion-campana.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/acciones-3x3 · olla",
+   "salida": [
+    "img/m/robin/accion-olla.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/acciones-3x3 · trofeo",
+   "salida": [
+    "img/m/robin/accion-trofeo.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/acciones-3x3 · calendario",
+   "salida": [
+    "img/m/robin/accion-calendario.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/robin/carrito-carrera",
+   "salida": [
+    "img/m/robin/carrito-carrera.webp",
+    "img/m/robin/carrito-carrera-s.webp"
+   ]
+  },
+  {
+   "origen": "mascotas/robin/carrito-saludo",
+   "salida": [
+    "img/m/robin/carrito-saludo.webp",
+    "img/m/robin/carrito-saludo-s.webp"
+   ]
+  },
+  {
+   "origen": "mascotas/robin/icono",
+   "salida": [
+    "img/m/robin/icono.webp",
+    "img/m/robin/icono-s.webp"
+   ],
+   "fondo": "conservado"
+  },
+  {
+   "origen": "mascotas/chapi/base",
+   "salida": [
+    "img/m/chapi/base.webp",
+    "img/m/chapi/base-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/sonrisa",
+   "salida": [
+    "img/m/chapi/sonrisa.webp",
+    "img/m/chapi/sonrisa-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/guino",
+   "salida": [
+    "img/m/chapi/guino.webp",
+    "img/m/chapi/guino-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/base-variante",
+   "salida": [
+    "img/m/chapi/base-variante.webp",
+    "img/m/chapi/base-variante-s.webp"
+   ],
+   "alto_figura": 0.963,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/poses-3x3 · happy",
+   "salida": [
+    "img/m/chapi/happy.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/poses-3x3 · wave",
+   "salida": [
+    "img/m/chapi/wave.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/poses-3x3 · celebrate",
+   "salida": [
+    "img/m/chapi/celebrate.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/poses-3x3 · think",
+   "salida": [
+    "img/m/chapi/think.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/poses-3x3 · cook",
+   "salida": [
+    "img/m/chapi/cook.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/poses-3x3 · proud",
+   "salida": [
+    "img/m/chapi/proud.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/poses-3x3 · worried",
+   "salida": [
+    "img/m/chapi/worried.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/poses-3x3 · sleep",
+   "salida": [
+    "img/m/chapi/sleep.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/poses-3x3 · surprised",
+   "salida": [
+    "img/m/chapi/surprised.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/acciones-3x3 · ticket",
+   "salida": [
+    "img/m/chapi/accion-ticket.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/acciones-3x3 · cesta",
+   "salida": [
+    "img/m/chapi/accion-cesta.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/acciones-3x3 · caja",
+   "salida": [
+    "img/m/chapi/accion-caja.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/acciones-3x3 · hucha",
+   "salida": [
+    "img/m/chapi/accion-hucha.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/acciones-3x3 · corazon",
+   "salida": [
+    "img/m/chapi/accion-corazon.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/acciones-3x3 · campana",
+   "salida": [
+    "img/m/chapi/accion-campana.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/acciones-3x3 · olla",
+   "salida": [
+    "img/m/chapi/accion-olla.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/acciones-3x3 · trofeo",
+   "salida": [
+    "img/m/chapi/accion-trofeo.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/acciones-3x3 · calendario",
+   "salida": [
+    "img/m/chapi/accion-calendario.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chapi/carrito-carrera",
+   "salida": [
+    "img/m/chapi/carrito-carrera.webp",
+    "img/m/chapi/carrito-carrera-s.webp"
+   ]
+  },
+  {
+   "origen": "mascotas/chapi/carrito-saludo",
+   "salida": [
+    "img/m/chapi/carrito-saludo.webp",
+    "img/m/chapi/carrito-saludo-s.webp"
+   ]
+  },
+  {
+   "origen": "mascotas/chapi/icono",
+   "salida": [
+    "img/m/chapi/icono.webp",
+    "img/m/chapi/icono-s.webp"
+   ],
+   "fondo": "conservado"
+  },
+  {
+   "origen": "mascotas/chipas/base",
+   "salida": [
+    "img/m/chipas/base.webp",
+    "img/m/chipas/base-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/sonrisa",
+   "salida": [
+    "img/m/chipas/sonrisa.webp",
+    "img/m/chipas/sonrisa-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/guino",
+   "salida": [
+    "img/m/chipas/guino.webp",
+    "img/m/chipas/guino-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/ojos-cerrados",
+   "salida": [
+    "img/m/chipas/ojos-cerrados.webp",
+    "img/m/chipas/ojos-cerrados-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/poses-3x3 · happy",
+   "salida": [
+    "img/m/chipas/happy.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/poses-3x3 · wave",
+   "salida": [
+    "img/m/chipas/wave.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/poses-3x3 · celebrate",
+   "salida": [
+    "img/m/chipas/celebrate.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/poses-3x3 · think",
+   "salida": [
+    "img/m/chipas/think.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/poses-3x3 · cook",
+   "salida": [
+    "img/m/chipas/cook.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/poses-3x3 · proud",
+   "salida": [
+    "img/m/chipas/proud.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/poses-3x3 · worried",
+   "salida": [
+    "img/m/chipas/worried.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/poses-3x3 · sleep",
+   "salida": [
+    "img/m/chipas/sleep.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/poses-3x3 · surprised",
+   "salida": [
+    "img/m/chipas/surprised.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/acciones-3x3 · ticket",
+   "salida": [
+    "img/m/chipas/accion-ticket.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/acciones-3x3 · cesta",
+   "salida": [
+    "img/m/chipas/accion-cesta.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/acciones-3x3 · caja",
+   "salida": [
+    "img/m/chipas/accion-caja.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/acciones-3x3 · hucha",
+   "salida": [
+    "img/m/chipas/accion-hucha.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/acciones-3x3 · corazon",
+   "salida": [
+    "img/m/chipas/accion-corazon.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/acciones-3x3 · campana",
+   "salida": [
+    "img/m/chipas/accion-campana.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/acciones-3x3 · olla",
+   "salida": [
+    "img/m/chipas/accion-olla.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/acciones-3x3 · trofeo",
+   "salida": [
+    "img/m/chipas/accion-trofeo.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/acciones-3x3 · calendario",
+   "salida": [
+    "img/m/chipas/accion-calendario.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/chipas/carrito-carrera",
+   "salida": [
+    "img/m/chipas/carrito-carrera.webp",
+    "img/m/chipas/carrito-carrera-s.webp"
+   ]
+  },
+  {
+   "origen": "mascotas/chipas/carrito-saludo",
+   "salida": [
+    "img/m/chipas/carrito-saludo.webp",
+    "img/m/chipas/carrito-saludo-s.webp"
+   ]
+  },
+  {
+   "origen": "mascotas/chipas/icono",
+   "salida": [
+    "img/m/chipas/icono.webp",
+    "img/m/chipas/icono-s.webp"
+   ],
+   "fondo": "conservado"
+  },
+  {
+   "origen": "mascotas/pingu/base",
+   "salida": [
+    "img/m/pingu/base.webp",
+    "img/m/pingu/base-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/sonrisa",
+   "salida": [
+    "img/m/pingu/sonrisa.webp",
+    "img/m/pingu/sonrisa-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/guino",
+   "salida": [
+    "img/m/pingu/guino.webp",
+    "img/m/pingu/guino-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/ojos-cerrados",
+   "salida": [
+    "img/m/pingu/ojos-cerrados.webp",
+    "img/m/pingu/ojos-cerrados-s.webp"
+   ],
+   "alto_figura": 1.0,
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/poses-3x3 · happy",
+   "salida": [
+    "img/m/pingu/happy.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/poses-3x3 · wave",
+   "salida": [
+    "img/m/pingu/wave.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/poses-3x3 · celebrate",
+   "salida": [
+    "img/m/pingu/celebrate.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/poses-3x3 · think",
+   "salida": [
+    "img/m/pingu/think.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/poses-3x3 · cook",
+   "salida": [
+    "img/m/pingu/cook.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/poses-3x3 · proud",
+   "salida": [
+    "img/m/pingu/proud.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/poses-3x3 · worried",
+   "salida": [
+    "img/m/pingu/worried.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/poses-3x3 · sleep",
+   "salida": [
+    "img/m/pingu/sleep.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/poses-3x3 · surprised",
+   "salida": [
+    "img/m/pingu/surprised.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/acciones-3x3 · ticket",
+   "salida": [
+    "img/m/pingu/accion-ticket.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/acciones-3x3 · cesta",
+   "salida": [
+    "img/m/pingu/accion-cesta.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/acciones-3x3 · caja",
+   "salida": [
+    "img/m/pingu/accion-caja.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/acciones-3x3 · hucha",
+   "salida": [
+    "img/m/pingu/accion-hucha.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/acciones-3x3 · corazon",
+   "salida": [
+    "img/m/pingu/accion-corazon.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/acciones-3x3 · campana",
+   "salida": [
+    "img/m/pingu/accion-campana.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/acciones-3x3 · olla",
+   "salida": [
+    "img/m/pingu/accion-olla.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/acciones-3x3 · trofeo",
+   "salida": [
+    "img/m/pingu/accion-trofeo.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/acciones-3x3 · calendario",
+   "salida": [
+    "img/m/pingu/accion-calendario.webp"
+   ],
+   "recorte": 0
+  },
+  {
+   "origen": "mascotas/pingu/carrito-carrera",
+   "salida": [
+    "img/m/pingu/carrito-carrera.webp",
+    "img/m/pingu/carrito-carrera-s.webp"
+   ]
+  },
+  {
+   "origen": "mascotas/pingu/carrito-saludo",
+   "salida": [
+    "img/m/pingu/carrito-saludo.webp",
+    "img/m/pingu/carrito-saludo-s.webp"
+   ]
+  },
+  {
+   "origen": "mascotas/pingu/icono",
+   "salida": [
+    "img/m/pingu/icono.webp",
+    "img/m/pingu/icono-s.webp"
+   ],
+   "fondo": "conservado"
+  },
+  {
+   "origen": "fondos/chapi-termas",
+   "salida": [
+    "img/escenas/chapi-termas.webp",
+    "img/escenas/chapi-termas-s.webp"
+   ]
+  },
+  {
+   "origen": "fondos/chipas-rio",
+   "salida": [
+    "img/escenas/chipas-rio.webp",
+    "img/escenas/chipas-rio-s.webp"
+   ]
+  },
+  {
+   "origen": "fondos/copito-jardin",
+   "salida": [
+    "img/escenas/copito-jardin.webp",
+    "img/escenas/copito-jardin-s.webp"
+   ]
+  },
+  {
+   "origen": "fondos/pingu-iglu-dia",
+   "salida": [
+    "img/escenas/pingu-iglu-dia.webp",
+    "img/escenas/pingu-iglu-dia-s.webp"
+   ]
+  },
+  {
+   "origen": "fondos/pingu-iglu-noche",
+   "salida": [
+    "img/escenas/pingu-iglu-noche.webp",
+    "img/escenas/pingu-iglu-noche-s.webp"
+   ]
+  },
+  {
+   "origen": "fondos/pocholo-estanque",
+   "salida": [
+    "img/escenas/pocholo-estanque.webp",
+    "img/escenas/pocholo-estanque-s.webp"
+   ]
+  },
+  {
+   "origen": "fondos/robin-arbol",
+   "salida": [
+    "img/escenas/robin-arbol.webp",
+    "img/escenas/robin-arbol-s.webp"
+   ]
+  },
+  {
+   "origen": "fondos/tienda-entrada",
+   "salida": [
+    "img/escenas/tienda-movil.webp",
+    "img/escenas/tienda.webp"
+   ],
+   "nota": "recorte 9:16 centrado en la puerta, sin estirar"
+  },
+  {
+   "origen": "laminas/objetos-4x4 · ticket",
+   "salida": [
+    "img/objetos/ticket.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · cesta",
+   "salida": [
+    "img/objetos/cesta.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · lista",
+   "salida": [
+    "img/objetos/lista.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · calendario",
+   "salida": [
+    "img/objetos/calendario.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · olla",
+   "salida": [
+    "img/objetos/olla.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · hucha",
+   "salida": [
+    "img/objetos/hucha.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · campana",
+   "salida": [
+    "img/objetos/campana.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · lupa",
+   "salida": [
+    "img/objetos/lupa.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · trofeo",
+   "salida": [
+    "img/objetos/trofeo.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · regalo",
+   "salida": [
+    "img/objetos/regalo.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · carrito",
+   "salida": [
+    "img/objetos/carrito.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · nevera",
+   "salida": [
+    "img/objetos/nevera.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · temporizador",
+   "salida": [
+    "img/objetos/temporizador.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · llama",
+   "salida": [
+    "img/objetos/llama.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · hoja",
+   "salida": [
+    "img/objetos/hoja.webp"
+   ]
+  },
+  {
+   "origen": "laminas/objetos-4x4 · etiqueta",
+   "salida": [
+    "img/objetos/etiqueta.webp"
+   ]
+  },
+  {
+   "origen": "laminas/ramas-2x2 · citricos",
+   "salida": [
+    "img/ramas/citricos.webp"
+   ]
+  },
+  {
+   "origen": "laminas/ramas-2x2 · tomates",
+   "salida": [
+    "img/ramas/tomates.webp"
+   ]
+  },
+  {
+   "origen": "laminas/ramas-2x2 · fresas",
+   "salida": [
+    "img/ramas/fresas.webp"
+   ]
+  },
+  {
+   "origen": "laminas/ramas-2x2 · zanahorias",
+   "salida": [
+    "img/ramas/zanahorias.webp"
+   ]
+  },
+  {
+   "origen": "laminas/accesorios-2x2 · gorro-navidad",
+   "salida": [
+    "img/temporada/gorro-navidad.webp"
+   ]
+  },
+  {
+   "origen": "laminas/accesorios-2x2 · cuernos-reno",
+   "salida": [
+    "img/temporada/cuernos-reno.webp"
+   ]
+  },
+  {
+   "origen": "laminas/accesorios-2x2 · bufanda-navidad",
+   "salida": [
+    "img/temporada/bufanda-navidad.webp"
+   ]
+  },
+  {
+   "origen": "laminas/accesorios-2x2 · corona-reyes",
+   "salida": [
+    "img/temporada/corona-reyes.webp"
+   ]
+  }
+ ],
+ "sin_usar": [
+  "identidad/grupo-copito-pocholo-pingu"
+ ]
+}

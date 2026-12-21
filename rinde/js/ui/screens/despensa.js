@@ -71,7 +71,7 @@ export function DespensaView() {
   const everything = pantryRows();
   const rows = everything.filter((r) => r.state !== 'out');
   const out = everything.filter((r) => r.state === 'out');
-  if (!rows.length && !out.length) return html`<${Empty} expr="calm" title="Tu despensa está vacía" text="Se llena sola cuando registras una compra. También puedes añadir cosas a mano.">
+  if (!rows.length && !out.length) return html`<${Empty} expr="calm" act="caja" obj="nevera" title="Tu despensa está vacía" text="Se llena sola cuando registras una compra. También puedes añadir cosas a mano.">
     <button class="btn" onClick=${() => push('ticket')}>Escanear ticket</button><button class="btn ghost" onClick=${() => openSheet(AddPantrySheet)}>Añadir a mano</button></${Empty}>`;
   const counts = { soon: rows.filter((r) => r.state === 'soon').length, low: rows.filter((r) => r.state === 'low').length, check: rows.filter((r) => r.state === 'maybe-out').length };
   const nq = norm(q.trim());

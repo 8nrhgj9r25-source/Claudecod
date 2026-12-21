@@ -9,11 +9,14 @@ import { CHALLENGES, CH, challengeState, progressOf, startChallenge, pauseChalle
 import { MASCOTS, stageFor } from '../../mascot/art.js';
 import { say } from '../../mascot/voice.js';
 import { Rama } from '../botanica.js';
+import { homeArt, markFailed } from '../../mascot/assets.js';
 import { collections } from '../../domain/kitchen.js';
 
 // the companion's garden: a calm tea sky, sun, a cloud, two hills with sprouts, and a branch in each lower corner
 const HILLS = `<svg viewBox="0 0 350 118" preserveAspectRatio="none" aria-hidden="true"><path d="M0 82C60 64 120 62 190 74S300 88 350 68V118H0z" fill="var(--hill-1)"/><path d="M0 100C70 88 160 86 230 96S320 104 350 96V118H0z" fill="var(--hill-2)"/></svg>`;
 const SPROUT = (h) => `<svg viewBox="-8 -14 16 16" aria-hidden="true"><ellipse cx="0" cy="1" rx="6" ry="2" fill="var(--hill-2)"/><path d="M0 0v-${h}" stroke="#2A7F51" stroke-width="1.6" stroke-linecap="round"/><path d="M0-${h - 1}c-1-3.5-4-4.5-6.5-3.8 1 3 3.6 4.3 6.5 3.8z" fill="#2A7F51"/><path d="M0-${h - 1}c1-3.5 4-4.5 6.5-3.8-1 3-3.6 4.3-6.5 3.8z" fill="#3E9A66"/></svg>`;
+
+const isDark = () => { const t = document.documentElement.getAttribute('data-theme'); return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); };
 
 export function Scene({ small, onTap, expr, say: line }) {
   const m = meta().mascot;
@@ -21,11 +24,15 @@ export function Scene({ small, onTap, expr, say: line }) {
   const lv = levelInfo().level;
   const done = completedChallengeIds();
   const decor = (DECOR[k] || []).filter((d) => isUnlocked(d, lv, done) && !(m.hiddenDecor || []).includes(d.id));
-  return html`<div class=${'scene st-' + MASCOTS[k].stage + (small ? ' small' : '')}>
+  const [homeBad, setHomeBad] = useState(false);
+  // the felt home of each companion (Pingu's igloo at night in dark mode); the drawn garden is the fallback
+  const home = !homeBad && homeArt(k, isDark());
+  return html`<div class=${'scene st-' + MASCOTS[k].stage + (small ? ' small' : '') + (home ? ' has-home' : '')}>
+    ${home ? html`<img class="sc-home" src=${home.src} srcset=${`${home.small} 540w, ${home.src} 1080w`} sizes="(max-width: 600px) 100vw, 600px" alt="" aria-hidden="true" decoding="async" onError=${() => { markFailed(home.src); setHomeBad(true); }} />` : html`
     <span class="sun" aria-hidden="true"></span><span class="cloud" aria-hidden="true"></span>
     <div class="hills" dangerouslySetInnerHTML=${{ __html: HILLS }}></div>
     <div class="sprouts" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: [7, 9, 6].map(SPROUT).join('') }}></div>
-    <${Rama} kind="fresas" className="sc-bl" /><${Rama} kind="zanahorias" mirror className="sc-br" />
+    <${Rama} kind="fresas" className="sc-bl" /><${Rama} kind="zanahorias" mirror className="sc-br" />`}
     ${small ? null : decor.map((d) => html`<${Em} n=${d.emoji} s=${0} className="deco" style=${`left:${d.x}%;top:${d.y}%;width:${d.s}%;height:auto;aspect-ratio:1`} />`)}
     ${line ? html`<p class="sc-say">${line}</p>` : null}
     ${small ? html`<${Mascot} expr=${expr || 'happy'} pose="idle" />` : html`<${LiveMascot} expr=${expr || 'happy'} pose="wave" onTap=${onTap} className="sc-pet" />`}

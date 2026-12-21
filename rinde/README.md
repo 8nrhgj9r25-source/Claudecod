@@ -27,7 +27,7 @@ python3 -m http.server 8000
 
 ## Identidad
 
-- **Diseño «Huerto vivo»**: verde Huerta `#13382B` para textos y botones principales, Tea Green `#C6EED6` para selección y superficies tranquilas, Lemon Chiffon `#FFF9C8` para la voz del compañero y las recompensas, y Tomate `#E5533D` solo para lo que falta o sube de precio, sobre fondo Rocío `#F4F7F1`. Títulos y cifras en Gabarito, texto en Figtree. Iconos de línea propios (24 px, trazo 2) y una barra de pestañas flotante. Cada pestaña tiene una rama ilustrada (cítricos, tomatitos, fresas o zanahorias, `js/ui/botanica.js`) que asoma por una esquina sin tapar nada. Los seis compañeros se dibujan en estilo plano con el mismo sistema de caras, y el que eliges es el único que aparece en Mi mes, Recetas, Retos y sus reacciones. Modo claro y oscuro.
+- **Diseño «Huerto vivo»**: verde Huerta `#13382B` para textos y botones principales, Tea Green `#C6EED6` para selección y superficies tranquilas, Lemon Chiffon `#FFF9C8` para la voz del compañero y las recompensas, y Tomate `#E5533D` solo para lo que falta o sube de precio, sobre fondo Rocío `#F4F7F1`. Títulos y cifras en Gabarito, texto en Figtree. Iconos de línea propios (24 px, trazo 2) y una barra de pestañas flotante. Cada pestaña tiene una rama ilustrada (cítricos, tomatitos, fresas o zanahorias, `js/ui/botanica.js`) que asoma por una esquina sin tapar nada. Los seis compañeros se dibujan en estilo plano con el mismo sistema de caras (y, con las ilustraciones activadas, en fieltro), y el que eliges es el único que aparece en Mi mes, Recetas, Retos y sus reacciones. Modo claro y oscuro.
 - **Logo**: Copito, Chapi y Pingu (los tres que te reciben en la primera pantalla) asomando de una vaina crema sobre Tea Green (`js/mascot/brand.js`). Los iconos de la app salen de él (`node tools/make-icons.mjs`).
 - **Apertura**: mientras carga se ve una placa tranquila con el color de la marca y el nombre (está en línea en `index.html`, la genera `tools/build.mjs` desde `tools/splash.mjs`). Después empieza la apertura de verdad: la primera vez, tres compañeros saltan sobre las letras de «Rinde»; las siguientes veces que abres la app, las puertas automáticas de la tienda se abren y tu compañero entra con su carrito y te saluda (unos 3 segundos, `js/ui/onboarding/doors.js`). Con «reducir movimiento» se ve una imagen fija y el saludo.
 
@@ -60,6 +60,29 @@ Seis personajes originales dibujados en SVG (`js/mascot/art.js`), con la misma c
 - **Pingu**, la pingüina azul marino con bufanda menta: ordenada y puntual, lo tiene todo planificado. «Un buen plan ahorra tiempo, dinero y disgustos.»
 
 Cada uno habla con su propia voz (`js/mascot/voice.js`): frase del día en Mi mes, las preguntas de la bienvenida y sus reacciones. **Reaccionan** a lo que pasa en la app (`js/mascot/react.js`): al abrirla, al guardar una compra, al leer un ticket, al ver una receta, al cerrar un mes por debajo del presupuesto, al pasarse, al planificar la semana y al volver después de unos días. Para que no sea ruido: una reacción cada vez, al menos 15 segundos entre dos, algunas solo una vez al día y la de las recetas solo de vez en cuando. **Los sonidos** se sintetizan en el momento con Web Audio (no hay archivos de audio), son cortos y suaves, van sincronizados con el movimiento y respetan el interruptor «Sonidos» de Ajustes, el modo silencio del iPhone y las reglas del navegador (nada suena hasta que tocas la pantalla). El compañero se puede cambiar, ocultar, silenciar o dejar sin animaciones, y la app funciona igual sin él.
+
+### Ilustraciones de fieltro
+
+Los seis compañeros, sus casas, la tienda y algunos objetos tienen también una versión ilustrada en fieltro (imágenes generadas aparte e importadas con `tools/importar-arte.py`). Son **opcionales**: Ajustes → Compañero → «Ilustraciones» vuelve al dibujo clásico, y la app usa el dibujo SVG de siempre cuando falta una imagen, cuando una imagen no carga (sin red y sin caché, por ejemplo), cuando el compañero lleva accesorios (están dibujados para el SVG) o cuando sostiene un objeto dibujado. `js/mascot/assets.js` decide qué imagen corresponde a cada estado:
+
+| Estado en la app | Imagen |
+|---|---|
+| contento | `base` (Robin: `sonrisa`, que encaja con su guiño y sus ojos cerrados) |
+| tranquilo · guiño · risa | `sonrisa` · `guino` · `ojos-cerrados` (Chapi no tiene ojos cerrados: su risa usa `sonrisa` y no parpadea) |
+| parpadeo | `ojos-cerrados` encima de `base` durante 150 ms (se alinean al píxel) |
+| celebrar · saludar · pensar/curioso · orgulloso · preocupado/triste · dormido · sorpresa · cocinar | poses `celebrate` · `wave` · `think` · `proud` · `worried` · `sleep` · `surprised` · `cook` |
+| cariño | acción `corazon` |
+| leyendo un ticket · lista vacía · despensa vacía | acciones `ticket` · `cesta` · `caja` |
+| entrar por las puertas | `carrito-saludo` sobre la tienda (`tienda-movil` 9:16 en el móvil, `tienda` cuadrada en pantallas anchas); la puerta, el umbral y el horizonte salen de la propia imagen |
+| modo compra | `carrito-carrera` avanza por la barra de progreso; «¡Todo en el carro!» con `carrito-saludo` |
+| Ajustes | `icono` |
+| Su rincón y Retos | su casa (`copito-jardin`, `pocholo-estanque`, `robin-arbol`, `chapi-termas`, `chipas-rio`, `pingu-iglu-dia` y `pingu-iglu-noche` en modo oscuro) |
+| ramas de las cabeceras | `img/ramas/` colocadas desde la misma esquina que el dibujo |
+| sin compañero | objetos `lista`, `nevera`, `carrito` |
+
+Las chispas, las zetas, la interrogación, los corazones y las líneas de sorpresa siguen siendo SVG y flotan encima. Las animaciones de reposo, los saltos, los sonidos, «Reducir movimiento» y el interruptor de animaciones funcionan igual con las imágenes. Sin usar todavía (se conservan): las acciones `hucha`, `campana`, `olla`, `trofeo` y `calendario`, los objetos que no salen arriba, los accesorios de temporada (`img/temporada/`: gorro y bufanda de Navidad, cuernos de reno, corona de Reyes; harían falta versiones colocadas sobre cada imagen), las variantes `base-variante` y `guino-variante`, y la composición de grupo (el logo se queda como está: en el grupo el centro es Pocholo y en el logo son Copito, Chapi y Pingu). La selección completa, con lo importado y lo que no, está en `tools/arte-seleccion.json`.
+
+Tamaños: compañeros 512 px con copia de 256 px (el navegador elige según el hueco), carritos 720 px de alto con copia de 360, casas 1080 px con copia de 540, objetos 256 px, ramas 480 px. Se cargan solo cuando se ven (`loading="lazy"`), el service worker las guarda la primera vez que se usan y no están en la precarga. Las originales (2048 px) no están en el repositorio.
 
 ### La bienvenida
 
@@ -125,12 +148,15 @@ js/data/                catálogo (18 secciones, 123 ingredientes, reglas produc
 js/domain/              productos y precios, despensa, cocina (análisis de recetas, coste,
                         recomendaciones), menú, lista, compras y presupuesto, mi mes, retos
 js/import/              analizador de tickets y lectores (Claude, Tesseract, PDF, texto)
-js/mascot/              los compañeros (ilustración, voz, frases del día y reacciones), el carrito
-                        y la marca (logo)
+js/mascot/              los compañeros (ilustración SVG, imágenes de fieltro en assets.js, voz,
+                        frases del día y reacciones), el carrito y la marca (logo)
 js/ui/                  componentes, iconos, movimiento, navegación y pantallas
 js/ui/onboarding/       la bienvenida (letras, elegir compañero, cuenta, puertas, entrevista)
 vendor/                 Preact, htm, Tesseract.js (+ modelo español), pdf.js
 img/r/                  fotos de recetas (WebP 960 y 480 px, con el mismo ajuste de color)
+img/m/<compañero>/      ilustraciones de fieltro: retratos, poses, acciones, carritos e icono
+img/escenas/            casas de los compañeros y la tienda · img/objetos/ · img/ramas/ ·
+                        img/temporada/ (importadas, sin usar todavía)
 img/flags/              banderas de las cocinas
 img/emoji.webp          sprite de ilustraciones 3D
 privacidad.html         política de privacidad (para la App Store)
@@ -146,6 +172,8 @@ tools/                  build.mjs (service worker, placa de apertura, versión p
 
 `python3 tools/arte.py ../arte-nuevo/ --preview` procesa de una vez lo que se genere con el kit de imágenes: quita el fondo magenta con bordes suaves y sin halo, corta las hojas de 9, 12 o 16 figuras aunque no estén en una rejilla exacta, pega el parpadeo, la boca cerrada y el guiño sobre el retrato para que encajen al píxel, recorta escenarios y fotos de recetas, y convierte cada vídeo en un MP4 con el color arriba y la transparencia abajo (se reproduce con transparencia también en iPhone). Los nombres de archivo dicen qué es cada cosa (`copito-heroe`, `chapi-poses`, `receta-fabada`…). Con `--preview` deja `arte-revision.jpg` con todos los recortes sobre fondo claro y oscuro.
 
+`python3 tools/importar-arte.py <carpeta> --out img --revision revision.jpg` importa las ilustraciones de fieltro desde los originales (nombrados `mascotas__<compañero>__<nombre>`, `fondos__<nombre>`, `laminas__<nombre>`): quita el fondo magenta de recorte conservando los colores, separa las hojas de 3×3 y las láminas, coloca cada figura en el mismo lienzo y la misma línea de suelo para que retratos y parpadeo encajen, adapta la tienda a 9:16 recortando (sin estirar) y escribe `tools/arte-seleccion.json`. Los originales se trabajan en una carpeta temporal fuera del repositorio.
+
 `node tools/build.mjs` regenera `sw.js` con la lista de archivos y su huella. Con `--artifact` prepara la versión para publicar como página de Claude en `dist-artifact/`, y con `--app` la de la App Store en `../rinde-app/www`.
 
 ## Créditos
@@ -153,5 +181,6 @@ tools/                  build.mjs (service worker, placa de apertura, versión p
 - Fotos de recetas: Wikimedia Commons, con sus licencias libres (lista completa en Ajustes → Créditos). Para la app se han recortado, se les ha aplicado el mismo ajuste de luz y color y se han comprimido.
 - Banderas: flag-icons de Panayiotis Lipiridis (MIT).
 - Ilustraciones 3D: Fluent Emoji de Microsoft (MIT).
+- Ilustraciones de fieltro (compañeros, escenas, objetos y ramas): generadas para Rinde con Higgsfield (Nano Banana) a partir del kit de estilo del proyecto, recortadas y optimizadas con `tools/importar-arte.py`.
 - Tipografías: Gabarito y Figtree (SIL OFL).
 - Software: Preact (MIT), htm (Apache 2.0), Tesseract.js y su modelo de español (Apache 2.0), pdf.js (Apache 2.0).

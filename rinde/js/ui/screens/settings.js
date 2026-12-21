@@ -16,6 +16,7 @@ import { S, meta, setMeta, setProfile, setSettings, setMascot, setGame, exportDa
 import { money, relDays, today } from '../../core/util.js';
 import { INGREDIENTS, DEFAULT_STAPLES } from '../../data/catalog.js';
 import { MASCOTS } from '../../mascot/art.js';
+import { iconArt, markFailed } from '../../mascot/assets.js';
 import { importSeed, seedSummary, hasSeed } from '../../domain/purchases.js';
 import { isNative, shareFile } from '../../core/platform.js';
 
@@ -130,12 +131,13 @@ export function SettingsScreen() {
 
     <div class="g-title mt-m">Compañero</div>
     <div class="pad"><button class="card press row-flex" style="width:100%;text-align:left;gap:12px;padding:10px 14px 10px 8px" onClick=${() => push('companion')}>
-      ${chosenKind() ? html`<${Mascot} kind=${mc.kind} expr="happy" still size=${76} /><div style="flex:1;min-width:0"><b style="font-size:17px">${MASCOTS[mc.kind].name}</b><div class="muted" style="font-size:13.5px">${MASCOTS[mc.kind].traits.join(' · ')}</div><div class="link" style="padding:4px 0 0;font-size:13.5px">Cambiar de compañero</div></div>`
+      ${chosenKind() ? html`<${CompanionTile} kind=${mc.kind} /><div style="flex:1;min-width:0"><b style="font-size:17px">${MASCOTS[mc.kind].name}</b><div class="muted" style="font-size:13.5px">${MASCOTS[mc.kind].traits.join(' · ')}</div><div class="link" style="padding:4px 0 0;font-size:13.5px">Cambiar de compañero</div></div>`
         : html`<${Em} n="regalo" s=${44} /><div style="flex:1"><b>Sin compañero</b><div class="muted" style="font-size:13.5px">Elige a uno de los seis cuando quieras</div></div>`}
       <${Icon} n="right" className="chev" /></button></div>
     ${chosenKind() ? html`<div class="group mt-m" style="margin:12px var(--gutter) 0">
       <${Row} icon="eye" title="Mostrar a ${MASCOTS[mc.kind].name}" right=${html`<${Switch} on=${mc.visible !== false} onChange=${(v) => setMascot({ visible: v })} label="Mostrar mascota" />`} />
       <${Row} icon="sparkle" title="Mensajes y reacciones" sub="Aparece de vez en cuando, nunca insiste" right=${html`<${Switch} on=${mc.messages !== false} onChange=${(v) => setMascot({ messages: v })} label="Mensajes" />`} />
+      <${Row} icon="image" title="Ilustraciones" sub="Dibujos de fieltro. Apágalo para volver al dibujo clásico" right=${html`<${Switch} on=${mc.art !== 'clasico'} onChange=${(v) => setMascot({ art: v ? 'ilustrado' : 'clasico' })} label="Ilustraciones" />`} />
       <${Row} icon="play" title="Animaciones" sub="Con «Reducir movimiento» del sistema, se muestran quietas" right=${html`<${Switch} on=${mc.animations !== false} onChange=${(v) => setMascot({ animations: v })} label="Animaciones" />`} />
       <${Row} icon="bell" title="Sonidos" sub="Saltos, voces y efectos. Respeta el modo silencio del iPhone" right=${html`<${Switch} on=${st.sound !== false} onChange=${(v) => { setSettings({ sound: v }); if (v) unlockAudio(); }} label="Sonidos" />`} />
       <${Row} em="hoja" title="Su rincón" onClick=${() => push('space')} />
@@ -228,4 +230,12 @@ export function NoticesScreen() {
       : html`<div class="empty"><${Em} n="campana" s=${72} /><h3>Sin avisos</h3><p>Cuando haya algo útil (algo que aprovechar, un cambio de precio, ideas para tu compra) aparecerá aquí.</p></div>`}
     <p class="foot-note"><button class="link" onClick=${() => push('settings')}>Configurar avisos</button></p>
   </${Screen}>`;
+}
+
+/** The companion's felt portrait on its tile; the drawn companion if the picture is off or fails */
+function CompanionTile({ kind }) {
+  const [bad, setBad] = useState(false);
+  const icon = !bad && iconArt(kind);
+  if (!icon) return html`<${Mascot} kind=${kind} expr="happy" still size=${76} />`;
+  return html`<img class="comp-tile" src=${icon.small} srcset=${`${icon.small} 256w, ${icon.src} 512w`} sizes="76px" width="76" height="76" alt="" aria-hidden="true" decoding="async" onError=${() => { markFailed(icon.src); setBad(true); }} />`;
 }

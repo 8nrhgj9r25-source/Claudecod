@@ -47,8 +47,9 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('rinde-core-') && k !== CORE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
-// recipe photos, OCR engine and PDF reader: cached the first time they are used
-const isMedia = (u) => /\\/img\\/r\\/|\\/vendor\\/(tesseract|pdfjs)\\/|sample-ticket/.test(u.pathname);
+// recipe photos, felt illustrations (companions, scenes, objects, branches), OCR engine and PDF reader: cached
+// the first time they are used, never precached
+const isMedia = (u) => /\\/img\\/(r|m|escenas|objetos|ramas|temporada)\\/|\\/vendor\\/(tesseract|pdfjs)\\/|sample-ticket/.test(u.pathname);
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
