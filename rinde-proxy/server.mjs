@@ -1,0 +1,215 @@
+// Rinde · Tracce proxy — a small server between the app and the Tracce B2B API.
+//
+// Why: the Tracce key must never reach the PWA, GitHub Pages or the iPhone app. The app talks to this
+// proxy with its own access token; the proxy adds the key (from a server secret) and forwards only a
+// short list of read-only routes, one request at a time, with global limits.
+//
+//  • routes: status, supermarkets, supermarkets of a postal code, product search, product, product by
+//    EAN, current price (by id or EAN) — GET only, every parameter validated; nothing paid (batch,
+//    statistics, price changes, exports) and no history
+//  • access: Bearer token from RINDE_TOKENS (comma separated) and CORS only for ALLOWED_ORIGINS
+//  • limits: one upstream request at a time, at least MIN_INTERVAL_MS apart; a daily cap for all
+//    clients together; a per-token cap per minute; a small queue; stops when Tracce reports that the
+//    remaining monthly quota is at QUOTA_FLOOR or below
+//  • errors: 429 from Tracce pauses everything until Retry-After (no retries, no loops); 401/403 and
+//    upstream failures are answered once as problem+json
+//  • cache: in memory only, short lifetimes; nothing is written to disk
+//
+// Node 18+, no dependencies. Not deployed: see README.md.
+import http from 'node:http';
+import { timingSafeEqual, createHash } from 'node:crypto';
+
+const env = (k, d) => (process.env[k] != null && process.env[k] !== '' ? process.env[k] : d);
+export function configFromEnv() {
+  return {
+    port: +env('PORT', 8787),
+    host: env('HOST', '127.0.0.1'),
+    base: env('TRACCE_BASE_URL', 'https://api-b2b.tracce.es'),
+    key: env('TRACCE_API_KEY', ''),
+    // only for trying it inside an environment whose network adds the key by itself
+    keyInjected: env('TRACCE_KEY_INJECTED', '') === '1',
+    tokens: env('RINDE_TOKENS', '').split(',').map((s) => s.trim()).filter(Boolean),
+    origins: env('ALLOWED_ORIGINS', '').split(',').map((s) => s.trim()).filter(Boolean),
+    minInterval: +env('MIN_INTERVAL_MS', 1200),
+    dailyLimit: +env('DAILY_LIMIT', 300),
+    perTokenPerMin: +env('PER_TOKEN_PER_MIN', 60),
+    queueMax: +env('QUEUE_MAX', 10),
+    quotaFloor: +env('QUOTA_FLOOR', 100),
+    timeout: +env('TIMEOUT_MS', 8000),
+  };
+}
+
+// ------------------------------------------------------------------ routes
+const ID = /^[a-z0-9][a-z0-9-]{0,63}$/i;
+const EAN = /^\d{8,14}$/;
+const CP = /^\d{5}$/;
+const SLUG = /^[a-z0-9][a-z0-9.-]{0,63}$/;
+const CURSOR = /^[A-Za-z0-9_=+/-]{1,200}$/;
+const q = {
+  q: (v) => typeof v === 'string' && v.trim().length >= 2 && v.length <= 60 && !/[<>{}\\]/.test(v),
+  supermarket: (v) => SLUG.test(v),
+  category: (v) => SLUG.test(v),
+  brand: (v) => SLUG.test(v),
+  cursor: (v) => CURSOR.test(v),
+  limit: (v) => /^\d{1,3}$/.test(v) && +v >= 1 && +v <= 50,
+  postalCode: (v) => CP.test(v),
+};
+// [pattern, allowed query params, required query params, cache seconds]
+export const ROUTES = [
+  [/^\/v1\/status$/, [], [], 300],
+  [/^\/v1\/supermarkets$/, [], [], 86400],
+  [/^\/v1\/postal-codes\/(\d{5})\/supermarkets$/, [], [], 86400],
+  [/^\/v1\/products$/, ['q', 'supermarket', 'category', 'brand', 'cursor', 'limit'], ['q'], 21600],
+  [/^\/v1\/products\/by-ean\/(\d{8,14})$/, [], [], 86400],
+  [/^\/v1\/products\/by-ean\/(\d{8,14})\/prices$/, ['postalCode'], [], 21600],
+  [/^\/v1\/products\/([^/]+)\/prices$/, ['postalCode'], [], 21600],
+  [/^\/v1\/products\/([^/]+)$/, [], [], 86400],
+];
+/** Check a request path and query. Returns { path, ttl } to forward, or { error } */
+export function checkRoute(pathname, params) {
+  const r = ROUTES.find(([re]) => re.test(pathname));
+  if (!r) return { error: [404, 'route-not-allowed', 'Ruta no permitida'] };
+  const [re, allowed, required, ttl] = r;
+  const m = pathname.match(re);
+  if (m[1] && (m[1] === 'by-ean' || !(ID.test(m[1]) || EAN.test(m[1]) || CP.test(m[1])))) return { error: [400, 'bad-id', 'Identificador no válido'] };
+  const out = new URLSearchParams();
+  for (const [k, v] of params) {
+    if (!allowed.includes(k)) return { error: [400, 'param-not-allowed', `Parámetro no permitido: ${k}`] };
+    if (!q[k](v)) return { error: [400, 'bad-param', `Valor no válido para ${k}`] };
+    out.set(k, k === 'q' ? v.trim() : v);
+  }
+  for (const k of required) if (!out.has(k)) return { error: [400, 'missing-param', `Falta ${k}`] };
+  out.sort();
+  const qs = out.toString();
+  return { path: pathname + (qs ? '?' + qs : ''), ttl };
+}
+
+// ------------------------------------------------------------------ the proxy
+export function createProxy(cfg = configFromEnv(), { fetchImpl = globalThis.fetch, now = () => Date.now() } = {}) {
+  const st = {
+    last: 0, chain: Promise.resolve(), queued: 0, cooldownUntil: 0,
+    day: '', dayCount: 0, quotaRemaining: null, quotaReset: null, upstreamCalls: 0,
+    perToken: new Map(), cache: new Map(),
+  };
+  const configured = () => !!(cfg.key || cfg.keyInjected);
+  const tokenOk = (auth) => {
+    const m = /^Bearer (.{8,200})$/.exec(auth || '');
+    if (!m) return null;
+    const got = createHash('sha256').update(m[1]).digest();
+    for (const t of cfg.tokens) { const want = createHash('sha256').update(t).digest(); if (timingSafeEqual(got, want)) return want.toString('hex').slice(0, 12); }
+    return null;
+  };
+  const problem = (res, status, code, title, extra = {}, headers = {}) => {
+    res.writeHead(status, { 'Content-Type': 'application/problem+json; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
+    res.end(JSON.stringify({ type: 'about:blank', status, code, title, ...extra }));
+  };
+  const cors = (req, res) => {
+    const o = req.headers.origin;
+    if (o && cfg.origins.includes(o)) {
+      res.setHeader('Access-Control-Allow-Origin', o);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Headers', 'Authorization');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+      res.setHeader('Access-Control-Expose-Headers', 'X-Rinde-Source, X-Rinde-Fetched-At, X-Rinde-Cache, X-Rinde-Quota-Remaining, Retry-After');
+      res.setHeader('Access-Control-Max-Age', '600');
+    }
+    return !o || cfg.origins.includes(o);
+  };
+  const today = () => new Date(now()).toISOString().slice(0, 10);
+  const rateToken = (id) => {
+    const t = now(), list = (st.perToken.get(id) || []).filter((x) => t - x < 60000);
+    if (list.length >= cfg.perTokenPerMin) { st.perToken.set(id, list); return false; }
+    list.push(t); st.perToken.set(id, list); return true;
+  };
+
+  /** One upstream call, serialized and spaced. Resolves { status, headers, body } or throws */
+  function upstream(path) {
+    st.queued++;
+    const run = st.chain.then(async () => {
+      const wait = st.last + cfg.minInterval - now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      st.last = now();
+      st.upstreamCalls++; st.dayCount++;
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), cfg.timeout);
+      try {
+        const headers = { Accept: 'application/json', 'User-Agent': 'rinde-proxy/1' };
+        if (cfg.key) headers['X-Api-Key'] = cfg.key;
+        const r = await fetchImpl(cfg.base + path, { headers, signal: ctl.signal, redirect: 'error' });
+        const body = await r.text();
+        return { status: r.status, headers: r.headers, body };
+      } finally { clearTimeout(timer); st.last = now(); }
+    });
+    st.chain = run.catch(() => {}).finally(() => { st.queued--; });
+    return run;
+  }
+
+  async function handle(req, res) {
+    const url = new URL(req.url, 'http://local');
+    if (!cors(req, res)) return problem(res, 403, 'origin-not-allowed', 'Origen no permitido');
+    if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+    if (req.method !== 'GET') return problem(res, 405, 'method-not-allowed', 'Solo GET', {}, { Allow: 'GET, OPTIONS' });
+    if (url.pathname === '/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify({ ok: true, configured: configured(), queue: st.queued, cooldownUntil: st.cooldownUntil ? new Date(st.cooldownUntil).toISOString() : null, quotaRemaining: st.quotaRemaining, todayUpstream: st.day === today() ? st.dayCount : 0, dailyLimit: cfg.dailyLimit }));
+    }
+    const who = tokenOk(req.headers.authorization);
+    if (!who) return problem(res, 401, 'unauthorized', 'Falta el token de acceso o no es válido', {}, { 'WWW-Authenticate': 'Bearer' });
+    const chk = checkRoute(url.pathname, url.searchParams);
+    if (chk.error) return problem(res, chk.error[0], chk.error[1], chk.error[2]);
+    if (!configured()) return problem(res, 503, 'not-configured', 'El servidor no tiene configurada la clave de Tracce');
+
+    const hit = st.cache.get(chk.path);
+    if (hit && hit.until > now()) return send(res, hit, 'hit');
+    if (hit) st.cache.delete(chk.path);
+
+    if (!rateToken(who)) return problem(res, 429, 'client-rate', 'Demasiadas consultas seguidas; espera un minuto', {}, { 'Retry-After': '60' });
+    if (st.cooldownUntil > now()) return problem(res, 429, 'cooldown', 'Tracce ha pedido esperar', {}, { 'Retry-After': String(Math.ceil((st.cooldownUntil - now()) / 1000)) });
+    if (st.day !== today()) { st.day = today(); st.dayCount = 0; }
+    if (st.dayCount >= cfg.dailyLimit) return problem(res, 429, 'daily-limit', 'Se ha alcanzado el límite diario del servidor', {}, { 'Retry-After': '3600' });
+    if (st.quotaRemaining != null && st.quotaRemaining <= cfg.quotaFloor) return problem(res, 503, 'quota-floor', 'Queda poca cuota mensual; consultas en pausa');
+    if (st.queued >= cfg.queueMax) return problem(res, 503, 'busy', 'Servidor ocupado; prueba en unos segundos', {}, { 'Retry-After': '5' });
+
+    let r;
+    try { r = await upstream(chk.path); }
+    catch (e) { return problem(res, 502, e && e.name === 'AbortError' ? 'upstream-timeout' : 'upstream-unreachable', 'No se ha podido consultar Tracce'); }
+    const rem = r.headers.get('x-quota-remaining');
+    if (rem != null && /^\d+$/.test(rem)) st.quotaRemaining = +rem;
+    if (r.headers.get('x-quota-reset')) st.quotaReset = r.headers.get('x-quota-reset');
+    if (r.status === 429) {
+      const ra = r.headers.get('retry-after');
+      const secs = ra && /^\d+$/.test(ra) ? +ra : ra && !isNaN(Date.parse(ra)) ? Math.max(1, Math.ceil((Date.parse(ra) - now()) / 1000)) : 60;
+      st.cooldownUntil = now() + Math.min(secs, 86400) * 1000;
+      return problem(res, 429, upstreamCode(r.body) || 'upstream-rate', 'Tracce ha pedido esperar', {}, { 'Retry-After': String(Math.min(secs, 86400)) });
+    }
+    if (r.status === 401 || r.status === 403) return problem(res, 502, upstreamCode(r.body) || 'upstream-forbidden', 'Tracce no permite esta consulta con la clave del servidor', { upstreamStatus: r.status });
+    if (r.status === 404) return problem(res, 404, 'not-found', 'No encontrado');
+    if (r.status !== 200) return problem(res, 502, 'upstream-error', 'Tracce ha respondido con un error', { upstreamStatus: r.status });
+    let json;
+    try { json = JSON.parse(r.body); } catch (_) { return problem(res, 502, 'upstream-bad-json', 'Respuesta no válida de Tracce'); }
+    const entry = { body: JSON.stringify(json), fetchedAt: new Date(now()).toISOString(), until: now() + chk.ttl * 1000 };
+    if (st.cache.size > 500) st.cache.delete(st.cache.keys().next().value);
+    st.cache.set(chk.path, entry);
+    return send(res, entry, 'miss');
+  }
+  function send(res, entry, cache) {
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
+      'X-Rinde-Source': 'tracce-sandbox', 'X-Rinde-Fetched-At': entry.fetchedAt, 'X-Rinde-Cache': cache,
+      ...(st.quotaRemaining != null ? { 'X-Rinde-Quota-Remaining': String(st.quotaRemaining) } : {}),
+    });
+    res.end(entry.body);
+  }
+  const server = http.createServer((req, res) => { handle(req, res).catch(() => { if (!res.headersSent) problem(res, 500, 'internal', 'Error interno'); else res.end(); }); });
+  return { server, state: st, cfg };
+}
+function upstreamCode(body) { try { const j = JSON.parse(body); return typeof j.code === 'string' && /^[A-Za-z]{2,40}$/.test(j.code) ? j.code : null; } catch (_) { return null; } }
+
+// ------------------------------------------------------------------ CLI
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const cfg = configFromEnv();
+  if (!cfg.tokens.length) { console.error('Falta RINDE_TOKENS (uno o varios tokens de acceso separados por comas).'); process.exit(1); }
+  if (!cfg.key && !cfg.keyInjected) console.warn('Aviso: sin TRACCE_API_KEY; las consultas responderán 503 not-configured.');
+  const { server } = createProxy(cfg);
+  server.listen(cfg.port, cfg.host, () => console.log(`rinde-proxy en http://${cfg.host}:${cfg.port} · orígenes: ${cfg.origins.join(', ') || '(ninguno)'} · ${cfg.minInterval} ms entre consultas · ${cfg.dailyLimit}/día`));
+}

@@ -1,0 +1,11 @@
+{
+  "name": "rinde-proxy",
+  "private": true,
+  "type": "module",
+  "description": "Servidor intermediario entre Rinde y la API de Tracce (no desplegado)",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

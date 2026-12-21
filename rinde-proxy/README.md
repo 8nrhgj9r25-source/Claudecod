@@ -1,0 +1,67 @@
+# rinde-proxy
+
+Servidor intermediario entre Rinde y la API B2B de Tracce. **No está desplegado.** Existe para que la clave de Tracce nunca llegue a la PWA, a GitHub Pages ni a la app de iPhone: la app llama a este servidor con un código de acceso propio y el servidor añade la clave, que solo vive en su configuración.
+
+Node 18 o posterior, sin dependencias.
+
+## Qué permite y qué no
+
+Solo `GET`, con cada parámetro validado:
+
+| Ruta | Parámetros | Caché en memoria |
+|---|---|---|
+| `/v1/status` | — | 5 min |
+| `/v1/supermarkets` | — | 24 h |
+| `/v1/postal-codes/{cp}/supermarkets` | — | 24 h |
+| `/v1/products` | `q` (obligatorio, 2–60), `supermarket`, `category`, `brand`, `cursor`, `limit` (1–50) | 6 h |
+| `/v1/products/{id}` | — | 24 h |
+| `/v1/products/by-ean/{ean}` | — | 24 h |
+| `/v1/products/{id}/prices` | `postalCode` | 6 h |
+| `/v1/products/by-ean/{ean}/prices` | `postalCode` | 6 h |
+| `/health` | — (sin código de acceso; no gasta cuota ni muestra secretos) | — |
+
+Todo lo demás responde 404. No hay rutas de pago (lotes, estadísticas, cambios de precio, exportaciones) ni histórico.
+
+- **Acceso**: `Authorization: Bearer <código>` con uno de los códigos de `RINDE_TOKENS` (comparación en tiempo constante) y CORS solo para `ALLOWED_ORIGINS`. No se reenvía ninguna cabecera del cliente.
+- **Límites globales**: una consulta a Tracce cada vez y al menos `MIN_INTERVAL_MS` entre ellas; tope diario para todos los clientes (`DAILY_LIMIT`); tope por código y minuto (`PER_TOKEN_PER_MIN`); cola corta (`QUEUE_MAX`); se detiene cuando `X-Quota-Remaining` llega a `QUOTA_FLOOR`.
+- **Errores** (problem+json con un `code` estable): un 429 de Tracce pausa todo hasta `Retry-After`, sin reintentos; 401/403 de Tracce se devuelven como 502 con su código (`PermissionRequired`, `PlanUpgradeRequired`); caída, tiempo agotado o JSON no válido, como 502.
+- **Cabeceras de respuesta**: `X-Rinde-Source`, `X-Rinde-Fetched-At` (cuándo se consultó), `X-Rinde-Cache` (`hit`/`miss`) y `X-Rinde-Quota-Remaining`.
+- **Caché**: solo en memoria y con vidas cortas; nada se escribe en disco. La documentación de Tracce no dice si se pueden guardar sus datos: hasta confirmarlo, no hay caché persistente.
+
+## Configuración (variables de entorno)
+
+| Variable | Por defecto | Para qué |
+|---|---|---|
+| `TRACCE_API_KEY` | — | La clave de Tracce. Solo en el gestor de secretos del despliegue, nunca en el repositorio. |
+| `RINDE_TOKENS` | — | Códigos de acceso de la app, separados por comas (largos y aleatorios). |
+| `ALLOWED_ORIGINS` | — | Orígenes que pueden llamar desde el navegador, p. ej. `https://8nrhgj9r25-source.github.io,capacitor://localhost`. |
+| `TRACCE_BASE_URL` | `https://api-b2b.tracce.es` | |
+| `PORT` / `HOST` | `8787` / `127.0.0.1` | |
+| `MIN_INTERVAL_MS` | `1200` | Separación mínima entre consultas a Tracce. |
+| `DAILY_LIMIT` | `300` | Consultas a Tracce al día, entre todos. |
+| `PER_TOKEN_PER_MIN` | `60` | Peticiones por código y minuto (una cesta de 15 productos en 3 cadenas son 45). |
+| `QUEUE_MAX` | `10` | Peticiones esperando turno. |
+| `QUOTA_FLOOR` | `100` | Cuota mensual que se deja sin tocar. |
+| `TIMEOUT_MS` | `8000` | Tiempo máximo por consulta. |
+| `TRACCE_KEY_INJECTED` | — | `1` solo en un entorno cuya red ya añade la clave por su cuenta (pruebas). |
+
+## Probarlo en local
+
+```sh
+npm test                       # 8 pruebas con un Tracce simulado: no usa red ni cuota
+
+TRACCE_API_KEY=… RINDE_TOKENS=un-codigo-largo ALLOWED_ORIGINS=http://127.0.0.1:8790 node server.mjs
+```
+
+Y en Rinde: Ajustes › Precios › «Precios online de supermercados», con `http://127.0.0.1:8787`, el código y un código postal. La app solo acepta `https://` o `localhost`/`127.0.0.1`.
+
+Lo que se puede probar en local: rutas permitidas y rechazadas, códigos de acceso, CORS, límites, cola, pausa tras un 429, errores de Tracce, caché en memoria, y la app de punta a punta (búsqueda, precio, comparación de la lista, errores y modo sin red).
+
+## Lo que falta para producción
+
+1. **Dónde vive**: un servicio con HTTPS (un contenedor pequeño o una función que mantenga el proceso, porque los límites y la caché están en memoria; con varias instancias harían falta en un almacén compartido).
+2. **La clave** en el gestor de secretos de ese servicio (`TRACCE_API_KEY`) y un plan de Tracce acorde al uso. El plan de pruebas da precios con 7 días de retraso.
+3. **Códigos de acceso**: cómo se reparten y se revocan (hoy, una lista fija en `RINDE_TOKENS`). Para una app pública haría falta algo por usuario o por instalación.
+4. **Orígenes**: el de GitHub Pages y el de la app de iPhone (`capacitor://localhost`).
+5. **Condiciones de Tracce**: confirmar si se pueden guardar sus datos (caché persistente) y mostrarlos en una app pública.
+6. **Registro y alertas** de cuota y errores, sin registrar códigos ni claves.
