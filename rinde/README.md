@@ -39,7 +39,7 @@ python3 -m http.server 8000
 | **Compra · Lista** | Una sola lista alimentada por recetas, menú, despensa, habituales y lo que escribes. Junta duplicados y suma cantidades, agrupa por pasillos (orden configurable), estima el precio con tus tickets (o con precios orientativos, y lo dice). Modo compra con botones grandes, pantalla siempre encendida y, al terminar, registrar la compra desde la lista o escanear el ticket. |
 | **Compra · Despensa** | Se construye sola a partir de las compras y separa comida, limpieza y aseo. Se ve por lugar (Nevera, Congelador, Despensa, Limpieza y aseo) o por sección (Frutas, Verduras, Carnes, Pescados y mariscos… Limpieza, Aseo personal), con búsqueda, filtros y avisos de lo que se acaba o conviene usar pronto. Cada producto tiene su página con cantidad, precio, tienda, fecha de compra y el historial de uso y reposición; si le cambias la sección, la app lo aprende para la próxima compra. Distingue «estimado» de «confirmado», tiene revisión rápida por tarjetas y pasa a la lista lo que se acabó. Limpieza y aseo nunca entran en las recetas. |
 | **Compra · Compras** | «En noviembre has gastado 181 €», historial por meses con gráfico, gasto por persona y día, en qué se fue, borradores, detalle de cada ticket (IVA, ofertas, diferencias entre total y productos) y edición completa: añadir, editar, duplicar y eliminar líneas. |
-| **Compra · Precios** | Qué ha subido y qué ha bajado desde tu compra anterior, de un vistazo y en euros, con avisos de lo que merece la pena mirar. Si cambia el tamaño, compara €/kg o €/l («pagaste 1,10 € más, pero el precio por kilo es el mismo»). Alternativas más baratas de tu propio historial, barras por supermercado con tus tickets o precios anotados, y la ficha de cada producto con su gráfico. Solo compara el mismo formato (o el mismo precio por kilo o litro) y nunca usa precios de terceros. |
+| **Compra · Precios** | Qué ha subido y qué ha bajado desde tu compra anterior, de un vistazo y en euros, con avisos de lo que merece la pena mirar. Si cambia el tamaño, compara €/kg o €/l («pagaste 1,10 € más, pero el precio por kilo es el mismo»). Alternativas más baratas de tu propio historial, barras por supermercado con tus tickets o precios anotados, y la ficha de cada producto con su gráfico. Solo compara el mismo formato (o el mismo precio por kilo o litro). Aparte y solo si se activa, «Precios online» (ver más abajo). |
 | **Menú** | Cada día tiene tres comidas: desayuno, comida y cena. En el menú «⋯» de cada día: día libre, copiar este día a mañana y añadir snack. Comidas con foto, hecho, cambiar, mover, repetir y comidas sin receta. Propuesta automática de la semana (primero lo que tienes y lo más fresco, sin repetir, cenas rápidas entre semana), lo que falta a la lista y vista mensual. |
 | **Recetas** | 121 recetas: las 29 de tu recetario original (con cantidades, tiempos, temporizadores y trucos), 29 caseras más (seis de ellas dulces) y 63 de 21 cocinas del mundo, al menos tres por país (de Cuba, arroz congrí, picadillo a la habanera y ropa vieja). Arriba, tu compañero y cuatro entradas con foto: En 20 minutos, Gastar poco, Desayuno y merienda, y Dulces y postres. Debajo, «De tus cocinas» con las banderas que elegiste en la bienvenida (cada una abre su colección) y las recetas de esas cocinas, que además salen antes en las recomendaciones. Búsqueda por receta, ingrediente o cocina («cubana», «Japón»). Cada tarjeta dice en una línea por qué merece la pena («Tienes todo», «Solo te falta limón», «Muy barata»). En cada receta: de qué cocina es, qué tienes, qué falta y qué sustituyes, raciones ajustables, coste estimado, pasos con temporizador, modo cocina y «la he cocinado» (que actualiza la despensa). |
 | **Retos** | Con su llama. 12 retos opcionales, cada uno con un objetivo claro y su progreso (Despensa al rescate, Cero desperdicio, Semana exprés, Recetas nuevas, Con 5 ingredientes, Menú económico, Sin improvisar, Más verde, Vuelta al mundo, Operación congelador, Compra organizada y Semana de ahorro). Se pueden empezar, pausar, retomar o dejar sin castigo. Hojas por acciones útiles (nunca por gastar), niveles y el rincón de la mascota con accesorios y decoración que se desbloquean. |
@@ -110,7 +110,8 @@ El analizador entiende los formatos habituales (cantidad × precio, peso × €/
 
 ## Honestidad con los datos
 
-- Los precios vienen de tus tickets y de los que anotas. No hay precios de supermercados en tiempo real ni ofertas inventadas: cuando una comparación no es posible, se dice.
+- Los precios vienen de tus tickets y de los que anotas. No hay ofertas inventadas: cuando una comparación no es posible, se dice.
+- Los precios online (Tracce) son opcionales y van siempre aparte: cada uno dice su fuente, su formato, cuándo se consultó, cuándo cambió por última vez y que llega con 7 días de retraso en el plan de pruebas. Son el precio online del almacén que reparte en tu código postal, no el de la tienda física. Nunca sustituyen lo que pagaste ni entran en tu historial de precios.
 - Lo que la despensa deduce de una compra aparece como «estimado» hasta que lo confirmas.
 - El coste de las recetas es aproximado y dice cuántos ingredientes usan tu precio real.
 - No hay información nutricional porque no sería fiable.
@@ -118,6 +119,18 @@ El analizador entiende los formatos habituales (cantidad × precio, peso × €/
 - No hay cuentas ni cobros de mentira: la cuenta necesita un proveedor real de códigos y el plan de pago, productos reales en la tienda (ver «La bienvenida»). Hasta entonces la app lo dice y funciona entera sin cuenta.
 - Las recetas del mundo dicen qué se cambia respecto a la original cuando un ingrediente es difícil de encontrar en España (por ejemplo, el ají amarillo de la causa o las guascas del ajiaco).
 - Solo hay foto de una receta si tiene licencia libre y autor anotados; si no, se ve su ilustración. Hoy tienen foto 107 de las 121 recetas: de las 14 restantes no hay en Wikimedia Commons una foto libre que muestre de verdad ese plato.
+
+### Precios online (opcional, en pruebas)
+
+Ajustes › Precios › «Precios online de supermercados». Se activa con la dirección de un servidor de precios (`../rinde-proxy/`), un código de acceso y el código postal. Sin esto la app funciona igual; con esto:
+
+- **Compra › Precios › Precios online**: busca en el catálogo de las cadenas y consulta el precio de un producto en tu código postal. Muestra el estado de cada cadena (al día, con retraso, desactualizada).
+- **Compra › Lista › Comparar supermercados**: enlazas cada producto de tu lista con el de cada cadena (el mismo o uno equivalente que te sirva; las versiones especiales como «sin gluten» o «integral» solo cuentan si las aceptas) y Rinde calcula la mejor tienda única, con hasta dos y con hasta tres paradas: artículos por tienda, unidades, coste, sobrantes, productos pendientes y diferencia frente a la mejor tienda única. Antes de calcular dice cuántas consultas hará.
+- **Gastar menos**: resume la última comparación de la sesión.
+
+El motor (`js/domain/basket.js`) trabaja en céntimos; en envases cubre al menos la cantidad pedida y prueba combinaciones de formatos; a granel usa el peso pedido y el precio por kilo y lo marca como estimación; si el peso y el precio por kilo de un envase no cuadran da un intervalo y no declara ganador cuando ese intervalo puede cambiarlo; un precio que falta nunca cuenta como cero; el ahorro solo se calcula entre opciones que cubren los mismos productos; en empate gana la opción con menos paradas; las cadenas marcadas como desactualizadas en `/v1/status` no entran en el ranking. Los gastos de envío o desplazamiento no se conocen y se dice.
+
+Nada se consulta solo: cada búsqueda y cada precio empieza con un toque, sin reintentos automáticos. Las respuestas se guardan en memoria mientras la app está abierta (no en el dispositivo: las condiciones de Tracce no dicen todavía si se puede). Lo que sí se guarda es tu elección de productos enlazados (nombre y formato del catálogo, nunca precios). El código de acceso se queda en este dispositivo y no va en las copias exportadas.
 
 ## Tus datos
 
@@ -141,12 +154,15 @@ css/app.css             sistema de diseño (tokens claro/oscuro, componentes, an
 js/main.js              armazón: pestañas, pila de pantallas, hojas, avisos, celebraciones
 js/core/                util (dinero, fechas), db (IndexedDB + sincronización Claude), store,
                         platform (funciones nativas dentro de la app de iPhone), sound (efectos
-                        con Web Audio), auth y payments (preparados para un proveedor real)
+                        con Web Audio), auth y payments (preparados para un proveedor real),
+                        tracce (cliente del servidor de precios opcional)
 js/data/                catálogo (18 secciones, 123 ingredientes, reglas producto→ingrediente),
                         recetas (recipes.js y recipes-world.js), cocinas del mundo, respuestas de
                         la entrevista, tus tickets, sprite de iconos, créditos de fotos
 js/domain/              productos y precios, despensa, cocina (análisis de recetas, coste,
-                        recomendaciones), menú, lista, compras y presupuesto, mi mes, retos
+                        recomendaciones), menú, lista, compras y presupuesto, mi mes, retos,
+                        basket.js (motor de cesta entre supermercados) y tracce.js (lectura de
+                        respuestas de Tracce: formatos, granel, peso escurrido, estado)
 js/import/              analizador de tickets y lectores (Claude, Tesseract, PDF, texto)
 js/mascot/              los compañeros (ilustración SVG, imágenes de fieltro en assets.js, voz,
                         frases del día y reacciones), el carrito y la marca (logo)
@@ -173,6 +189,8 @@ tools/                  build.mjs (service worker, placa de apertura, versión p
 `python3 tools/arte.py ../arte-nuevo/ --preview` procesa de una vez lo que se genere con el kit de imágenes: quita el fondo magenta con bordes suaves y sin halo, corta las hojas de 9, 12 o 16 figuras aunque no estén en una rejilla exacta, pega el parpadeo, la boca cerrada y el guiño sobre el retrato para que encajen al píxel, recorta escenarios y fotos de recetas, y convierte cada vídeo en un MP4 con el color arriba y la transparencia abajo (se reproduce con transparencia también en iPhone). Los nombres de archivo dicen qué es cada cosa (`copito-heroe`, `chapi-poses`, `receta-fabada`…). Con `--preview` deja `arte-revision.jpg` con todos los recortes sobre fondo claro y oscuro.
 
 `python3 tools/importar-arte.py <carpeta> --out img --revision revision.jpg` importa las ilustraciones de fieltro desde los originales (nombrados `mascotas__<compañero>__<nombre>`, `fondos__<nombre>`, `laminas__<nombre>`): quita el fondo magenta de recorte conservando los colores, separa las hojas de 3×3 y las láminas, coloca cada figura en el mismo lienzo y la misma línea de suelo para que retratos y parpadeo encajen, adapta la tienda a 9:16 recortando (sin estirar) y escribe `tools/arte-seleccion.json`. Los originales se trabajan en una carpeta temporal fuera del repositorio.
+
+`node --test tests/*.test.mjs` pasa las pruebas del motor de cesta y del cliente de precios (sin red: los productos de prueba son transcripciones mínimas hechas a mano).
 
 `node tools/build.mjs` regenera `sw.js` con la lista de archivos y su huella. Con `--artifact` prepara la versión para publicar como página de Claude en `dist-artifact/`, y con `--app` la de la App Store en `../rinde-app/www`.
 

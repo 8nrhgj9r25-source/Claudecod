@@ -11,6 +11,7 @@ import { cheaperAlternatives, storeComparisons, priceMovements } from '../../dom
 import { monthStats } from '../../domain/purchases.js';
 import { pantryRows } from '../../domain/pantry.js';
 import { listRows } from '../../domain/list.js';
+import { AhorroTracce } from './tracce.js';
 
 const FREEZE = [
   ['pan', 'El pan y el brioche se congelan en rebanadas: tuestas solo lo que vas a comer.'],
@@ -54,6 +55,8 @@ export function AhorroScreen() {
         : html`<div class="card flat"><p class="muted" style="font-size:14px">Cuando compres versiones distintas de un mismo producto (por ejemplo, de marca y marca blanca) te diré cuánto ahorras con cada una, con tus precios reales.</p></div>`}</div></div>
 
     ${cmp.length ? html`<div class="mt-l"><${SecH} title="Entre supermercados" /><div class="group" style="margin:0 var(--gutter)">${cmp.slice(0, 5).map((c) => html`<button class="li" onClick=${() => push('product', { id: c.product.id })}><div class="li-main"><div class="li-title">${c.product.name}</div><div class="li-sub">${c.rows.map((r) => `${r.store} ${money(r.price)}`).join(' · ')}</div></div><${Tag} kind="sand">−${money(c.diff)}</${Tag}></button>`)}</div></div>` : null}
+
+    <div class="mt-l"><${SecH} title="Tu lista en varios súper" sub="Precios online, opcional" /><${AhorroTracce} /></div>
 
     <div class="mt-l"><${SecH} title=${`De temporada en ${monthName(thisMonth())}`} sub="Más sabor y, normalmente, mejor precio" />
       <div class="chips wrap pad">${seasonal.map((i) => html`<span class="chip"><${Em} n=${i.emoji} s=${22} />${i.name}</span>`)}</div></div>

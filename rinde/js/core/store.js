@@ -65,6 +65,8 @@ export function defaultMeta() {
     },
     settings: {
       theme: 'system', aisles: DEFAULT_AISLES.slice(), minSaving: 2, travelCost: 0, sound: true,
+      // optional online prices (Tracce through the person's own price server); the access code lives on the device only
+      tracce: { enabled: false, endpoint: '', postalCode: '' },
       notifications: { enabled: true, frequency: 'normal', quietFrom: 22, quietTo: 8, types: { recetas: true, ahorro: true, aprovechar: true, menu: true, retos: true } },
     },
     mascot: { kind: null, visible: true, messages: true, animations: true, wear: [], decor: [] },
@@ -72,6 +74,8 @@ export function defaultMeta() {
     lastOpen: null, prevOpen: null, seedImported: false, dismissed: {}, listMode: 'aisle',
     // first-run flow (resumes where it was left) · account (only when a sign-in provider is connected) · plan
     onboarding: { step: 'welcome' }, account: null, plan: 'free', reacted: {},
+    // list item → the Tracce product chosen in each chain (reviewed by the person; catalogue fields only, never prices)
+    tracceLinks: {},
   };
 }
 export const meta = () => S.meta.main || defaultMeta();

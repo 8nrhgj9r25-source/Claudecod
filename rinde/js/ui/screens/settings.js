@@ -28,6 +28,7 @@ import { noticesList, refreshNotices } from '../../domain/insights.js';
 import { PHOTO_CREDITS } from '../../data/photo-credits.js';
 import { getRecipe } from '../../domain/kitchen.js';
 import { cloudStatus } from '../../core/db.js';
+import { TracceSheet, tracceCfg } from './tracce.js';
 
 const Row = ({ icon, em, title, sub, right, onClick }) => html`<${onClick ? 'button' : 'div'} class="li" onClick=${onClick}>
   ${em ? html`<${EmTile} n=${em} s=${24} />` : html`<span class="em-tile"><${Icon} n=${icon} /></span>`}
@@ -164,6 +165,11 @@ export function SettingsScreen() {
       <${Row} icon="star" title="Tu plan" sub=${m.plan && m.plan !== 'free' ? m.plan : 'Rinde Gratis'} onClick=${() => push('plans')} />
     </div>
 
+    <div class="g-title mt-m">Precios</div>
+    <div class="group" style="margin:0 var(--gutter)">
+      <${Row} icon="store" title="Precios online de supermercados" sub=${tracceCfg().enabled ? `Activado · ${tracceCfg().postalCode}` : 'Opcional y en pruebas · desactivado'} onClick=${() => openSheet(TracceSheet)} />
+    </div>
+
     <div class="g-title mt-m">Datos</div>
     <div class="group" style="margin:0 var(--gutter)">
       <${Row} icon="cloud" title="Dónde se guarda" sub=${storage} right=${null} />
@@ -189,7 +195,7 @@ export function AboutScreen() {
   const items = [
     ['Tickets', isNative() ? 'Las fotos se leen con reconocimiento de texto en tu iPhone: no se envían a ningún sitio. Siempre revisas lo leído antes de guardar. Los PDF de compras online se leen por su texto.'
       : 'Las fotos se leen con Claude cuando la app se abre dentro de Claude, o con reconocimiento de texto en tu móvil en la app instalada. Siempre revisas lo leído antes de guardar. Los PDF de compras online se leen por su texto.'],
-    ['Precios', 'Solo usamos precios de tus tickets y los que anotas tú. No hay conexión con supermercados ni ofertas en tiempo real: cuando una comparación no es posible, lo decimos.'],
+    ['Precios', 'Tus precios vienen de tus tickets y de lo que anotas tú. Si activas los precios online (opcional, en pruebas), se muestran aparte con su fuente, su formato y sus fechas, llegan con retraso y nunca cambian lo que pagaste. Cuando una comparación no es posible, lo decimos.'],
     ['Despensa', 'Se estima a partir de lo que compras. Lo deducido aparece como «estimado» hasta que lo confirmas; nunca lo damos por seguro.'],
     ['Recetas', 'El coste es aproximado: con tus precios cuando los hay y con precios orientativos cuando no. No mostramos datos nutricionales porque no serían fiables.'],
     ['Avisos', 'Se muestran dentro de la app. Los avisos con la app cerrada necesitarían un servidor.'],

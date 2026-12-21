@@ -111,7 +111,7 @@ function ListaView() {
     ${lt.count ? html`<div class="pad mt-m"><div class="card tight row-flex" style="gap:12px">
       <div style="flex:1;padding-left:4px"><b style="font-size:16px">${plural(lt.pending, 'producto', 'productos')}</b><div class="muted" style="font-size:13px">${lt.estN ? `Unos ${money(lt.est)} estimados · ${lt.estN} de ${lt.count} con precio` : 'Sin precios conocidos todavía'}</div></div>
       <button class="btn small" onClick=${() => push('shopping')} disabled=${!lt.pending}><${Icon} n="cart" s=${18} />Ir a comprar</button>
-    </div></div>` : null}
+    </div>${lt.pending ? html`<button class="link tr-cmp-link" onClick=${() => push('comparar')}><${Icon} n="scale" s=${16} />Comparar supermercados</button>` : null}</div>` : null}
     ${menuMissing.length ? html`<div class="pad mt-m"><div class="card tight tint-sage row-flex" style="gap:12px"><${Em} n="calendario" s=${34} />
       <div style="flex:1"><b>Faltan ${menuMissing.length} cosas para tu menú</b><div class="muted" style="font-size:13px">${menuMissing.slice(0, 3).map((m) => m.name.toLowerCase()).join(', ')}${menuMissing.length > 3 ? '…' : ''}</div></div>
       <button class="btn tiny" onClick=${() => { const r = addMenuMissing(menuMissing); toast(`${r.added + r.merged} ingredientes del menú en la lista`); listReady(); }}>Añadir</button></div></div>` : null}

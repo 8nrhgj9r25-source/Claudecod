@@ -11,6 +11,7 @@ import { priceMovements, cheaperAlternatives, storeComparisons, storeSummary, pr
 import { formatLabel, unitLabel } from '../../domain/units.js';
 import { emojiForProduct } from './mes.js';
 import { NotePriceSheet } from './product.js';
+import { TraccePanel } from './tracce.js';
 
 const num = (v) => v.toFixed(2).replace('.', ',');
 /** «8,67 €/kg», or a plain price when there is no unit */
@@ -96,7 +97,7 @@ function StoreCompare() {
   const sum = storeSummary();
   const [all, setAll] = useState(false);
   const minSaving = meta().settings.minSaving || 2;
-  if (!cmp.length) return html`<div class="card flat"><div class="row-flex" style="align-items:flex-start;gap:12px"><${Em} n="tienda" s=${38} /><div><b>Necesito precios de otro súper</b><p class="muted" style="font-size:14px;margin-top:4px">Rinde no tiene precios en tiempo real de los supermercados. Compara con los tickets que registres en otras tiendas o con los precios que anotes al verlos.</p>
+  if (!cmp.length) return html`<div class="card flat"><div class="row-flex" style="align-items:flex-start;gap:12px"><${Em} n="tienda" s=${38} /><div><b>Necesito precios de otro súper</b><p class="muted" style="font-size:14px;margin-top:4px">Aquí se compara con tus tickets de otras tiendas y con los precios que anotes al verlos.</p>
     <button class="btn small soft mt-s" onClick=${() => openSheet(NotePriceSheet, {})}><${Icon} n="edit" s=${18} />Anotar un precio visto</button></div></div></div>`;
   return html`${sum ? html`<p class="pm-sum"><${Em} n="tienda" s=${24} /><span><b>${sum.store}</b> fue el más barato en ${sum.wins} de ${sum.of} productos que has comprado o visto en más de un súper.</span></p>` : null}
     <div class="stack" style="gap:10px">${cmp.slice(0, all ? 99 : 4).map((c) => html`<button class="card tight sc-item" onClick=${() => push('product', { id: c.product.id })}>
@@ -142,7 +143,8 @@ export function PreciosView() {
         <div style="flex:1;min-width:0">${a.perMonth ? html`<b>Ahorra unos ${money(a.perMonth)} al mes</b><br/>` : null}Con <b>${a.cheap.name}</b> en vez de ${a.expensive.name}.</div></div>
         <${CmpBars} rows=${[a.cheap, a.expensive].map((x) => ({ label: x.name, v: x.last.unit.shelf, value: perUnit(x.last.unit.shelf, a.unit) }))} />
         ${a.expensive.last.format && a.expensive.last.format.assumed || a.cheap.last.format && a.cheap.last.format.assumed ? html`<p class="faint" style="font-size:12px;margin-top:6px">Suponiendo formato de 1 l: el ticket no lo indicaba.</p>` : null}</div>`)}</div></div>` : null}
-    <div class="mt-m"><${SecH} title="Comparar supermercados" /><div class="pad"><${StoreCompare} /></div></div>
+    <div class="mt-m"><${SecH} title="Comparar supermercados" sub="Con tus tickets y tus anotaciones" /><div class="pad"><${StoreCompare} /></div></div>
+    <div class="mt-m"><${SecH} title="Precios online" sub="Opcional · con su fuente y su fecha" /><div class="pad"><${TraccePanel} /></div></div>
     <div class="mt-l"><${SecH} title="Todos tus productos" sub=${`${all.length} con historial de precio`} />
       <div class="search"><${Icon} n="search" s=${20} /><input class="input" id="price-search" type="search" placeholder="Buscar producto o marca" value=${q} onInput=${(e) => setQ(e.currentTarget.value)} /></div>
       <div class="group mt-m" style="margin:12px var(--gutter) 0">${list.map((p) => html`<button class="li" onClick=${() => push('product', { id: p.id })}><${EmTile} n=${emojiForProduct(p)} s=${24} />
