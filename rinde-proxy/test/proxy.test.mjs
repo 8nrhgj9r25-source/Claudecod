@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createProxy, checkRoute, parseClients, parseAppLimits, eanOk } from '../server.mjs';
+import { readFileSync } from 'node:fs';
+import { createProxy, checkRoute, parseClients, parseAppLimits, eanOk, configFromEnv } from '../server.mjs';
 
 const KEY = 'test-key-not-real';
 function fakeTracce(handler) {
@@ -11,9 +12,9 @@ function fakeTracce(handler) {
   return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ srv, seen, base: `http://127.0.0.1:${srv.address().port}` })));
 }
 const ok = (res, body, extra = {}) => { res.writeHead(200, { 'Content-Type': 'application/json', 'X-Quota-Remaining': '900', ...extra }); res.end(JSON.stringify(body)); };
-async function start(cfg, handler = (req, res) => ok(res, { data: [] })) {
+async function start(cfg, handler = (req, res) => ok(res, { data: [] }), opts = {}) {
   const up = await fakeTracce(handler);
-  const p = createProxy({ port: 0, host: '127.0.0.1', base: up.base, key: KEY, keyInjected: false, tokens: ['tok-123456789'], origins: ['https://app.example'], minInterval: 50, dailyLimit: 100, perTokenPerMin: 50, queueMax: 10, quotaFloor: 10, timeout: 2000, ...cfg });
+  const p = createProxy({ port: 0, host: '127.0.0.1', base: up.base, key: KEY, keyInjected: false, tokens: ['tok-123456789'], origins: ['https://app.example'], minInterval: 50, dailyLimit: 100, perTokenPerMin: 50, queueMax: 10, quotaFloor: 10, timeout: 2000, ...cfg }, opts);
   await new Promise((r) => p.server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${p.server.address().port}`;
   const get = (path, headers = {}) => fetch(url + path, { headers: { Authorization: 'Bearer tok-123456789', ...headers } });
@@ -192,4 +193,54 @@ test('EAN check digit is checked before spending a query', () => {
   assert.equal(checkRoute('/v1/products/by-ean/8411700026138', new URLSearchParams()).error[1], 'bad-ean');
   assert.equal(checkRoute('/v1/products/by-ean/8411700026138/prices', new URLSearchParams('postalCode=28001')).error[1], 'bad-ean');
   assert.equal(checkRoute('/v1/products/by-ean/8411700026139', new URLSearchParams()).path, '/v1/products/by-ean/8411700026139');
+});
+
+test('TAPER_TOKENS: Táper gets its own codes from a variable of its own (as Render generates them)', () => {
+  const keys = ['RINDE_TOKENS', 'TAPER_TOKENS', 'CLIENT_TOKENS', 'APP_DAILY_LIMITS', 'DAILY_LIMIT'];
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  try {
+    // Render's generateValue gives 256-bit base64 values (with + / =)
+    Object.assign(process.env, { RINDE_TOKENS: 'r1Zx+AbC/0123456789abcdefghijklmnopqrstuv=', TAPER_TOKENS: 'T4p3r+Xyz/0123456789abcdefghijklmnopqrstu=', CLIENT_TOKENS: 'otra:otra-app-code-1', APP_DAILY_LIMITS: 'rinde:15,taper:15', DAILY_LIMIT: '30' });
+    const c = configFromEnv();
+    assert.deepEqual(c.tokens, ['r1Zx+AbC/0123456789abcdefghijklmnopqrstuv=']);
+    assert.deepEqual(c.clients, [{ app: 'otra', token: 'otra-app-code-1' }, { app: 'taper', token: 'T4p3r+Xyz/0123456789abcdefghijklmnopqrstu=' }]);
+    assert.deepEqual(c.appDailyLimits, { rinde: 15, taper: 15 });
+    assert.equal(c.dailyLimit, 30);
+    process.env.TAPER_TOKENS = 'short';
+    assert.equal(configFromEnv().badClients, 1);
+  } finally { for (const k of keys) { if (saved[k] == null) delete process.env[k]; else process.env[k] = saved[k]; } }
+});
+
+test('render.yaml: free plan, the key typed only in Render, one generated code per app, 15/15/30', () => {
+  const y = readFileSync(new URL('../../render.yaml', import.meta.url), 'utf8');
+  const v = (k) => { const m = y.match(new RegExp(`- key: ${k}\\n\\s+(\\w+): ?(.*)`)); return m ? [m[1], m[2].replace(/^"|"$/g, '')] : null; };
+  assert.match(y, /^\s+plan: free$/m);
+  assert.doesNotMatch(y, /plan: (starter|standard|pro)/);
+  assert.match(y, /^\s+rootDir: rinde-proxy$/m);
+  assert.match(y, /^\s+branch: claude\/relaxed-davinci-sda0s3$/m);
+  assert.deepEqual(v('TRACCE_API_KEY'), ['sync', 'false']);
+  assert.deepEqual(v('RINDE_TOKENS'), ['generateValue', 'true']);
+  assert.deepEqual(v('TAPER_TOKENS'), ['generateValue', 'true']);
+  assert.deepEqual(v('DAILY_LIMIT'), ['value', '30']);
+  assert.deepEqual(v('APP_DAILY_LIMITS'), ['value', 'rinde:15,taper:15']);
+  assert.deepEqual(v('HOST'), ['value', '0.0.0.0']);
+  assert.doesNotMatch(y, /trc_|X-Api-Key:/i);
+});
+
+test('the daily cap holds when a free server wakes up with empty counters (Tracce monthly counter)', async () => {
+  let t = Date.parse('2026-12-03T10:00:00Z'); // day 3: at most 3 × 30 = 90 queries this month
+  let remaining = 909;
+  const p = await start({ dailyLimit: 30, quotaFloor: 100 }, (req, res) => ok(res, { data: [] }, { 'X-Quota-Limit': '1000', 'X-Quota-Remaining': String(remaining) }), { now: () => t });
+  try {
+    assert.equal((await p.get('/v1/products/w1')).status, 200); // learns: 91 used this month
+    const r = await p.get('/v1/products/w2');
+    assert.equal(r.status, 429);
+    assert.equal((await r.json()).code, 'daily-limit');
+    assert.equal(r.headers.get('retry-after'), String(14 * 3600)); // until midnight UTC
+    assert.equal(p.up.seen.length, 1);
+    // next month Tracce starts again from 1000: what it said in December no longer blocks
+    t = Date.parse('2027-01-01T00:30:00Z'); remaining = 999;
+    assert.equal((await p.get('/v1/products/w3')).status, 200);
+    assert.equal(p.state.quotaRemaining, 999);
+  } finally { p.stop(); }
 });

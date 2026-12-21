@@ -148,12 +148,12 @@ Cada vez que quieras subir la app:
 
 La comparación de precios (Compra → Comparar supermercados) habla con **tu** servidor de precios, `rinde-proxy`. Ese servidor guarda la clave de Tracce: la clave nunca va dentro de la app.
 
-1. Despliega el servidor siguiendo `rinde-proxy/README.md` → «Desplegarlo». Al terminar tendrás una dirección `https://…` (por ejemplo, `https://rinde-proxy.onrender.com`).
+1. Despliega el servidor siguiendo `rinde-proxy/README.md` → «Desplegarlo en Render». Al terminar tendrás una dirección `https://…` (por ejemplo, `https://rinde-taper-precios.onrender.com`).
 2. En GitHub → **Settings** → **Secrets and variables** → **Actions** → pestaña **Variables** → **New repository variable**:
    - Nombre: `RINDE_TRACCE_ENDPOINT`
    - Valor: la dirección del paso 1, empezando por `https://`.
    Es una **variable**, no un secreto: la dirección no da acceso a nada sin un código de acceso.
-3. Lanza el flujo como siempre. La compilación la mete en la app, así que los testers solo tienen que ir a **Ajustes → Precios de supermercados**, activar la opción y escribir el **código de acceso** que les des (uno de los `RINDE_TOKENS` del servidor).
+3. Lanza el flujo como siempre. La compilación la mete en la app, así que los testers solo tienen que ir a **Ajustes → Precios online de supermercados**, activar la opción y escribir el **código de acceso** que les des (el valor de `RINDE_TOKENS` en Render → Environment).
 
 - El servidor gratuito de Render se duerme tras 15 minutos sin uso. La app lo despierta sola y avisa con «Conectando con el servidor de precios…»: la primera consulta puede tardar hasta un minuto.
 - Si la variable no existe, la build sale igual y la opción de precios sigue en Ajustes, con la dirección vacía.

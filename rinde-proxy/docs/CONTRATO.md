@@ -42,7 +42,7 @@ Datos de este documento: la documentación oficial de Tracce (v1), las 45 consul
 
 ## 1. URL base
 
-- **Servicio de precios**: todavía **no está desplegado**. Cuando se despliegue en Render (receta en [`../README.md`](../README.md)) será `https://<servicio>.onrender.com`. Conviene ponerle después un dominio propio estable y no repartir la dirección de Render.
+- **Servicio de precios**: en Render, plan gratuito (receta en [`../README.md`](../README.md#desplegarlo-en-render-plan-gratuito) y [`../../render.yaml`](../../render.yaml)). La dirección es `https://rinde-taper-precios.onrender.com` o la que muestre Render si ese nombre ya existía. Conviene ponerle después un dominio propio estable.
 - **En desarrollo**: `http://127.0.0.1:8787` (`node server.mjs` con las variables del README).
 - **Tracce** (`https://api-b2b.tracce.es`): solo la usa el servidor. Táper nunca la llama.
 - Táper debe recibir la dirección **al compilar** (como Rinde con `RINDE_TRACCE_ENDPOINT`), no escrita a fuego en el código. La dirección no es secreta.
@@ -55,11 +55,12 @@ GET /v1/products?q=leche%20entera HTTP/1.1
 Authorization: Bearer <código de acceso de Táper>
 ```
 
-- **Códigos de Táper**: se dan de alta en el servidor en la variable `CLIENT_TOKENS`, con el nombre de la app delante: `CLIENT_TOKENS=taper:<código1>,taper:<código2>`. Rinde sigue usando `RINDE_TOKENS` (equivale a `rinde:<código>`).
-  - Para crear un código: `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"`.
-  - De 8 a 200 caracteres, sin espacios. El servidor los compara en tiempo constante y nunca los muestra.
-  - **Revocar**: quitar el código de `CLIENT_TOKENS` y reiniciar el servicio.
-- **Tope diario por app** (opcional): `APP_DAILY_LIMITS=rinde:20,taper:10`. Si Táper lo alcanza, recibe 429 `app-daily-limit` y Rinde sigue funcionando (y al revés).
+- **Códigos de Táper**: en la variable `TAPER_TOKENS` del servidor. Render la genera al crear el servicio (un valor aleatorio de 256 bits en base64, de 44 caracteres, que puede tener `+`, `/` y `=`). Rinde usa `RINDE_TOKENS`, con otro código distinto.
+  - Cómo recibirlo de forma segura: [README → Entregar el código de Táper](../README.md#entregar-el-código-de-táper).
+  - Puede haber varios separados por comas (por ejemplo, uno para desarrollo y otro para pruebas). De 8 a 200 caracteres, sin espacios. El servidor los compara en tiempo constante y nunca los muestra.
+  - **Revocar o cambiar**: editar `TAPER_TOKENS` en Render y guardar; el servicio se reinicia y el código anterior deja de valer.
+  - Para otras apps queda `CLIENT_TOKENS=app:<código>`.
+- **Tope diario por app**: `APP_DAILY_LIMITS=rinde:15,taper:15`. Si Táper lo alcanza, recibe 429 `app-daily-limit` y Rinde sigue funcionando (y al revés).
 - **CORS**: solo afecta a navegadores y WebViews.
   - App nativa (Swift, Kotlin): no envía `Origin`, no hace falta nada.
   - Táper con Capacitor (iOS): el origen es `capacitor://localhost`, ya permitido.
@@ -319,12 +320,12 @@ En una comparación de lista, el total de cada cadena debe decir cuántos artíc
 - `X-Rinde-Cache: hit` no gasta cuota; `miss` gasta una.
 - La clave de caché es la consulta normalizada (parámetros ordenados): pedir exactamente lo mismo aprovecha la caché aunque lo pida la otra app.
 
-**Topes del servicio** (variables de entorno; valores recomendados mientras sea Sandbox con dos apps):
+**Topes del servicio** (variables de entorno; valores recomendados mientras sea Sandbox con dos apps). El servidor gratuito olvida los contadores del día al dormirse; por eso el tope diario también se comprueba con el contador mensual de Tracce: en el mes nunca se gastan más de `DAILY_LIMIT` consultas por cada día transcurrido. En ese caso responde el mismo 429 `daily-limit`.
 
 | Variable | Por defecto | Recomendado con Rinde y Táper |
 |---|---|---|
-| `DAILY_LIMIT` | 300 | **30** (≈ 900 al mes) |
-| `APP_DAILY_LIMITS` | sin tope por app | **`rinde:15,taper:15`** |
+| `DAILY_LIMIT` | 300 | **30** (≈ 900 al mes); ya fijado en `render.yaml` |
+| `APP_DAILY_LIMITS` | sin tope por app | **`rinde:15,taper:15`**; ya fijado en `render.yaml` |
 | `QUOTA_FLOOR` | 100 | 100 |
 | `PER_TOKEN_PER_MIN` | 60 | 60 |
 | `MIN_INTERVAL_MS` | 1200 | 1200 |
@@ -367,16 +368,12 @@ Todos en [`ejemplos/`](ejemplos). Anonimizados: identificadores de almacén camb
 
 ---
 
-## Alta de Táper en el servicio (cuando se despliegue)
+## Alta de Táper en el servicio
 
-1. Crear uno o varios códigos para Táper (apartado 2).
-2. En el servicio (Render → Environment), añadir:
-   - `CLIENT_TOKENS=taper:<código>`;
-   - `APP_DAILY_LIMITS=rinde:15,taper:15`;
-   - `DAILY_LIMIT=30`;
-   - y, si Táper es web, su origen en `ALLOWED_ORIGINS`.
-3. Reiniciar el servicio y comprobar `GET /health` (`configured: true`). No gasta cuota.
-4. Dar a Táper la dirección del servicio (al compilar) y su código (por un canal privado, nunca en el repositorio).
+1. `render.yaml` ya crea el código de Táper (`TAPER_TOKENS`), su tope (`APP_DAILY_LIMITS`) y el tope global (`DAILY_LIMIT=30`).
+2. Si Táper funciona en un navegador o en una WebView con otro origen que `capacitor://localhost`, añadir ese origen exacto a `ALLOWED_ORIGINS` en Render.
+3. Comprobar `GET /health` (`configured: true`). No gasta cuota.
+4. Dar a Táper la dirección del servicio (al compilar) y su código por un canal privado ([README](../README.md#entregar-el-código-de-táper)), nunca en un repositorio.
 5. Probar Táper contra los ejemplos de [`ejemplos/`](ejemplos) o contra el Tracce simulado del repositorio antes de gastar cuota real.
 
 ## Lo que este contrato no cubre todavía

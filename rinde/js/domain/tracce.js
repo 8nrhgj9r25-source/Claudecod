@@ -161,7 +161,7 @@ export function errorCode(status, body) {
   if (status === 403) return 'forbidden';
   if (status === 404) return 'not-found';
   if (status === 400) return 'bad-request';
-  if (status === 429) return c === 'MonthlyQuotaExceeded' || c === 'daily-limit' ? 'quota' : 'rate';
+  if (status === 429) return c === 'MonthlyQuotaExceeded' || c === 'daily-limit' || c === 'app-daily-limit' ? 'quota' : 'rate';
   if (status === 503) return c === 'quota-floor' ? 'quota' : c === 'not-configured' ? 'not-configured' : 'upstream';
   if (status === 502 && (c === 'PlanUpgradeRequired')) return 'plan';
   if (status === 502 && (c === 'PermissionRequired' || c === 'upstream-forbidden')) return 'forbidden';

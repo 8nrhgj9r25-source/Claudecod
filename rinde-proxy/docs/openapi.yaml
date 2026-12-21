@@ -19,10 +19,10 @@ info:
       apps; precios con 7 días de retraso). Cada respuesta `X-Rinde-Cache: miss` gasta una consulta.
 servers:
   - url: https://{servicio}.onrender.com
-    description: Despliegue en Render (todavía no desplegado; la dirección final la da Render).
+    description: Render, plan gratuito (la dirección exacta la muestra Render al crear el servicio).
     variables:
       servicio:
-        default: rinde-proxy
+        default: rinde-taper-precios
   - url: http://127.0.0.1:8787
     description: En local, para desarrollo (`node server.mjs`).
 security:
@@ -282,7 +282,7 @@ components:
       scheme: bearer
       description: |
         Código de acceso de la app (`Authorization: Bearer <código>`), dado de alta en el servidor en
-        `CLIENT_TOKENS` como `taper:<código>` (o en `RINDE_TOKENS` para Rinde). No es la clave de Tracce, que nunca
+        `TAPER_TOKENS` para Táper (o en `RINDE_TOKENS` para Rinde). No es la clave de Tracce, que nunca
         sale del servidor. Se puede revocar quitándolo de la configuración.
   parameters:
     productId:

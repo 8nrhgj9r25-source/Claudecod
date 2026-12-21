@@ -96,6 +96,7 @@ test('proxy and Tracce errors map to stable codes', () => {
   assert.equal(errorCode(429, { code: 'cooldown' }), 'rate');
   assert.equal(errorCode(429, { code: 'MonthlyQuotaExceeded' }), 'quota');
   assert.equal(errorCode(429, { code: 'daily-limit' }), 'quota');
+  assert.equal(errorCode(429, { code: 'app-daily-limit' }), 'quota'); // the server's cap for Rinde alone
   assert.equal(errorCode(503, { code: 'quota-floor' }), 'quota');
   assert.equal(errorCode(502, { code: 'PlanUpgradeRequired' }), 'plan');
   assert.equal(errorCode(502, { code: 'PermissionRequired' }), 'forbidden');

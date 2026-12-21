@@ -7,17 +7,18 @@
 //  • routes: status, supermarkets, supermarkets of a postal code, product search, product, product by
 //    EAN, current price (by id or EAN) — GET only, every parameter validated; nothing paid (batch,
 //    statistics, price changes, exports) and no history
-//  • access: Bearer token from RINDE_TOKENS (comma separated, the Rinde app) or CLIENT_TOKENS
-//    (app:token pairs, one set per client app such as Táper), and CORS only for ALLOWED_ORIGINS
+//  • access: Bearer token from RINDE_TOKENS (the Rinde app), TAPER_TOKENS (the Táper app) or
+//    CLIENT_TOKENS (app:token pairs for any other app), and CORS only for ALLOWED_ORIGINS
 //  • limits: one upstream request at a time, at least MIN_INTERVAL_MS apart; a daily cap for all
 //    clients together and, optionally, one per app (APP_DAILY_LIMITS); a per-token cap per minute; a
-//    small queue; stops when Tracce reports that the remaining monthly quota is at QUOTA_FLOOR or below
+//    small queue; stops when Tracce reports that the remaining monthly quota is at QUOTA_FLOOR or below,
+//    or that this month has used more than DAILY_LIMIT × days so far (holds even if the server restarts)
 //  • contract for client apps: docs/CONTRATO.md and docs/openapi.yaml
 //  • errors: 429 from Tracce pauses everything until Retry-After (no retries, no loops); 401/403 and
 //    upstream failures are answered once as problem+json
 //  • cache: in memory only, short lifetimes; nothing is written to disk
 //
-// Node 18+, no dependencies. Not deployed: see README.md.
+// Node 18+, no dependencies. Deployment (Render, free plan): README.md and ../render.yaml.
 import http from 'node:http';
 import { timingSafeEqual, createHash } from 'node:crypto';
 
@@ -41,7 +42,8 @@ export function parseAppLimits(v) {
   return out;
 }
 export function configFromEnv() {
-  const cl = parseClients(env('CLIENT_TOKENS', ''));
+  // TAPER_TOKENS is CLIENT_TOKENS "taper:…" in a variable of its own, so a host can generate it
+  const cl = parseClients([env('CLIENT_TOKENS', ''), ...list(env('TAPER_TOKENS', '')).map((t) => 'taper:' + t)].join(','));
   return {
     port: +env('PORT', 8787),
     host: env('HOST', '127.0.0.1'),
@@ -119,7 +121,7 @@ export function checkRoute(pathname, params) {
 export function createProxy(cfg = configFromEnv(), { fetchImpl = globalThis.fetch, now = () => Date.now() } = {}) {
   const st = {
     last: 0, chain: Promise.resolve(), queued: 0, cooldownUntil: 0,
-    day: '', dayCount: 0, quotaRemaining: null, quotaReset: null, upstreamCalls: 0,
+    day: '', dayCount: 0, quotaRemaining: null, quotaLimit: null, quotaMonth: '', quotaReset: null, upstreamCalls: 0,
     perToken: new Map(), cache: new Map(), appCount: new Map(),
   };
   const configured = () => !!(cfg.key || cfg.keyInjected);
@@ -152,6 +154,13 @@ export function createProxy(cfg = configFromEnv(), { fetchImpl = globalThis.fetc
     return !o || cfg.origins.includes(o);
   };
   const today = () => new Date(now()).toISOString().slice(0, 10);
+  const untilMidnight = () => { const d = new Date(now()); return Math.max(60, Math.ceil((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - d) / 1000)); };
+  // Tracce's monthly counter resets on day 1 (UTC): what it said last month no longer applies
+  const quotaFresh = () => { if (st.quotaMonth && st.quotaMonth !== today().slice(0, 7)) { st.quotaRemaining = null; st.quotaLimit = null; st.quotaMonth = ''; } };
+  // the daily counters live in memory and start again when a free server wakes up; Tracce's own monthly
+  // counter does not, so this month may not have used more than DAILY_LIMIT for each day so far
+  const overPace = () => st.quotaLimit != null && st.quotaRemaining != null &&
+    st.quotaLimit - st.quotaRemaining >= cfg.dailyLimit * new Date(now()).getUTCDate();
   const rateToken = (id) => {
     const t = now(), list = (st.perToken.get(id) || []).filter((x) => t - x < 60000);
     if (list.length >= cfg.perTokenPerMin) { st.perToken.set(id, list); return false; }
@@ -202,9 +211,10 @@ export function createProxy(cfg = configFromEnv(), { fetchImpl = globalThis.fetc
     if (!rateToken(who.id)) return problem(res, 429, 'client-rate', 'Demasiadas consultas seguidas; espera un minuto', {}, { 'Retry-After': '60' });
     if (st.cooldownUntil > now()) return problem(res, 429, 'cooldown', 'Tracce ha pedido esperar', {}, { 'Retry-After': String(Math.ceil((st.cooldownUntil - now()) / 1000)) });
     if (st.day !== today()) { st.day = today(); st.dayCount = 0; st.appCount.clear(); }
-    if (st.dayCount >= cfg.dailyLimit) return problem(res, 429, 'daily-limit', 'Se ha alcanzado el límite diario del servidor', {}, { 'Retry-After': '3600' });
+    quotaFresh();
+    if (st.dayCount >= cfg.dailyLimit || overPace()) return problem(res, 429, 'daily-limit', 'Se ha alcanzado el límite diario del servidor', {}, { 'Retry-After': String(untilMidnight()) });
     const lim = appLimit(who.app);
-    if (lim != null && (st.appCount.get(who.app) || 0) >= lim) return problem(res, 429, 'app-daily-limit', 'Esta app ha alcanzado su límite diario de consultas', {}, { 'Retry-After': '3600' });
+    if (lim != null && (st.appCount.get(who.app) || 0) >= lim) return problem(res, 429, 'app-daily-limit', 'Esta app ha alcanzado su límite diario de consultas', {}, { 'Retry-After': String(untilMidnight()) });
     if (st.quotaRemaining != null && st.quotaRemaining <= cfg.quotaFloor) return problem(res, 503, 'quota-floor', 'Queda poca cuota mensual; consultas en pausa');
     if (st.queued >= cfg.queueMax) return problem(res, 503, 'busy', 'Servidor ocupado; prueba en unos segundos', {}, { 'Retry-After': '5' });
 
@@ -212,8 +222,9 @@ export function createProxy(cfg = configFromEnv(), { fetchImpl = globalThis.fetc
     st.appCount.set(who.app, (st.appCount.get(who.app) || 0) + 1);
     try { r = await upstream(chk.path); }
     catch (e) { return problem(res, 502, e && e.name === 'AbortError' ? 'upstream-timeout' : 'upstream-unreachable', 'No se ha podido consultar Tracce'); }
-    const rem = r.headers.get('x-quota-remaining');
-    if (rem != null && /^\d+$/.test(rem)) st.quotaRemaining = +rem;
+    const rem = r.headers.get('x-quota-remaining'), lmt = r.headers.get('x-quota-limit');
+    if (rem != null && /^\d+$/.test(rem)) { st.quotaRemaining = +rem; st.quotaMonth = today().slice(0, 7); }
+    if (lmt != null && /^\d+$/.test(lmt)) st.quotaLimit = +lmt;
     if (r.headers.get('x-quota-reset')) st.quotaReset = r.headers.get('x-quota-reset');
     if (r.status === 429) {
       const ra = r.headers.get('retry-after');
@@ -247,9 +258,11 @@ function upstreamCode(body) { try { const j = JSON.parse(body); return typeof j.
 // ------------------------------------------------------------------ CLI
 if (import.meta.url === `file://${process.argv[1]}`) {
   const cfg = configFromEnv();
-  if (!cfg.tokens.length && !cfg.clients.length) { console.error('Faltan códigos de acceso: RINDE_TOKENS (Rinde) o CLIENT_TOKENS (app:código, separados por comas).'); process.exit(1); }
-  if (cfg.badClients) console.warn(`Aviso: ${cfg.badClients} entradas de CLIENT_TOKENS no tienen la forma app:código (código de 8 a 200 caracteres) y se ignoran.`);
+  if (!cfg.tokens.length && !cfg.clients.length) { console.error('Faltan códigos de acceso: RINDE_TOKENS (Rinde), TAPER_TOKENS (Táper) o CLIENT_TOKENS (app:código, separados por comas).'); process.exit(1); }
+  if (cfg.badClients) console.warn(`Aviso: ${cfg.badClients} códigos de CLIENT_TOKENS o TAPER_TOKENS no son válidos (app:código, código de 8 a 200 caracteres sin espacios) y se ignoran.`);
   if (!cfg.key && !cfg.keyInjected) console.warn('Aviso: sin TRACCE_API_KEY; las consultas responderán 503 not-configured.');
   const { server } = createProxy(cfg);
-  server.listen(cfg.port, cfg.host, () => console.log(`rinde-proxy en http://${cfg.host}:${cfg.port} · orígenes: ${cfg.origins.join(', ') || '(ninguno)'} · ${cfg.minInterval} ms entre consultas · ${cfg.dailyLimit}/día`));
+  const apps = [...new Set([...(cfg.tokens.length ? ['rinde'] : []), ...cfg.clients.map((c) => c.app)])];
+  const perApp = apps.map((a) => `${a}${cfg.appDailyLimits[a] != null ? ' ' + cfg.appDailyLimits[a] + '/día' : ''}`).join(', ');
+  server.listen(cfg.port, cfg.host, () => console.log(`rinde-proxy en http://${cfg.host}:${cfg.port} · apps: ${perApp} · orígenes: ${cfg.origins.join(', ') || '(ninguno)'} · ${cfg.minInterval} ms entre consultas · ${cfg.dailyLimit}/día en total`));
 }
