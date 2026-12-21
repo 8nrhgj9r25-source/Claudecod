@@ -19,7 +19,7 @@ import { RecetasTab } from './ui/screens/recetas.js';
 import { RetosTab } from './ui/screens/retos.js';
 import { SCREENS } from './ui/screens/registry.js';
 import { Onboarding, Entrance, Repick, wantsEntrance } from './ui/onboarding/flow.js';
-import { statusBar } from './core/platform.js';
+import { statusBar, haptic } from './core/platform.js';
 
 const TAB_VIEW = { mes: MesTab, compra: CompraTab, menu: MenuTab, recetas: RecetasTab, retos: RetosTab };
 
@@ -46,10 +46,13 @@ function applyTheme() {
 
 function TabBar() {
   const lt = listTotals();
-  return html`<nav class="tabbar" aria-label="Secciones">
+  const idx = Math.max(0, TABS.findIndex((t) => t.id === nav.tab));
+  return html`<nav class="tabbar" aria-label="Secciones" style=${`--i:${idx}`}>
+    <span class="tab-glass" aria-hidden="true"></span>
+    <span class="tab-ind" aria-hidden="true"></span>
     ${TABS.map((t) => {
       const on = nav.tab === t.id;
-      return html`<button class=${on ? 'on' : ''} aria-current=${on ? 'page' : undefined} onClick=${() => { if (on) { const el = document.querySelector(`#tab-${t.id} .scroll`); el && el.scrollTo({ top: 0, behavior: 'smooth' }); } else go(t.id); }}>
+      return html`<button class=${on ? 'on' : ''} aria-current=${on ? 'page' : undefined} onClick=${() => { if (on) { const el = document.querySelector(`#tab-${t.id} .scroll`); el && el.scrollTo({ top: 0, behavior: 'smooth' }); } else { haptic('light'); go(t.id); } }}>
         <${Icon} n=${on ? t.icon + 'Fill' : t.icon} s=${25} w=${on ? 2 : 1.8} className="ic" />${t.label}
         ${t.id === 'compra' && lt.pending ? html`<span class="badge" key=${lt.pending}>${lt.pending}</span>` : null}
       </button>`;

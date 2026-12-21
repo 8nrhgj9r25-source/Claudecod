@@ -82,8 +82,8 @@ function CookTodayButton() {
 }
 
 // ---------------------------------------------------------------- the month's budget
-// The bar heats up as the month's spending grows: pastel yellow → yellow-orange → intense orange → red at the
-// limit, and past it a bright red extension. Every state is also said in words and figures, never by color alone.
+// The ring warms up as the month's spending grows (green → amber → orange → red at the limit), and past it a
+// second red lap. Every state is also said in words and figures, never by color alone.
 const MOODS = {
   good: ['leaf', 'Vas bien'], fast: ['alert', 'Vas un poco rápido'], limit: ['alert', 'Al límite'], over: ['alert', 'Presupuesto superado'],
   closedOk: ['check', 'Dentro del presupuesto'], closedOver: ['alert', 'Por encima del presupuesto'],
@@ -98,34 +98,46 @@ function moodOf(ms) {
 }
 const level = (pct) => (pct > 1 ? 'over' : pct >= 0.9 ? 'limit' : pct >= 0.75 ? 'high' : pct >= 0.5 ? 'mid' : 'low');
 
-function BudgetBar({ ms }) {
+// A ring like the activity rings: one lap is the whole budget. Past it, a second, brighter lap shows the
+// overspend (capped at one more lap and marked as cut). The ring is drawn exactly: dash = pct of the circle.
+function BudgetRing({ ms }) {
   const { budget, spent } = ms;
-  const pct = spent / budget;
+  const pct = budget ? spent / budget : 0;
   const over = pct > 1;
-  // where the budget ends, in % of the bar; past 4× the budget the extension is cut (and marked as cut)
-  const cut = over && 100 / pct < 25;
-  const limitAt = over ? Math.max(25, 100 / pct) : 100;
-  const fill = Math.min(1, pct); // of the budget part
-  const pace = ms.isCurrent ? ms.dayOfMonth / ms.daysInMonth : null;
-  const labelAt = over ? 100 : fill * 100;
-  const align = labelAt < 9 ? 'start' : labelAt > 91 ? 'end' : 'mid';
-  const label = over ? `+${euros(spent - budget)} · ${pctText(pct)}` : pctText(pct);
-  const said = over ? `Has gastado ${money(spent)} de ${money(budget)}: ${money(spent - budget)} por encima, el ${pctText(pct)}.` : `Has gastado ${money(spent)} de ${money(budget)}, el ${pctText(pct)}.`;
-  return html`<div class=${'bm lv-' + level(pct)} role="img" aria-label=${said}>
-    <div class="bm-labels above" aria-hidden="true"><span class=${'bm-now ' + align} style=${`left:${labelAt}%`}>${label}</span></div>
-    <div class="bm-track">
-      <div class="bm-main" style=${`width:${limitAt}%`}>
-        ${pct > 0 ? html`<i class="bm-fill" style=${`width:${fill * 100}%;background-size:${100 / Math.max(fill, 0.01)}% 100%`}></i>` : null}
-        ${pace != null && !over ? html`<span class="bm-pace" style=${`left:${pace * 100}%`}></span>` : null}
-      </div>
-      ${over ? html`<i class=${'bm-over' + (cut ? ' cut' : '')} style=${`left:calc(${limitAt}% + 3px)`}></i><span class="bm-limit" style=${`left:${limitAt}%`}></span>` : null}
-    </div>
-    <div class="bm-labels" aria-hidden="true">
-      <span style="left:0" class="start">0 €</span>
-      ${!over ? html`<span style="left:100%" class="end">${euros(budget)}</span>` : limitAt <= 80 ? html`<span style=${`left:${limitAt}%`} class="mid">${euros(budget)}</span>` : null}
-      ${pace != null && !over && pace >= 0.14 && pace <= 0.8 ? html`<span style=${`left:${pace * 100}%`} class="mid pace">hoy</span>` : null}
-    </div>
+  const R = 52, C = 2 * Math.PI * R;
+  const lap1 = Math.min(1, pct), lap2 = over ? Math.min(1, pct - 1) : 0;
+  const pace = ms.isCurrent && !over ? ms.dayOfMonth / ms.daysInMonth : null;
+  const said = !budget ? '' : over ? `Has gastado ${money(spent)} de ${money(budget)}: ${money(spent - budget)} por encima, el ${pctText(pct)}.` : `Has gastado ${money(spent)} de ${money(budget)}, el ${pctText(pct)}.`;
+  const [shown, setShown] = useState(reducedMotion() ? 1 : 0);
+  useEffect(() => { if (reducedMotion()) return; const id = requestAnimationFrame(() => setShown(1)); return () => cancelAnimationFrame(id); }, []);
+  const dash = (f) => `${(f * shown * C).toFixed(2)} ${C.toFixed(2)}`;
+  const pa = pace != null ? pace * 2 * Math.PI - Math.PI / 2 : 0;
+  return html`<div class=${'bring lv-' + level(pct)} role="img" aria-label=${said}>
+    <svg viewBox="0 0 128 128" aria-hidden="true">
+      <circle class="ring-track" cx="64" cy="64" r=${R} />
+      ${pct > 0 ? html`<circle class="ring-fill" cx="64" cy="64" r=${R} stroke-dasharray=${dash(lap1)} transform="rotate(-90 64 64)" />` : null}
+      ${lap2 > 0 ? html`<circle class=${'ring-over' + (pct > 2 ? ' cut' : '')} cx="64" cy="64" r=${R} stroke-dasharray=${dash(lap2)} transform="rotate(-90 64 64)" />` : null}
+      ${pace != null && pace > 0.02 && pace < 0.98 ? html`<circle class="ring-pace" cx=${64 + R * Math.cos(pa)} cy=${64 + R * Math.sin(pa)} r="3.2" />` : null}
+    </svg>
+    <div class="ring-mid"><b class="num">${budget ? pctText(pct) : '—'}</b><span>${over ? 'del límite' : 'gastado'}</span></div>
   </div>`;
+}
+
+/** counts up to the new figure (whole euros) unless motion is reduced */
+function CountUp({ value }) {
+  const [v, setV] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    if (reducedMotion() || from.current === value) { setV(value); from.current = value; return; }
+    const a = from.current, t0 = performance.now(), D = 700;
+    let id = requestAnimationFrame(function step(t) {
+      const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      setV(a + (value - a) * e);
+      if (k < 1) id = requestAnimationFrame(step); else from.current = value;
+    });
+    return () => cancelAnimationFrame(id);
+  }, [value]);
+  return euros(v);
 }
 
 function BudgetPanel() {
@@ -141,11 +153,11 @@ function BudgetPanel() {
   const name = monthName(m);
   const before = budget && p.budgetAt && m < p.budgetAt.slice(0, 7);
   const n = ms.purchases.length;
-  let lead, big, of;
+  let lead, of;
   if (budget) {
-    if (over) { lead = ms.isCurrent ? 'Te has pasado' : 'Te pasaste'; big = euros(spent - budget); of = `por encima de ${euros(budget)}`; }
-    else { lead = ms.isCurrent ? 'Te quedan' : 'Te sobraron'; big = euros(budget - spent); of = `de ${euros(budget)}`; }
-  } else { lead = ms.isCurrent ? 'Llevas gastado' : 'Gastaste'; big = euros(spent); of = n ? `en ${n === 1 ? 'una compra' : n + ' compras'}` : ''; }
+    if (over) { lead = ms.isCurrent ? 'Te has pasado' : 'Te pasaste'; of = `por encima de ${euros(budget)}`; }
+    else { lead = ms.isCurrent ? 'Te quedan' : 'Te sobraron'; of = `de ${euros(budget)}`; }
+  } else { lead = ms.isCurrent ? 'Llevas gastado' : 'Gastaste'; of = n ? `en ${n === 1 ? 'una compra' : n + ' compras'}` : ''; }
   const days = ms.isCurrent ? ms.daysLeft + 1 : 0;
   let line = null;
   if (!n) line = ms.isCurrent ? `Aún no hay compras en ${name}.` : `No hay compras en ${name}.`;
@@ -165,13 +177,13 @@ function BudgetPanel() {
       <button class="icon-btn flat" aria-label="Mes siguiente" disabled=${m >= cur} onClick=${() => setM(shiftMonth(m, 1))}><${Icon} n="right" /></button>
     </div>
     ${mood ? html`<div class="bp-mood"><span class=${'mood ' + mood}><${Icon} n=${MOODS[mood][0]} s=${16} w=${2.4} />${MOODS[mood][1]}</span></div>` : null}
-    <div class="bp-hero"><span class="bp-lead">${lead}</span><b class="bp-big">${big}</b>${of ? html`<span class="bp-of">${of}</span>` : null}</div>
-    ${budget && spent > 0 ? html`<${BudgetBar} ms=${ms} />` : budget ? html`<div class="bm lv-low" aria-hidden="true"><div class="bm-track"><div class="bm-main" style="width:100%"></div></div></div>` : null}
+    <div class=${'bp-main' + (budget ? '' : ' solo')}>
+      ${budget ? html`<${BudgetRing} key=${m} ms=${ms} />` : null}
+      <div class="bp-hero"><span class="bp-lead">${lead}</span><b class="bp-big num"><${CountUp} value=${budget ? Math.abs(budget - spent) : spent} /></b>${of ? html`<span class="bp-of">${of}</span>` : null}</div>
+    </div>
     ${budget ? html`<dl class="bp-tiles">
-      <div><dt>Presupuesto</dt><dd>${money(budget)}</dd></div>
-      <div><dt>Gastado</dt><dd>${money(spent)}</dd>${delta != null ? html`<small class=${delta > 0 ? 'up' : 'down'}>${delta > 0 ? '+' : '−'}${money(Math.abs(delta))} que en ${monthName(ms.prevMonth)}</small>` : null}</div>
-      ${over ? html`<div class="bad"><dt>Exceso</dt><dd>+${money(spent - budget)}</dd></div>` : html`<div><dt>${ms.isCurrent ? 'Te quedan' : 'Sobró'}</dt><dd>${money(budget - spent)}</dd></div>`}
-      <div><dt>Consumido</dt><dd>${pctText(ms.pct)}</dd></div>
+      <div><dt>Presupuesto</dt><dd class="num">${money(budget)}</dd></div>
+      <div class=${over ? 'bad' : ''}><dt>Gastado</dt><dd class="num">${money(spent)}</dd>${delta != null ? html`<small class=${delta > 0 ? 'up' : 'down'}>${delta > 0 ? '+' : '−'}${money(Math.abs(delta))} que en ${monthName(ms.prevMonth)}</small>` : null}</div>
     </dl>` : null}
     ${line ? html`<p class="bp-line">${line}</p>` : null}
     ${before ? html`<p class="bp-note"><${Icon} n="info" s=${15} />En ${name} aún no tenías presupuesto: lo comparo con el de ahora.</p>` : null}
