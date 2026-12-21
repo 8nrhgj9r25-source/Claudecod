@@ -1,6 +1,6 @@
 // Rinde — COMPRA: shopping list, pantry, purchase history and prices.
 import { html, useState, useRef, useMemo, useEffect } from '../h.js';
-import { Page, Em, EmTile, Icon, Seg, Tag, SecH, Sheet, Actions, Empty, Notice, Stepper, StoreBadge, Confirm, Meter, CountUp } from '../kit.js';
+import { Page, Em, EmTile, Icon, Seg, Tag, SecH, Sheet, Actions, Empty, Notice, Stepper, StoreBadge, Confirm, Meter, CountUp, Swipe } from '../kit.js';
 import { MonthBars } from '../cards.js';
 import { push, go, openSheet, closeSheet, toast, nav, setSub } from '../nav.js';
 import { S, meta, setSettings, all } from '../../core/store.js';
@@ -73,7 +73,7 @@ function ListItemSheet({ id }) {
 function AisleSheet() {
   const [order, setOrder] = useState(meta().settings.aisles.slice());
   const move = (i, d) => { const o = order.slice(); const j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; setOrder(o); };
-  return html`<${Sheet} title="Orden de los pasillos" foot=${html`<button class="btn" onClick=${() => { setSettings({ aisles: order }); closeSheet(); toast('Orden guardado'); }}>Guardar orden</button>`}>
+  return html`<${Sheet} title="Orden de los pasillos" foot=${html`<button class="btn" onClick=${() => { setSettings({ aisles: order }); closeSheet(); toast('Orden guardado', { ok: true }); }}>Guardar orden</button>`}>
     <p class="muted" style="margin-bottom:10px;font-size:14px">Ordena las secciones como recorres tu supermercado. La lista y el modo compra seguirán este orden.</p>
     <div class="group">${order.map((c, i) => html`<div class="li"><${EmTile} n=${CAT[c].emoji} s=${24} /><div class="li-main li-title">${CAT[c].name}</div>
       <button class="icon-btn flat" aria-label="Subir" disabled=${i === 0} onClick=${() => move(i, -1)}><${Icon} n="up" /></button><button class="icon-btn flat" aria-label="Bajar" disabled=${i === order.length - 1} onClick=${() => move(i, 1)}><${Icon} n="down" /></button></div>`)}</div>
@@ -83,16 +83,18 @@ function AisleSheet() {
 function ListRow({ it }) {
   const [pop, setPop] = useState(false);
   const srcs = (it.sources || []).filter((s) => s.type !== 'manual');
-  return html`<div class=${'list-row' + (it.checked ? ' done' : '')}>
+  const mark = () => { setPop(true); setTimeout(() => setPop(false), 400); if (!it.checked) haptic(); toggle(it.id); };
+  const drop = () => { const old = removeItem(it.id); toast('Quitado de la lista', { action: 'Deshacer', onAction: () => restore([old]) }); };
+  return html`<${Swipe} leading=${{ label: it.checked ? 'Pendiente' : 'Comprado', icon: it.checked ? 'undo' : 'check', kind: 'ok', run: mark }} trailing=${{ label: 'Quitar', icon: 'trash', kind: 'danger', run: drop }}><div class=${'list-row' + (it.checked ? ' done' : '')}>
     <button class=${'check' + (it.checked ? ' on' : '') + (pop ? ' pop' : '')} role="checkbox" aria-checked=${it.checked} aria-label=${'Marcar ' + it.name}
-      onClick=${() => { setPop(true); setTimeout(() => setPop(false), 400); if (!it.checked) haptic(); toggle(it.id); }}><${Icon} n="check" s=${17} w=${3} /></button>
+      onClick=${mark}><${Icon} n="check" s=${17} w=${3} /></button>
     <${EmTile} n=${emojiOfItem(it)} s=${24} />
     <button class="li-main" style="text-align:left" onClick=${() => openSheet(ListItemSheet, { id: it.id })}>
       <div class="li-title">${it.name}${it.qty != null ? html` <span class="muted" style="font-weight:500">· ${qtyLabel(it.qty, it.unit === 'ud' ? 'ud' : it.unit) || it.qty}</span>` : null}</div>
       ${it.note || srcs.length ? html`<div class="li-sub">${it.note}${it.note && srcs.length ? ' · ' : ''}${srcs.slice(0, 2).map((s) => (s.type === 'recipe' || s.type === 'menu' ? s.label : SOURCE_LABEL[s.type])).join(', ')}</div>` : null}
     </button>
     ${it.est ? html`<div class="li-end"><b style="font-size:14px">${money(it.est.price)}</b><small>${it.est.kind === 'historical' ? 'tu precio' : 'aprox.'}</small></div>` : null}
-  </div>`;
+  </div></${Swipe}>`;
 }
 
 function ListaView() {

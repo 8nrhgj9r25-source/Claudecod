@@ -96,9 +96,11 @@ En el repositorio de GitHub, entra en Settings → Secrets and variables → Act
 
 ## 6. Subir la app a TestFlight
 
-1. El flujo tiene que estar en la rama `main` (ya lo está). Si cambia, hay que fusionar antes la PR con los cambios.
+1. El flujo ya está en `main`, así que aparece en Actions. No hace falta fusionar para probar otra rama: al lanzarlo eliges de qué rama sale la app.
 2. En GitHub, ve a la pestaña **Actions** → **iPhone · subir a TestFlight** → **Run workflow**.
-   - Deja la versión vacía para usar la de `rinde-app/package.json` (ahora 1.0.0).
+   - En **Use workflow from** elige la rama que quieres subir. Para el rediseño y los precios de supermercados, elige `claude/relaxed-davinci-sda0s3`; para la versión publicada, `main`.
+   - Deja la versión vacía para usar la de `rinde-app/package.json` (ahora 1.1.0).
+   - Si ya tienes el servidor de precios desplegado, antes de lanzarlo crea la variable `RINDE_TRACCE_ENDPOINT` (ver [Precios de supermercados en la app](#precios-de-supermercados-en-la-app)). Sin ella la app funciona igual, pero los testers tendrían que escribir la dirección del servidor a mano.
    - En «Mac de GitHub» deja `macos-15-intel`. Desde noviembre de 2026 los Mac de GitHub con chip de Apple (`macos-15`, `macos-26`) a menudo no llegan a arrancar, y los Intel sí. El flujo elige solo el Xcode más reciente que tenga ese Mac (Apple exige Xcode 26 o posterior).
    - Pulsa Run workflow.
 3. Tarda entre 15 y 30 minutos (los Mac Intel son algo más lentos). En repositorios públicos, los Mac de GitHub Actions son gratuitos.
@@ -136,11 +138,25 @@ La primera vez (unos 10 minutos):
 Cada vez que quieras subir la app:
 
 1. En Codemagic, abre la app y pulsa **Start new build**.
-2. Elige la rama `main` y el flujo **iPhone · subir a TestFlight**, y pulsa **Start new build**.
+2. Elige la rama (`claude/relaxed-davinci-sda0s3` para el rediseño y los precios, `main` para la versión publicada) y el flujo **iPhone · subir a TestFlight**, y pulsa **Start new build**.
 3. Tarda entre 10 y 25 minutos. Si termina bien, sigue igual que con GitHub: la compilación aparece en TestFlight cuando Apple la procesa.
 4. Si falla, abre la compilación: el paso en rojo muestra el error y los registros completos están en **Artifacts**. Búscalo en [problemas frecuentes](#problemas-frecuentes) o pásame el mensaje.
 
-> Para cambiar la versión en Codemagic, súbela en `rinde-app/package.json` o añade la variable `APP_VERSION` (por ejemplo, `1.0.1`) al grupo `testflight`.
+> Para cambiar la versión en Codemagic, súbela en `rinde-app/package.json` o añade la variable `APP_VERSION` (por ejemplo, `1.0.1`) al grupo `testflight`. La dirección del servidor de precios va en la variable `RINDE_TRACCE_ENDPOINT` del mismo grupo (sin marcar Secure: no es secreta).
+
+### Precios de supermercados en la app
+
+La comparación de precios (Compra → Comparar supermercados) habla con **tu** servidor de precios, `rinde-proxy`. Ese servidor guarda la clave de Tracce: la clave nunca va dentro de la app.
+
+1. Despliega el servidor siguiendo `rinde-proxy/README.md` → «Desplegarlo». Al terminar tendrás una dirección `https://…` (por ejemplo, `https://rinde-proxy.onrender.com`).
+2. En GitHub → **Settings** → **Secrets and variables** → **Actions** → pestaña **Variables** → **New repository variable**:
+   - Nombre: `RINDE_TRACCE_ENDPOINT`
+   - Valor: la dirección del paso 1, empezando por `https://`.
+   Es una **variable**, no un secreto: la dirección no da acceso a nada sin un código de acceso.
+3. Lanza el flujo como siempre. La compilación la mete en la app, así que los testers solo tienen que ir a **Ajustes → Precios de supermercados**, activar la opción y escribir el **código de acceso** que les des (uno de los `RINDE_TOKENS` del servidor).
+
+- El servidor gratuito de Render se duerme tras 15 minutos sin uso. La app lo despierta sola y avisa con «Conectando con el servidor de precios…»: la primera consulta puede tardar hasta un minuto.
+- Si la variable no existe, la build sale igual y la opción de precios sigue en Ajustes, con la dirección vacía.
 
 ## 7. Probarla en tu iPhone con TestFlight
 
@@ -207,7 +223,7 @@ Si prefieres no usar GitHub Actions, o el flujo da problemas con la firma:
 La app de la tienda lleva su propia copia de la web: **los cambios de `rinde/` no llegan al iPhone hasta que subes una versión nueva**.
 
 1. Haz y prueba los cambios en `rinde/` como siempre.
-2. Sube la versión en `rinde-app/package.json` (por ejemplo, `1.0.1`), o escríbela al lanzar el flujo.
+2. Sube la versión en `rinde-app/package.json` (por ejemplo, `1.1.1`), o escríbela al lanzar el flujo.
 3. Lanza **iPhone · subir a TestFlight** en GitHub o en Codemagic y prueba la compilación en TestFlight.
 4. En App Store Connect, pulsa **+** junto a «App para iOS», crea la versión con el mismo número, elige la compilación, escribe las novedades y envíala a revisión.
 
@@ -220,7 +236,7 @@ La app de la tienda lleva su propia copia de la web: **los cambios de `rinde/` n
 | `Faltan estos datos: …` | Falta algún secreto (GitHub, paso 5) o alguna variable del grupo `testflight` (Codemagic). Los nombres tienen que ser exactos. |
 | `… no parece un Team ID`, `… el ID de una clave` o `… un ID de emisor` | Ese dato está mal copiado. Vuelve a pegarlo sin espacios. |
 | `ASC_KEY_P8 no es una clave válida` | Abre el archivo `.p8` con un editor de texto y vuelve a pegar todo su contenido, con las líneas BEGIN y END. |
-| No aparece «iPhone · subir a TestFlight» en Actions | El flujo tiene que estar en `main`: fusiona la PR. |
+| No aparece «iPhone · subir a TestFlight» en Actions | El flujo tiene que estar en `main` (ya lo está). Si lo borraste, fusiona la PR que lo añade. |
 | `Cloud signing permission error` | La clave de la API tiene que tener acceso de **Administrador** (paso 4). |
 | `No profiles for 'es.rinde.app' were found` o `No Accounts` | Comprueba el Team ID y que el identificador del paso 2 existe y coincide. Si usas otro, revisa la variable `IOS_BUNDLE_ID`. |
 | `Authentication failed` o `Your session has expired` | El ID de la clave, el ID del emisor o el contenido del `.p8` no son correctos. Vuelve a pegarlos. |
@@ -234,4 +250,5 @@ La app de la tienda lleva su propia copia de la web: **los cambios de `rinde/` n
 - **Datos**: se guardan solo en el iPhone, en el almacenamiento de la app. No hace falta cuenta; sin servidores, publicidad, analítica ni seguimiento. Entran en las copias de seguridad de iCloud del propio iPhone.
 - **Fotos y PDF de tickets**: se leen en el iPhone con Tesseract y pdf.js, y no se guardan ni se envían.
 - **Permisos**: cámara y fotos, solo cuando eliges escanear un ticket.
+- **Precios de supermercados (opcional, desactivado de serie)**: si lo activas, la app envía a tu servidor de precios lo que buscas, los productos cuyo precio consultas y el código postal, con un código de acceso. Tus compras, tickets, lista, despensa y preferencias no se envían. El servidor no escribe registros de las consultas ni guarda nada en disco: solo una caché en memoria de los precios (de 6 a 24 horas, sin datos de quién preguntó) que se borra al reiniciarse. Si lo ofreces a testers o en la tienda, revisa con ellos la sección de privacidad de App Store Connect (el código postal es una ubicación aproximada).
 - **Contenido de terceros**: fotos de recetas de Wikimedia Commons con licencias libres (lista en Ajustes → Créditos), ilustraciones Fluent Emoji (MIT) y tipografías Gabarito y Figtree (OFL).

@@ -169,7 +169,7 @@ function LinkSheet({ itemId }) {
   const save = () => {
     updateItem(it.id, { qty: Number(qty) || 1, unit });
     setMeta({ tracceLinks: { ...links(), [key]: { products: pick, accept: accept.filter((t) => specials.includes(t)), reviewedAt: Date.now() } } });
-    closeSheet(); toast(Object.keys(pick).length ? `Enlazado en ${plural(Object.keys(pick).length, 'cadena', 'cadenas')}` : 'Enlaces quitados');
+    closeSheet(); toast(Object.keys(pick).length ? `Enlazado en ${plural(Object.keys(pick).length, 'cadena', 'cadenas')}` : 'Enlaces quitados', { ok: Object.keys(pick).length > 0 });
   };
   return html`<${Sheet} title=${it.name} icon=${html`<${EmTile} n="lupa" />`} foot=${html`<button class="btn ghost" onClick=${() => closeSheet()}>Cancelar</button><button class="btn" onClick=${save}>Guardar</button>`}>
     <div class="stack">
@@ -211,7 +211,7 @@ function SuggestSheet({ found, missed, error }) {
       lines++;
     }
     setMeta({ tracceLinks: L });
-    closeSheet(); toast(lines ? `${plural(lines, 'producto enlazado', 'productos enlazados')}` : 'Sin cambios');
+    closeSheet(); toast(lines ? `${plural(lines, 'producto enlazado', 'productos enlazados')}` : 'Sin cambios', { ok: lines > 0 });
   };
   const flip = (id, c) => setOn((x) => ({ ...x, [id]: { ...(x[id] || {}), [c]: !(x[id] && x[id][c]) } }));
   return html`<${Sheet} title="Coincidencias" icon=${html`<${EmTile} n="lupa" />`} foot=${html`<button class="btn ghost" onClick=${() => closeSheet()}>Cancelar</button><button class="btn" disabled=${!n} onClick=${save}>Guardar ${n || ''}</button>`}>

@@ -1,7 +1,9 @@
 // Rinde — recipe and challenge cards, plus small charts.
 import { html, useState, useRef, cx } from './h.js';
-import { Img, Em, Icon, Tag, Ring } from './kit.js';
-import { push } from './nav.js';
+import { Img, Em, Icon, Tag, Ring, longPress } from './kit.js';
+import { push, pushExpand, openSheet, toast } from './nav.js';
+import { addRecipeMissing } from '../domain/list.js';
+import { listReady } from '../actions.js';
 import { analyze, imgOf, totalTime, recipeState, whyLine } from '../domain/kitchen.js';
 import { TYPE_LABEL } from '../data/recipes.js';
 import { countryOf, flagSrc, cuisineName } from '../data/cuisines.js';
@@ -17,13 +19,25 @@ export function HaveLine({ a }) {
   return html`<span class="have some">Tienes ${a.have}/${a.needed}</span>`;
 }
 
+/** what a long press on a recipe offers (the same things the recipe screen does) */
+export const recipeMenu = (r, servings) => () => {
+  const fav = recipeState(r.id).fav;
+  return [
+    { icon: 'chef', label: 'Ver receta', run: () => push('recipe', { id: r.id, servings }) },
+    { icon: fav ? 'heartFill' : 'heart', label: fav ? 'Quitar de favoritas' : 'Guardar en favoritas', run: () => { const f = toggleFav(r.id); if (f) leafFly(1); toast(f ? 'Guardada en favoritas' : 'Quitada de favoritas', { ok: f }); } },
+    { icon: 'calendar', label: 'Añadir al menú', run: () => import('./screens/recipe.js').then((m) => openSheet(m.PlanRecipeSheet, { id: r.id, servings })) },
+    analyze(r, servings).canCook ? null : { icon: 'basket', label: 'Añadir lo que falta a la lista', run: () => { const res = addRecipeMissing(r.id, servings); listReady(); toast(`${res.added + res.merged} en tu lista de la compra`, { ok: true }); } },
+  ];
+};
+const openRecipe = (r, servings) => (e) => pushExpand('recipe', { id: r.id, servings }, e.currentTarget);
+
 export function RecipeCard({ r, wide, servings, onOpen, flag }) {
   const a = analyze(r, servings);
   const why = whyLine(r, a);
   const fav = recipeState(r.id).fav;
   const c = flag ? countryOf(r) : null;
-  return html`<button class=${cx('rcard press', wide && 'wide')} onClick=${onOpen || (() => push('recipe', { id: r.id }))}>
-    <${Img} src=${imgOf(r)} alt="" fallback=${typeEmoji(r)}>
+  return html`<button class=${cx('rcard press', wide && 'wide')} onClick=${onOpen || openRecipe(r, servings)} ...${longPress(recipeMenu(r, servings))}>
+    <${Img} src=${imgOf(r)} alt="" fallback=${typeEmoji(r)} vt>
       <span class="icon-btn glass fav" role="button" aria-label=${fav ? 'Quitar de favoritas' : 'Guardar en favoritas'} onClick=${(e) => { e.stopPropagation(); if (toggleFav(r.id)) leafFly(1); }}>
         <${Icon} n=${fav ? 'heartFill' : 'heart'} s=${18} className=${fav ? 'up' : ''} />
       </span>
@@ -37,8 +51,8 @@ export function RecipeCard({ r, wide, servings, onOpen, flag }) {
 
 export function RecipeRow({ r, sub, right, onOpen, done, servings }) {
   const a = analyze(r, servings);
-  return html`<button class=${cx('rrow press', done && 'done')} onClick=${onOpen || (() => push('recipe', { id: r.id }))}>
-    <${Img} src=${imgOf(r)} fallback=${typeEmoji(r)} />
+  return html`<button class=${cx('rrow press', done && 'done')} onClick=${onOpen || openRecipe(r, servings)} ...${longPress(recipeMenu(r, servings))}>
+    <${Img} src=${imgOf(r)} fallback=${typeEmoji(r)} vt />
     <div style="flex:1;min-width:0"><h4>${r.short || r.name}</h4>
       <div class="meta" style="margin-top:4px">${sub || html`<span>${totalTime(r)} min</span><${HaveLine} a=${a} />`}</div></div>
     ${right}

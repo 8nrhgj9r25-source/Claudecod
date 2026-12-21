@@ -170,7 +170,7 @@ export function MenuTab() {
       ${missing.length ? html`<div class="pad mt-s"><button class="card tight tint-sage row-flex press" style="width:100%;text-align:left;gap:12px" onClick=${() => { const r = addMenuMissing(missing); listReady(); toast(`${r.added + r.merged} ingredientes en tu lista`, { action: 'Ver lista', onAction: () => go('compra', 'lista') }); }}>
         <${Em} n="carrito" s=${32} /><div style="flex:1"><b>Te ${missing.length === 1 ? 'falta 1 cosa' : `faltan ${missing.length} cosas`} para este menú</b><div class="muted" style="font-size:13px">${missing.slice(0, 4).map((x) => x.name.toLowerCase()).join(', ')}${missing.length > 4 ? '…' : ''}</div></div><span class="btn tiny">Añadir</span></button></div>` : null}
       <${DayView} date=${sel} />
-      ${!ws.planned && isThis ? html`<div class="pad mt-l"><div class="card flat" style="text-align:center"><p class="muted" style="font-size:14px">¿La semana pasada te funcionó?</p><button class="btn small ghost mt-s" onClick=${() => { copyWeek(addDays(start, -7), start); toast('Semana copiada'); }}>Copiar la semana pasada</button></div></div>` : null}
+      ${!ws.planned && isThis ? html`<div class="pad mt-l"><div class="card flat" style="text-align:center"><p class="muted" style="font-size:14px">¿La semana pasada te funcionó?</p><button class="btn small ghost mt-s" onClick=${() => { copyWeek(addDays(start, -7), start); toast('Semana copiada', { ok: true }); }}>Copiar la semana pasada</button></div></div>` : null}
     </div>`}
   </${Page}>`;
 }

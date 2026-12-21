@@ -49,7 +49,7 @@ export function AddPantrySheet() {
   const save = () => {
     if (!name.trim()) return;
     addManual({ name: name.trim(), cat: c, loc: where === STORAGE_OF({ cat: c }) ? null : where, qty });
-    closeSheet(); toast('Añadido a tu despensa');
+    closeSheet(); toast('Añadido a tu despensa', { ok: true });
   };
   return html`<${Sheet} title="Añadir a la despensa" foot=${html`<button class="btn" onClick=${save} disabled=${!name.trim()}>Añadir</button>`}>
     <div class="stack">

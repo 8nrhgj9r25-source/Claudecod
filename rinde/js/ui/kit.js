@@ -1,7 +1,8 @@
 // Rinde — shared UI components.
 import { html, useState, useEffect, useRef, useMemo, cx } from './h.js';
 import { Icon } from './icons.js';
-import { emojiBg, back, closeSheet, nav } from './nav.js';
+import { emojiBg, back, closeSheet, nav, openMenu } from './nav.js';
+import { haptic } from '../core/platform.js';
 import { mascotSVG, stageFor, isCompanion, extrasSVG, MASCOTS } from '../mascot/art.js';
 import { artFor, markFailed, FX_OVER_ART, objectArt, cartArt } from '../mascot/assets.js';
 import { reducedMotion, react } from './motion.js';
@@ -20,8 +21,73 @@ export function EmTile({ n, s = 26, lg, className = '' }) {
   return html`<span class=${cx('em-tile', lg && 'lg', className)}><${Em} n=${n} s=${s} /></span>`;
 }
 
+// ------------------------------------------------------------------ gestures
+/** Long press (about half a second without moving) opens a context menu; a normal tap still works.
+ *  Spread the result on the element: html`<button ...${longPress(() => items)}>` */
+export function longPress(itemsFn) {
+  let t = 0, start = null, fired = false;
+  const cancel = () => { clearTimeout(t); start = null; };
+  return {
+    onPointerDown: (e) => {
+      if (e.button > 0) return;
+      fired = false; start = { x: e.clientX, y: e.clientY };
+      const el = e.currentTarget;
+      el.classList.add('lp-hold');
+      t = setTimeout(() => { fired = true; el.classList.remove('lp-hold'); const r = el.getBoundingClientRect(); openMenu(itemsFn(), { x: r.left, y: r.top, w: r.width, h: r.height }); }, 480);
+    },
+    onPointerMove: (e) => { if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) { cancel(); e.currentTarget.classList.remove('lp-hold'); } },
+    onPointerUp: (e) => { cancel(); e.currentTarget.classList.remove('lp-hold'); },
+    onPointerCancel: (e) => { cancel(); e.currentTarget.classList.remove('lp-hold'); },
+    onPointerLeave: (e) => { cancel(); e.currentTarget.classList.remove('lp-hold'); },
+    onContextMenu: (e) => e.preventDefault(),
+    // lifting the finger after the menu opened: no click, no iOS callout
+    onTouchEnd: (e) => { if (fired && e.cancelable) e.preventDefault(); },
+    // after a long press the click that follows does not open the card
+    onClickCapture: (e) => { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } },
+  };
+}
+
+/** iOS-style row actions. Swipe left: reveals the trailing action (a long swipe runs it). Swipe right: runs
+ *  the leading action. Vertical scrolling keeps working: the row only moves once the gesture is clearly sideways.
+ *  trailing / leading: { label, icon, kind: 'danger' | 'ok', run } */
+export function Swipe({ children, trailing, leading, className = '' }) {
+  const fg = useRef(null), st = useRef(null), open = useRef(false);
+  const W = 84;
+  const set = (x, anim) => { const el = fg.current; if (!el) return; el.style.transition = anim ? 'transform .28s var(--ease-out)' : 'none'; el.style.transform = x ? `translateX(${x}px)` : ''; const root = el.parentNode; if (root) root.dataset.dir = x < 0 ? 'l' : x > 0 ? 'r' : ''; };
+  const close = () => { open.current = false; set(0, true); };
+  const down = (e) => { if (e.button > 0) return; st.current = { x: e.clientX, y: e.clientY, base: open.current ? -W : 0, lock: null, dx: 0, id: e.pointerId }; };
+  const move = (e) => {
+    const s = st.current; if (!s) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.lock) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; s.lock = Math.abs(dx) > Math.abs(dy) * 1.4 ? 'x' : 'y'; if (s.lock === 'x') { try { e.currentTarget.setPointerCapture(s.id); } catch (_) {} } }
+    if (s.lock !== 'x') return;
+    let x = s.base + dx;
+    if (x > 0 && !leading) x = 0;
+    if (x < 0 && !trailing) x = 0;
+    if (x > 0) x = Math.min(x, 140);
+    if (x < -W) x = -W + (x + W) * 0.6; // rubber band past the button
+    s.dx = x; set(x, false);
+  };
+  const up = (e) => {
+    const s = st.current; st.current = null;
+    if (!s || s.lock !== 'x') return;
+    e.preventDefault();
+    const x = s.dx;
+    if (x > 72 && leading) { haptic('light'); close(); leading.run(); return; }
+    if (x < -W * 1.9 && trailing) { haptic('medium'); close(); trailing.run(); return; }
+    if (x < -W / 2 && trailing) { open.current = true; set(-W, true); return; }
+    close();
+  };
+  const clickCap = (e) => { if (open.current && !e.target.closest('.sw-trail')) { e.preventDefault(); e.stopPropagation(); close(); } };
+  return html`<div class=${cx('sw', className)} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${() => { st.current = null; close(); }} onClickCapture=${clickCap}>
+    ${leading ? html`<div class=${'sw-lead ' + (leading.kind || 'ok')} aria-hidden="true"><${Icon} n=${leading.icon} s=${20} w=${2.4} /><span>${leading.label}</span></div>` : null}
+    ${trailing ? html`<button class=${'sw-trail ' + (trailing.kind || 'danger')} tabindex="-1" aria-label=${trailing.label} onClick=${() => { close(); trailing.run(); }}><${Icon} n=${trailing.icon} s=${20} w=${2.2} /><span>${trailing.label}</span></button>` : null}
+    <div class="sw-fg" ref=${fg}>${children}</div>
+  </div>`;
+}
+
 /** Lazy image with shimmer placeholder and a graceful fallback */
-export function Img({ src, alt = '', fallback = 'plato', className = '', eager = false, children, style }) {
+export function Img({ src, alt = '', fallback = 'plato', className = '', eager = false, children, style, vt }) {
   const [st, setSt] = useState(src ? 'loading' : 'fallback');
   const el = useRef(null), first = useRef(true);
   // a cached photo can finish loading before this effect runs: only reset when the source really changes,
@@ -30,7 +96,7 @@ export function Img({ src, alt = '', fallback = 'plato', className = '', eager =
     if (first.current) first.current = false; else setSt(src ? 'loading' : 'fallback');
     if (el.current && el.current.complete && el.current.naturalWidth) setSt('loaded');
   }, [src]);
-  return html`<div class=${cx('ph', className, st === 'loaded' && 'loaded', st === 'fallback' && 'fallback')} style=${style}>
+  return html`<div class=${cx('ph', className, st === 'loaded' && 'loaded', st === 'fallback' && 'fallback')} style=${style} data-vt=${vt ? '' : undefined}>
     ${st !== 'fallback' && src && html`<img ref=${el} src=${src} alt=${alt} loading=${eager ? 'eager' : 'lazy'} decoding="async" class=${st === 'loaded' ? 'ok' : ''}
       onLoad=${() => setSt('loaded')} onError=${() => setSt('fallback')} />`}
     ${st === 'fallback' && html`<${Em} n=${fallback} s=${56} />`}
@@ -259,9 +325,18 @@ export function Notice({ kind = '', icon = 'info', children }) {
 export function Sheet({ title, children, foot, onClose, icon }) {
   const ref = useRef();
   const drag = useRef(null);
-  const onDown = (e) => { drag.current = { y: e.clientY, dy: 0 }; e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); };
-  const onMove = (e) => { if (!drag.current) return; const dy = Math.max(0, e.clientY - drag.current.y); drag.current.dy = dy; const el = ref.current && ref.current.closest('.sheet'); if (el) el.style.transform = `translateY(${dy}px)`; };
-  const onUp = () => { if (!drag.current) return; const el = ref.current && ref.current.closest('.sheet'); const dy = drag.current.dy; drag.current = null; if (el) el.style.transform = ''; if (dy > 90) (onClose || closeSheet)(); };
+  // two heights, like iOS sheets: drag the top up to make it tall, down to bring it back or to close it
+  const sheetEl = () => ref.current && ref.current.closest('.sheet');
+  const onDown = (e) => { drag.current = { y: e.clientY, dy: 0, raw: 0 }; e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); };
+  const onMove = (e) => { if (!drag.current) return; const raw = e.clientY - drag.current.y; drag.current.raw = raw; const dy = Math.max(0, raw); drag.current.dy = dy; const el = sheetEl(); if (el) { el.style.transition = 'none'; el.style.transform = raw < 0 ? `translateY(${raw / 4}px)` : `translateY(${dy}px)`; } };
+  const onUp = () => {
+    if (!drag.current) return;
+    const el = sheetEl(); const { dy, raw } = drag.current; drag.current = null;
+    if (el) { el.style.transition = ''; el.style.transform = ''; }
+    if (el && raw < -40 && !el.classList.contains('tall')) { el.classList.add('tall'); haptic('light'); return; }
+    if (el && dy > 70 && el.classList.contains('tall')) { el.classList.remove('tall'); return; }
+    if (dy > 90) (onClose || closeSheet)();
+  };
   return html`<div ref=${ref} style="display:contents">
     <div style="touch-action:none;padding-bottom:2px" onPointerDown=${onDown} onPointerMove=${onMove} onPointerUp=${onUp} onPointerCancel=${onUp}><div class="grab"></div>
     ${title && html`<div class="sheet-head">${icon}<h2>${title}</h2><button class="icon-btn flat" aria-label="Cerrar" onClick=${() => (onClose || closeSheet)()}><${Icon} n="x" /></button></div>`}</div>

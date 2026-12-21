@@ -1,7 +1,7 @@
 // Rinde — MI MES: the date, a personal greeting with your companion, the phrase of the day, what you can cook
 // today, how the month's budget is going (this month and the ones before) and four shortcuts. Nothing else.
 import { html, useState, useEffect, useRef } from '../h.js';
-import { Page, Icon, LiveMascot, Notice } from '../kit.js';
+import { Page, Icon, LiveMascot, Notice, CountUp } from '../kit.js';
 import { push, go, openSheet, nav } from '../nav.js';
 import { S, meta, setMeta, all } from '../../core/store.js';
 import { money, monthName, monthLabel, dateLong, today, cap, greetingFor, thisMonth, shiftMonth } from '../../core/util.js';
@@ -123,23 +123,6 @@ function BudgetRing({ ms }) {
   </div>`;
 }
 
-/** counts up to the new figure (whole euros) unless motion is reduced */
-function CountUp({ value }) {
-  const [v, setV] = useState(value);
-  const from = useRef(value);
-  useEffect(() => {
-    if (reducedMotion() || from.current === value) { setV(value); from.current = value; return; }
-    const a = from.current, t0 = performance.now(), D = 700;
-    let id = requestAnimationFrame(function step(t) {
-      const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
-      setV(a + (value - a) * e);
-      if (k < 1) id = requestAnimationFrame(step); else from.current = value;
-    });
-    return () => cancelAnimationFrame(id);
-  }, [value]);
-  return euros(v);
-}
-
 function BudgetPanel() {
   const cur = thisMonth();
   const [m, setM] = useState(cur);
@@ -179,7 +162,7 @@ function BudgetPanel() {
     ${mood ? html`<div class="bp-mood"><span class=${'mood ' + mood}><${Icon} n=${MOODS[mood][0]} s=${16} w=${2.4} />${MOODS[mood][1]}</span></div>` : null}
     <div class=${'bp-main' + (budget ? '' : ' solo')}>
       ${budget ? html`<${BudgetRing} key=${m} ms=${ms} />` : null}
-      <div class="bp-hero"><span class="bp-lead">${lead}</span><b class="bp-big num"><${CountUp} value=${budget ? Math.abs(budget - spent) : spent} /></b>${of ? html`<span class="bp-of">${of}</span>` : null}</div>
+      <div class="bp-hero"><span class="bp-lead">${lead}</span><b class="bp-big num"><${CountUp} value=${budget ? Math.abs(budget - spent) : spent} format=${euros} /></b>${of ? html`<span class="bp-of">${of}</span>` : null}</div>
     </div>
     ${budget ? html`<dl class="bp-tiles">
       <div><dt>Presupuesto</dt><dd class="num">${money(budget)}</dd></div>

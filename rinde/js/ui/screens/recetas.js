@@ -1,9 +1,9 @@
 // Rinde — RECETAS: discovery first, search when you want it.
 import { html, useState, useMemo, useEffect } from '../h.js';
-import { Page, Em, Icon, Tag, SecH, Img, Notice, Sheet, LiveMascot, chosenKind } from '../kit.js';
+import { Page, Em, Icon, Tag, SecH, Img, Notice, Sheet, LiveMascot, chosenKind, longPress } from '../kit.js';
 import { mascotOn } from '../../mascot/voice.js';
-import { RecipeCard, typeEmoji } from '../cards.js';
-import { push, openSheet, closeSheet, toast } from '../nav.js';
+import { RecipeCard, typeEmoji, recipeMenu } from '../cards.js';
+import { push, pushExpand, openSheet, closeSheet, toast } from '../nav.js';
 import { S, all, put, meta } from '../../core/store.js';
 import { uid, money } from '../../core/util.js';
 import { search, analyze, imgOf, totalTime, tagsFor, recommended, favorites, getRecipe, allRecipes, cookableNow, mainCollections, fromMyKitchens, byCountry } from '../../domain/kitchen.js';
@@ -15,13 +15,15 @@ import { CUISINES, CUISINE, flagSrc } from '../../data/cuisines.js';
 import { QuestionSheet } from './settings.js';
 
 
-function Feature({ r }) {
+const FOR_SLOT = { desayuno: 'Para desayunar', comida: 'Para comer hoy', merienda: 'Para merendar', cena: 'Para cenar hoy' };
+function Feature({ r, slot }) {
   const a = analyze(r);
   const tags = tagsFor(r, a).slice(0, 1);
-  return html`<button class="feature press" onClick=${() => push('recipe', { id: r.id })}>
-    <${Img} src=${imgOf(r, 'l')} eager alt="" fallback=${typeEmoji(r)} />
+  return html`<button class="feature press" onClick=${(e) => pushExpand('recipe', { id: r.id }, e.currentTarget)} ...${longPress(recipeMenu(r))}>
+    <${Img} src=${imgOf(r, 'l')} eager alt="" fallback=${typeEmoji(r)} vt />
+    <span class="feat-glass">${FOR_SLOT[slot] || 'Para hoy'}</span>
     <span class="feat-body">
-      <span class="feat-top"><span class="eyebrow">Para hoy</span>${tags.map(([k, l]) => html`<${Tag} kind="tea">${l}</${Tag}>`)}</span>
+      ${tags.length ? html`<span class="feat-top">${tags.map(([k, l]) => html`<${Tag} kind="tea">${l}</${Tag}>`)}</span>` : null}
       <h3>${r.name}</h3>
       <span class="feat-meta"><${Icon} n="clock" s=${16} />${totalTime(r)} min · ${money(a.perServing)}/ración · ${a.canCook ? 'tienes todo' : a.missing.length === 1 ? 'te falta 1' : `te faltan ${a.missing.length}`}</span>
     </span>
@@ -105,11 +107,17 @@ function Kitchens() {
   </section>`;
 }
 
+// quick filters over the whole catalogue (the same ones the search already understands)
+const FILTERS = [['have', 'all', 'Tienes todo'], ['have', 'one', 'Te falta 1'], ['time', 20, '20 min'], ['cheap', true, 'Económicas'], ['veggie', true, 'Vegetarianas'], ['few', true, '5 ingredientes']];
+
 export function RecetasTab() {
   const [q, setQ] = useState('');
+  const [f, setF] = useState({});
+  const toggle = (k, v) => setF((o) => { const n = { ...o }; if (n[k] === v) delete n[k]; else n[k] = v; return n; });
+  const filtering = Object.keys(f).length > 0;
   const sample = useSample();
   const meal = mealNow();
-  const results = useMemo(() => (q.trim() ? search(q, {}) : []), [q, S.recipeState, S.pantry, S.userRecipes]);
+  const results = useMemo(() => (q.trim() || filtering ? search(q, f) : []), [q, f, S.recipeState, S.pantry, S.userRecipes]);
   const cols = mainCollections();
   const featSlot = meal === 'merienda' ? 'cena' : meal === 'desayuno' ? 'comida' : mealSlot(meal);
   const top = cookableNow(30).find((r) => r.meals.includes(featSlot)) || recommended({ meal: featSlot, limit: 1 })[0];
@@ -119,11 +127,12 @@ export function RecetasTab() {
   return html`<${Page} id="tab-recetas" title="Recetas" right=${html`<button class="icon-btn" aria-label="Favoritas" onClick=${() => push('collection', { id: 'favoritas' })}><${Icon} n="heart" /></button>`}>
     <div class="search mt-s"><${Icon} n="search" s=${20} /><input class="input" id="recipe-search" type="search" placeholder="Busca una receta o un ingrediente" value=${q} onInput=${(e) => setQ(e.currentTarget.value)} />
       ${q ? html`<button class="icon-btn flat clear" aria-label="Borrar búsqueda" onClick=${() => setQ('')}><${Icon} n="x" s=${18} /></button>` : null}</div>
-    ${q.trim() ? html`<div class="mt-m">
-      <p class="muted pad" style="margin-bottom:12px">${results.length} ${results.length === 1 ? 'receta' : 'recetas'}</p>
-      ${results.length ? html`<div class="rgrid">${results.map((r) => html`<${RecipeCard} r=${r} />`)}</div>` : html`<p class="pad muted">No hay recetas con eso. Prueba con otro ingrediente.</p>`}
+    <div class="chips filt" role="group" aria-label="Filtros">${FILTERS.map(([k, v, l]) => html`<button class=${'chip' + (f[k] === v ? ' on' : '')} aria-pressed=${f[k] === v} onClick=${() => toggle(k, v)}>${f[k] === v ? html`<${Icon} n="check" s=${15} w=${2.6} />` : null}${l}</button>`)}</div>
+    ${q.trim() || filtering ? html`<div class="mt-s">
+      <div class="pad row-flex res-head"><p class="muted" style="flex:1">${results.length} ${results.length === 1 ? 'receta' : 'recetas'}</p>${filtering ? html`<button class="link" onClick=${() => setF({})}>Quitar filtros</button>` : null}</div>
+      ${results.length ? html`<div class="rgrid">${results.map((r) => html`<${RecipeCard} r=${r} />`)}</div>` : html`<p class="pad muted">${filtering ? 'Ninguna receta cumple todos los filtros. Quita alguno.' : 'No hay recetas con eso. Prueba con otro ingrediente.'}</p>`}
     </div>` : html`<div>
-      ${top ? html`<div class="mt-m"><${Feature} r=${top} /></div>` : null}
+      ${top ? html`<div class="mt-s"><${Feature} r=${top} slot=${featSlot} /></div>` : null}
       <div class="mt-l sec-pal"><${SecH} title="¿Qué te apetece?" />${mascotOn() && pal ? html`<${LiveMascot} kind=${pal} expr="joy" className="pal" every=${[9000, 16000]} label="Tu compañero" />` : null}</div>
       <div class="cats">${cols.map((c) => html`<${CatTile} c=${c} />`)}</div>
       <${Kitchens} />

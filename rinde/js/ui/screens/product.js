@@ -46,7 +46,7 @@ function EditProductSheet({ id }) {
   const [name, setName] = useState(p.name);
   const [cat, setCat] = useState(p.cat);
   const [ing, setIng] = useState(p.ingredient || '');
-  const save = () => { put('products', { id, name: name.trim() || p.name, cat, ingredient: ing || null }); closeSheet(); toast('Producto actualizado'); };
+  const save = () => { put('products', { id, name: name.trim() || p.name, cat, ingredient: ing || null }); closeSheet(); toast('Producto actualizado', { ok: true }); };
   return html`<${Sheet} title="Editar producto" foot=${html`<button class="btn" onClick=${save}>Guardar</button>`}>
     <div class="stack">
       <label class="field"><span>Nombre</span><input class="input" id="ep-name" value=${name} onInput=${(e) => setName(e.currentTarget.value)} /></label>

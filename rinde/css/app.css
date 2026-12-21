@@ -1485,3 +1485,82 @@ h1, h2, h3, h4 { letter-spacing: -.02em; }
   .day.on { animation: none; }
   .btn:active, .chip:active, button.card:active { transform: none; }
 }
+
+/* ---------------- native-like interactions */
+/* tabs slide in from the side they sit on */
+.tab-page.in-r { animation: tab-in-r var(--t-tab) var(--ease-out) both; }
+.tab-page.in-l { animation: tab-in-l var(--t-tab) var(--ease-out) both; }
+@keyframes tab-in-r { from { opacity: .4; transform: translateX(28px); } }
+@keyframes tab-in-l { from { opacity: .4; transform: translateX(-28px); } }
+
+/* a card that grows into its recipe (View Transitions): no slide for that screen, and a spring on the photo */
+.layer.vt { animation: none; box-shadow: none; }
+::view-transition-group(hero) { animation-duration: var(--t-open); animation-timing-function: cubic-bezier(.2, .9, .25, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 300ms; }
+::view-transition-old(hero), ::view-transition-new(hero) { height: 100%; object-fit: cover; }
+
+/* rows with swipe actions */
+.sw { position: relative; overflow: hidden; touch-action: pan-y; }
+.sw-fg { position: relative; z-index: 1; background: var(--surface); will-change: transform; }
+.sw-trail, .sw-lead { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 600 12px/1 var(--font-body); color: #fff; }
+.sw-trail { right: 0; width: 84px; }
+.sw-lead { left: 0; right: 0; align-items: flex-start; padding-left: 22px; }
+.sw-trail.danger, .sw-lead.danger { background: var(--terra); }
+.sw-trail.ok, .sw-lead.ok { background: #3F7D58; }
+.sw[data-dir="l"] .sw-lead, .sw[data-dir="r"] .sw-trail, .sw:not([data-dir]) .sw-lead, .sw:not([data-dir]) .sw-trail, .sw[data-dir=""] .sw-lead, .sw[data-dir=""] .sw-trail { visibility: hidden; }
+.sw + .sw .list-row::before { content: ""; position: absolute; top: 0; left: 98px; right: 0; height: 1px; background: var(--line); z-index: 1; }
+
+/* long press: the element sinks a little while held; the menu is a glass panel over a soft blur */
+.lp-hold { transform: scale(.97); transition: transform .45s var(--ease) !important; }
+.cmenu-wrap { position: absolute; inset: 0; z-index: 90; background: rgba(23, 35, 28, .12); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade-in .18s var(--ease) both; }
+.cmenu-wrap.out { animation: fade-out .16s var(--ease) both; }
+.cmenu { position: absolute; padding: 6px; border-radius: 18px; background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 0 0 .5px var(--glass-rim), 0 0 0 .5px var(--glass-edge), 0 24px 60px -12px rgba(0, 0, 0, .35); animation: cmenu-in .28s var(--spring) both; }
+.cmenu-wrap.out .cmenu { animation: cmenu-out .16s var(--ease) both; }
+.cm-item { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px; border-radius: 12px; font: 500 16px/1.2 var(--font-body); color: var(--ink); text-align: left; }
+.cm-item + .cm-item { box-shadow: 0 -.5px 0 var(--line); }
+.cm-item:active { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.cm-item.danger { color: var(--terra-ink); }
+@keyframes cmenu-in { from { opacity: 0; transform: scale(.6); } }
+@keyframes cmenu-out { to { opacity: 0; transform: scale(.9); } }
+@keyframes fade-out { to { opacity: 0; } }
+
+/* saved: the toast draws its check */
+.toast.ok { gap: 10px; }
+.t-ok { width: 24px; height: 24px; flex: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.t-ok circle { stroke: #A7DDB9; stroke-width: 2; stroke-dasharray: 63; stroke-dashoffset: 63; animation: draw .45s .05s var(--ease-out) forwards; }
+.t-ok path { stroke: #FFFFFF; stroke-width: 2.4; stroke-dasharray: 16; stroke-dashoffset: 16; animation: draw .3s .35s var(--ease-out) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* tall sheets */
+.sheet { transition: max-height var(--t-open) var(--ease-out), height var(--t-open) var(--ease-out), transform .3s var(--ease-out); }
+.sheet.tall { height: calc(100% - var(--safe-t) - 12px); max-height: calc(100% - var(--safe-t) - 12px); }
+.sheet.tall .sheet-body { flex: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-page.in-r, .tab-page.in-l, .cmenu, .cmenu-wrap { animation: none; }
+  .t-ok circle, .t-ok path { animation: none; stroke-dashoffset: 0; }
+  .lp-hold { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) { .cmenu { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } .cmenu-wrap { -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* ---------------------------------------------------------------- screen polish: Recetas filters, featured glass, Retos badges */
+.chips.filt { margin-top: 12px; }
+.chips.filt .chip { height: 34px; padding: 0 13px; font-size: 13.5px; }
+.chips.filt .chip.on { animation: chip-on .32s var(--spring); }
+@keyframes chip-on { from { transform: scale(.92); } }
+.res-head { margin-bottom: 10px; align-items: center; }
+.feature { position: relative; }
+.feat-glass { position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: 99px; font: 700 13px/1 var(--font-body); font-variant-numeric: tabular-nums; color: #fff;
+  background: rgba(20, 28, 22, .32); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .35), 0 4px 14px rgba(0, 0, 0, .12); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .feat-glass { background: rgba(20, 28, 22, .62); } }
+.medals { gap: 10px; padding-top: 4px; }
+.medal { width: 78px; display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; color: var(--ink); }
+.medal-disc { position: relative; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .7), var(--shadow-1); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--surface) 72%, transparent), var(--shadow-1); }
+.medal:not(.on) .medal-disc { filter: grayscale(1); opacity: .42; }
+.medal.on .medal-disc { animation: medal-pop .6s var(--spring) var(--d, 0ms) both; }
+@keyframes medal-pop { from { transform: scale(.6); opacity: 0; } }
+.medal-ok { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; background: var(--sage-strong); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 2.5px var(--bg); }
+.medal-name { font-size: 11.5px; font-weight: 650; line-height: 1.2; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.medal.on .medal-name { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .medal.on .medal-disc, .chips.filt .chip.on { animation: none; } }

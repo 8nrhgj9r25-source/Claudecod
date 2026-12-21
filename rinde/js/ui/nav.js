@@ -10,7 +10,7 @@ export const TABS = [
   { id: 'recetas', label: 'Recetas', icon: 'chef' },
   { id: 'retos', label: 'Retos', icon: 'flame' },
 ];
-export const nav = { tab: 'mes', visited: new Set(['mes']), stack: [], sheets: [], toasts: [], celebration: null, sub: {} };
+export const nav = { tab: 'mes', visited: new Set(['mes']), stack: [], sheets: [], toasts: [], celebration: null, sub: {}, tabIn: null, menu: null };
 let v = 0;
 const subs = new Set();
 export function emit() { v++; subs.forEach((f) => f(v)); }
@@ -25,9 +25,17 @@ let key = 0;
 let historyOk = true;
 try { history.replaceState({ rinde: 0 }, ''); } catch (_) { historyOk = false; }
 
+let tabInTimer = 0;
 export function go(tab, sub) {
   // switching tabs closes pushed screens
   while (nav.stack.length) nav.stack.pop();
+  // the new tab slides in from the side it sits on (tab bar order)
+  const from = TABS.findIndex((t) => t.id === nav.tab), to = TABS.findIndex((t) => t.id === tab);
+  if (from >= 0 && to >= 0 && from !== to) {
+    nav.tabIn = { id: tab, dir: to > from ? 1 : -1 };
+    clearTimeout(tabInTimer);
+    tabInTimer = setTimeout(() => { nav.tabIn = null; emit(); }, 420);
+  }
   nav.tab = tab;
   nav.visited.add(tab);
   if (sub) nav.sub[tab] = sub;
@@ -35,6 +43,36 @@ export function go(tab, sub) {
   try { if (location.hash !== '#' + tab) history.replaceState({ rinde: 0 }, '', '#' + tab); } catch (_) {}
 }
 export function setSub(tab, sub) { nav.sub[tab] = sub; emit(); }
+/** the tab next to the current one (swipe between tabs), or null at the ends */
+export function nextTab(dir) { const i = TABS.findIndex((t) => t.id === nav.tab) + dir; return i >= 0 && i < TABS.length ? TABS[i].id : null; }
+
+/** push with the tapped card growing into the new screen (View Transitions where the WebView has them):
+ *  the element marked data-vt in the card and the one in the new screen share view-transition-name "hero" */
+export function pushExpand(name, params, fromEl) {
+  const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const src = fromEl && fromEl.querySelector ? fromEl.querySelector('[data-vt]') : null;
+  if (reduce || !src || typeof document === 'undefined' || !document.startViewTransition) { push(name, params); return; }
+  src.style.viewTransitionName = 'hero';
+  const vt = document.startViewTransition(() => new Promise((done) => {
+    src.style.viewTransitionName = '';
+    push(name, { ...params, expand: true });
+    // Preact re-renders in a microtask; frames are paused during this callback, so wait with a timer, not rAF
+    setTimeout(done, 40);
+  }));
+  vt.ready.catch(() => {});
+  vt.finished.catch(() => {}).then(() => { const top = nav.stack[nav.stack.length - 1]; if (top && top.params && top.params.expand) { delete top.params.expand; emit(); } });
+}
+
+// ---------------------------------------------------------------- context menu (long press)
+export function openMenu(items, rect) { nav.menu = { id: ++key, items: items.filter(Boolean), rect, closing: false, at: Date.now() }; haptic('medium'); emit(); }
+export function closeMenu() {
+  const m = nav.menu;
+  if (!m || m.closing) return;
+  // the click that follows lifting the finger from a long press must not close or pick anything
+  if (Date.now() - m.at < 450) return;
+  m.closing = true; emit();
+  setTimeout(() => { if (nav.menu === m) { nav.menu = null; emit(); } }, 160);
+}
 export function push(name, params = {}) {
   nav.stack.push({ key: ++key, name, params, closing: false });
   if (historyOk) { try { history.pushState({ rinde: nav.stack.length }, ''); } catch (_) {} }
@@ -81,7 +119,8 @@ export const closeAllSheets = () => nav.sheets.forEach((s) => closeSheet(s.id));
 
 // ---------------------------------------------------------------- toasts
 export function toast(text, opts = {}) {
-  const t = { id: ++key, text, action: opts.action, onAction: opts.onAction, closing: false };
+  const t = { id: ++key, text, action: opts.action, onAction: opts.onAction, ok: !!opts.ok, closing: false };
+  if (opts.ok) haptic('success');
   nav.toasts = [...nav.toasts.slice(-1), t];
   emit();
   setTimeout(() => dismissToast(t.id), opts.duration || (opts.action ? 5200 : 2600));

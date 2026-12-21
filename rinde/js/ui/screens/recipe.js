@@ -29,7 +29,7 @@ export function PlanRecipeSheet({ id, servings }) {
   const [slot, setSlot] = useState(slots[0] || 'comida');
   const days = Array.from({ length: 10 }, (_, i) => addDays(today(), i));
   const [day, setDay] = useState(today());
-  const add = () => { planRecipe(day, slot, id, servings); closeSheet(); toast(`Añadida a ${SLOT_LABEL[slot].toLowerCase()} del ${weekday(day)} ${fromISO(day).getDate()}`, { action: 'Ver menú', onAction: () => go('menu') }); };
+  const add = () => { planRecipe(day, slot, id, servings); closeSheet(); toast(`Añadida a ${SLOT_LABEL[slot].toLowerCase()} del ${weekday(day)} ${fromISO(day).getDate()}`, { action: 'Ver menú', onAction: () => go('menu'), ok: true }); };
   return html`<${Sheet} title="Añadir al menú" foot=${html`<button class="btn" onClick=${add}>Añadir</button>`}>
     <p class="muted" style="font-size:14px;margin-bottom:10px">${r.short || r.name}</p>
     <div class="chips wrap" style="padding:0">${days.map((d, i) => html`<button class=${'chip' + (d === day ? ' on' : '')} onClick=${() => setDay(d)}>${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : cap(weekday(d, 'short')) + ' ' + fromISO(d).getDate()}</button>`)}</div>
@@ -84,7 +84,7 @@ function beep() {
 }
 function notifyDone(m) { try { if ('Notification' in window && Notification.permission === 'granted' && document.hidden) new Notification('Rinde', { body: `Temporizador de ${m} min terminado` }); } catch (_) {} }
 
-export function RecipeScreen({ id, servings: s0, planned }) {
+export function RecipeScreen({ id, servings: s0, planned, expand }) {
   const r = getRecipe(id);
   const [servings, setServings] = useState(s0 || (r ? Math.max(meta().profile.people || 2, 1) : 2));
   const [ticked, setTicked] = useState(new Set());
@@ -110,10 +110,10 @@ export function RecipeScreen({ id, servings: s0, planned }) {
   };
   return html`<div style="display:flex;flex-direction:column;height:100%">
     <div class="scroll with-bar" style="flex:1">
-      <div class="r-hero"><${Img} src=${imgOf(r, 'l')} eager alt=${r.name} fallback=${typeEmoji(r)} />
+      <div class="r-hero"><${Img} src=${imgOf(r, 'l')} eager alt=${r.name} fallback=${typeEmoji(r)} style=${expand ? 'view-transition-name:hero' : undefined} />
         <div class="btns"><button class="icon-btn" aria-label="Volver" onClick=${back}><${Icon} n="back" /></button><span style="flex:1"></span>
           <button class="icon-btn" aria-label="Compartir" onClick=${share}><${Icon} n="share" /></button>
-          <button class="icon-btn" aria-label=${st.fav ? 'Quitar de favoritas' : 'Guardar'} onClick=${() => { const f = toggleFav(id); toast(f ? 'Guardada en favoritas' : 'Quitada de favoritas'); }}><${Icon} n=${st.fav ? 'heartFill' : 'heart'} className=${st.fav ? 'up' : ''} /></button></div>
+          <button class="icon-btn" aria-label=${st.fav ? 'Quitar de favoritas' : 'Guardar'} onClick=${() => { const f = toggleFav(id); toast(f ? 'Guardada en favoritas' : 'Quitada de favoritas', { ok: f }); }}><${Icon} n=${st.fav ? 'heartFill' : 'heart'} className=${st.fav ? 'up' : ''} /></button></div>
       </div>
       <div class="r-body">
         <${Rama} kind="tomates" mirror className="r-deco" />

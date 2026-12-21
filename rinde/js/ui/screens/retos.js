@@ -1,5 +1,5 @@
 // Rinde — RETOS: optional challenges, leaves, levels and the companion's little space.
-import { html, useState } from '../h.js';
+import { html, useState, cx } from '../h.js';
 import { Page, Screen, Em, EmTile, Icon, Tag, SecH, Sheet, Actions, Mascot, LiveMascot, Ring, Meter, Notice, Confirm, chosenKind } from '../kit.js';
 import { ChallengeCard, ChallengeArt, RecipeCard } from '../cards.js';
 import { push, openSheet, closeSheet, toast, back } from '../nav.js';
@@ -101,6 +101,15 @@ export function ChallengeScreen({ id }) {
   </${Screen}>`;
 }
 
+/** One medal per challenge: the ones you finished in colour (first), the rest waiting in grey */
+function Badges() {
+  const done = completedChallengeIds();
+  const list = [...CHALLENGES].sort((a, b) => (done.has(b.id) ? 1 : 0) - (done.has(a.id) ? 1 : 0));
+  return html`<section class="mt-l" aria-label="Tus insignias"><${SecH} title="Tus insignias" sub=${done.size ? `${done.size} de ${CHALLENGES.length} conseguidas` : 'Termina un reto y ganarás la primera'} />
+    <div class="hscroll medals">${list.map((d, i) => { const on = done.has(d.id); return html`<button class=${cx('medal press', on && 'on')} style=${`--d:${i * 45}ms`} onClick=${() => push('challenge', { id: d.id })} aria-label=${`${d.name}: ${on ? 'conseguida' : 'por conseguir'}`}>
+      <span class=${'medal-disc tint-' + d.tint}><${Em} n=${d.emoji[0]} s=${30} />${on ? html`<span class="medal-ok"><${Icon} n="check" s=${12} w=${3} /></span>` : null}</span><span class="medal-name">${d.name}</span></button>`; })}</div></section>`;
+}
+
 export function RetosTab() {
   const m = meta();
   const on = gameOn();
@@ -119,6 +128,7 @@ export function RetosTab() {
       <div class="ch-now-row"><span class=${'ch-now-ic tint-' + def.tint}><${Em} n=${def.emoji[0]} s=${32} /></span><div style="flex:1;min-width:0"><div class="ch-now-top"><span class="eyebrow">${s.status === 'paused' ? 'Reto en pausa' : 'Reto en curso'}</span>${gameOn() ? html`<span class="ch-pts">${LEAF}+${def.pts} hojas</span>` : null}</div>
         <h3>${def.name}</h3><p>${def.goalText}</p></div></div>
       <div class="ch-now-row"><div style="flex:1"><${Meter} pct=${pr.pct} thin /></div><span class="ch-now-txt">${def.budget ? '' : `${pr.value} de ${pr.goal} · `}${s.status === 'paused' ? 'en pausa' : `quedan ${daysLeftOf(s)} días`}</span></div></button>`)}</div>` : null}
+    <${Badges} />
     <div class="mt-l"><${SecH} title=${act.length ? 'Más retos' : 'Elige un reto'} sub=${act.length ? 'Puedes llevar varios a la vez' : `${CHALLENGES.length} retos · si no lo terminas, no pasa nada`} />
       <div class="cgrid">${CHALLENGES.filter((d) => !act.some((a) => a.def.id === d.id)).map((d) => html`<${ChallengeCard} def=${d} state=${challengeState(d.id)} onOpen=${() => push('challenge', { id: d.id })} />`)}</div></div>
     ${evs.length ? html`<div class="mt-l"><${SecH} title="Últimas hojas" /><div class="group" style="margin:0 var(--gutter)">${evs.map((e) => html`<div class="li"><${EmTile} n=${e.type === 'challenge' ? 'trofeo' : e.type === 'cook' ? 'olla' : e.type === 'use-soon' ? 'reciclar' : e.type === 'purchase' ? 'ticket' : e.type === 'plan' || e.type === 'meal-done' ? 'calendario' : 'hoja'} s=${22} />

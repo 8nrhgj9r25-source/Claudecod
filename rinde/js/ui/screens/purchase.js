@@ -176,24 +176,24 @@ function PurchaseForm({ initial, mode, image, warnings = [], rawText, onSaved })
 }
 
 function afterSave(saved, status, fromTicket, before) {
-  if (status === 'draft') { back(); toast('Guardado como borrador'); return; }
+  if (status === 'draft') { back(); toast('Guardado como borrador', { ok: true }); return; }
   // did this purchase take the month over its budget? The companion says so (once a day at most)
   let over = false;
   try { if (before && saved.month === before.month) over = budgetCheck(before, monthStats(saved.month)); } catch (_) {}
-  if (over) { replaceTop('purchase', { id: saved.id }); toast('Compra guardada'); return; }
+  if (over) { replaceTop('purchase', { id: saved.id }); toast('Compra guardada', { ok: true }); return; }
   const hasMascot = meta().mascot.kind && meta().mascot.visible !== false;
   replaceTop('purchase', { id: saved.id });
   if (fromTicket || saved.lines.length >= 5) {
     const msg = saved.savings > 0.5 ? say('saved', { amount: saved.savings }) : say('purchase');
     celebrate({ title: 'Compra guardada', text: `${msg.text}${hasMascot ? '' : ''}`, expr: msg.expr, pts: 10, primary: { label: 'Ver qué cocinar', run: () => go('recetas') }, secondary: { label: 'Ver compra', run: () => {} } });
-  } else toast('Compra guardada');
+  } else toast('Compra guardada', { ok: true });
 }
 
 export function PurchaseEditScreen({ id, month, prefill }) {
   const existing = id ? S.purchases[id] : null;
   const initial = useMemo(() => existing ? { ...existing } : prefill || { month: month || thisMonth(), date: month && month !== thisMonth() ? `${month}-01` : today(), lines: [] }, [id]);
   return html`<${Screen} title=${existing ? (existing.status === 'draft' ? 'Borrador' : 'Editar compra') : 'Nueva compra'}>
-    <${PurchaseForm} initial=${initial} mode="manual" onSaved=${(s, st, before) => (existing && existing.status !== 'draft' ? (back(), toast('Cambios guardados')) : afterSave(s, st, false, before))} />
+    <${PurchaseForm} initial=${initial} mode="manual" onSaved=${(s, st, before) => (existing && existing.status !== 'draft' ? (back(), toast('Cambios guardados', { ok: true })) : afterSave(s, st, false, before))} />
   </${Screen}>`;
 }
 

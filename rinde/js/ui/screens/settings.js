@@ -36,7 +36,7 @@ const Row = ({ icon, em, title, sub, right, onClick }) => html`<${onClick ? 'but
 
 /** One of the welcome questions, to change an answer later. Changes are saved as you go. */
 export function QuestionSheet({ q }) {
-  return html`<${Sheet} title=${QUESTIONS[q][0]} foot=${html`<button class="btn block" onClick=${() => closeSheet()}>Listo</button>`}>
+  return html`<${Sheet} title=${QUESTIONS[q][0]} foot=${html`<button class="btn block" onClick=${() => { closeSheet(); toast('Guardado', { ok: true }); }}>Listo</button>`}>
     <${QuestionBody} q=${q} />
   </${Sheet}>`;
 }
@@ -45,7 +45,7 @@ const ask = (q) => openSheet(QuestionSheet, { q });
 export function CompanionScreen() {
   return html`<div class="layer-fill"><${CompanionPick} initial=${chosenKind()} title="Tu compañero" sub="Toca a otro para conocerlo. Elige y saltará al carrito." onBack=${back}
     cta=${(M, k) => (k === chosenKind() ? `Seguir con ${M.name}` : `Quedarme con ${M.name}`)}
-    onDone=${(k) => { setMascot({ kind: k, visible: true, repick: false }); back(); toast(`${MASCOTS[k].name} te acompaña`); }} /></div>`;
+    onDone=${(k) => { setMascot({ kind: k, visible: true, repick: false }); back(); toast(`${MASCOTS[k].name} te acompaña`, { ok: true }); }} /></div>`;
 }
 export function AccountScreen() {
   return html`<div class="layer-fill"><${Account} mode="register" onBack=${back} onSkip=${back} onDone=${() => { back(); toast('Cuenta conectada'); }} /></div>`;
@@ -57,7 +57,7 @@ export function PlansScreen() {
 function StaplesSheet() {
   const [sel, setSel] = useState(new Set(meta().profile.staples || []));
   const cands = INGREDIENTS.filter((i) => ['salsas', 'cereales', 'pasta-arroz'].includes(i.cat) || DEFAULT_STAPLES.includes(i.key));
-  return html`<${Sheet} title="Básicos que siempre tienes" foot=${html`<button class="btn" onClick=${() => { setProfile({ staples: [...sel] }); closeSheet(); }}>Guardar</button>`}>
+  return html`<${Sheet} title="Básicos que siempre tienes" foot=${html`<button class="btn" onClick=${() => { setProfile({ staples: [...sel] }); closeSheet(); toast('Básicos guardados', { ok: true }); }}>Guardar</button>`}>
     <p class="muted" style="font-size:14px;margin-bottom:10px">No hace falta registrarlos: las recetas cuentan con ellos.</p>
     <div class="chips wrap" style="padding:0">${cands.map((i) => html`<button class=${'chip' + (sel.has(i.key) ? ' on' : '')} onClick=${() => { const n = new Set(sel); n.has(i.key) ? n.delete(i.key) : n.add(i.key); setSel(n); }}><${Em} n=${i.emoji} s=${20} />${i.name}</button>`)}</div>
   </${Sheet}>`;
@@ -68,7 +68,7 @@ function ImportSheet() {
     <p class="muted" style="font-size:14px">Elige un archivo de copia de Rinde (.json). Sustituirá los datos actuales.</p>
     <label class="btn block mt-m" style="position:relative"><${Icon} n="upload" />Elegir archivo<input type="file" accept="application/json,.json" style="position:absolute;inset:0;opacity:0" onChange=${async (e) => {
       const f = e.currentTarget.files[0]; if (!f) return;
-      try { await importData(JSON.parse(await f.text())); closeSheet(); toast('Copia importada'); } catch (x) { setErr(x.message || 'El archivo no es válido.'); }
+      try { await importData(JSON.parse(await f.text())); closeSheet(); toast('Copia importada', { ok: true }); } catch (x) { setErr(x.message || 'El archivo no es válido.'); }
     }} /></label>
     ${err ? html`<div class="mt-m"><${Notice} kind="warn" icon="alert">${err}</${Notice}></div>` : null}
   </${Sheet}>`;
