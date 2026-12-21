@@ -1,0 +1,23 @@
+# Render blueprint for rinde-proxy (free plan: it sleeps after 15 minutes without requests and takes up to
+# a minute to wake; the app waits for it). Secrets marked sync: false are typed in Render's dashboard,
+# never in this file. One instance only: limits and cache live in memory.
+services:
+  - type: web
+    name: rinde-proxy
+    runtime: docker
+    rootDir: rinde-proxy
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: TRACCE_API_KEY
+        sync: false
+      - key: RINDE_TOKENS
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: capacitor://localhost,https://8nrhgj9r25-source.github.io
+      - key: DAILY_LIMIT
+        value: "300"
+      - key: QUOTA_FLOOR
+        value: "100"

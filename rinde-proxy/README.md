@@ -57,11 +57,32 @@ Y en Rinde: Ajustes › Precios › «Precios online de supermercados», con `ht
 
 Lo que se puede probar en local: rutas permitidas y rechazadas, códigos de acceso, CORS, límites, cola, pausa tras un 429, errores de Tracce, caché en memoria, y la app de punta a punta (búsqueda, precio, comparación de la lista, errores y modo sin red).
 
+## Desplegarlo (cuando lo autorices)
+
+Todo está preparado, pero nada se despliega solo. Hace falta un servicio con HTTPS que mantenga **un único proceso** encendido, porque los límites y la caché viven en memoria.
+
+**Opción A · Render (plan gratuito).** Se duerme tras 15 minutos sin uso y tarda hasta un minuto en despertar; la app lo espera y avisa («Conectando con el servidor de precios…»).
+
+1. En Render: **New → Blueprint**, elige este repositorio y como ruta del blueprint `rinde-proxy/render.yaml`.
+2. Render pide los dos secretos marcados `sync: false`:
+   - `TRACCE_API_KEY`: la clave de Tracce. Solo ahí: nunca en el repositorio, en la app ni en un chat.
+   - `RINDE_TOKENS`: uno o varios códigos de acceso largos, separados por comas. Para crear uno: `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"`.
+3. `ALLOWED_ORIGINS` ya incluye la app de iPhone (`capacitor://localhost`) y GitHub Pages.
+4. Cuando esté en marcha, abre `https://<tu-servicio>.onrender.com/health`: debe responder `{"ok":true,"configured":true}`.
+
+**Opción B · cualquier servicio de contenedores.** `rinde-proxy/Dockerfile` construye una imagen sin dependencias (Node 22, usuario sin privilegios, escucha en `0.0.0.0:$PORT`, comprobación de salud en `/health`). Las mismas variables de entorno.
+
+**Después, en la app:**
+
+- Para que la app de TestFlight venga ya apuntando al servidor: en GitHub → Settings → Secrets and variables → Actions → **Variables**, crea `RINDE_TRACCE_ENDPOINT` con la dirección `https://…` (es pública, no es un secreto). La compilación la escribe en `js/config.js`.
+- Cada persona que pruebe la app escribe en Ajustes › Precios › «Precios online de supermercados» el código de acceso que le des y su código postal, y pulsa «Probar conexión» (no gasta cuota).
+- Para cortar el acceso a alguien, quita su código de `RINDE_TOKENS` y reinicia el servicio.
+
 ## Lo que falta para producción
 
-1. **Dónde vive**: un servicio con HTTPS (un contenedor pequeño o una función que mantenga el proceso, porque los límites y la caché están en memoria; con varias instancias harían falta en un almacén compartido).
+1. **Dónde vive**: preparado para Render o cualquier contenedor (arriba), sin desplegar. Con varias instancias, los límites y la caché tendrían que pasar a un almacén compartido.
 2. **La clave** en el gestor de secretos de ese servicio (`TRACCE_API_KEY`) y un plan de Tracce acorde al uso. El plan de pruebas da precios con 7 días de retraso.
 3. **Códigos de acceso**: cómo se reparten y se revocan (hoy, una lista fija en `RINDE_TOKENS`). Para una app pública haría falta algo por usuario o por instalación.
-4. **Orígenes**: el de GitHub Pages y el de la app de iPhone (`capacitor://localhost`).
+4. **Orígenes**: ya configurados en `render.yaml` (GitHub Pages y `capacitor://localhost`); en otro servicio, ponlos en `ALLOWED_ORIGINS`.
 5. **Condiciones de Tracce**: confirmar si se pueden guardar sus datos (caché persistente) y mostrarlos en una app pública.
 6. **Registro y alertas** de cuota y errores, sin registrar códigos ni claves.

@@ -147,3 +147,18 @@ test('without a key the proxy refuses to call Tracce', async () => {
     assert.equal(p.up.seen.length, 0);
   } finally { p.stop(); }
 });
+
+test('the iPhone app (capacitor://localhost) passes the preflight and reads the answer', async () => {
+  const p = await start({ origins: ['capacitor://localhost'] });
+  try {
+    const pre = await fetch(p.url + '/v1/status', { method: 'OPTIONS', headers: { Origin: 'capacitor://localhost', 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization' } });
+    assert.equal(pre.status, 204);
+    assert.equal(pre.headers.get('access-control-allow-origin'), 'capacitor://localhost');
+    assert.match(pre.headers.get('access-control-allow-headers'), /authorization/i);
+    const r = await p.get('/v1/status', { Origin: 'capacitor://localhost' });
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('access-control-allow-origin'), 'capacitor://localhost');
+    const other = await p.get('/v1/status', { Origin: 'https://otra.example' });
+    assert.equal(other.status, 403);
+  } finally { p.stop(); }
+});

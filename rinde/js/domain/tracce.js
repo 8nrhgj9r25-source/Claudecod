@@ -33,6 +33,39 @@ const TAGS = [
 ];
 export const tagsOf = (name) => TAGS.filter(([re]) => re.test(name || '')).map(([, t]) => t);
 
+// ------------------------------------------------------------------ suggested links
+// For «Buscar coincidencias»: from one catalogue search, the closest product of each chain for a list line.
+// Only a suggestion: the person reviews it before it is saved. A product must contain every word of the
+// line's name (plural or singular) and no word that makes it another product (frito, zumo, congelado…);
+// fewer extra words wins (brand and pack words aside), then the search's own order. Special versions
+// (sin lactosa, ecológico…) are only suggested when the line asks for them, and unavailable products never.
+const STOP = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'con', 'en', 'y', 'al', 'para', 'a', 'un', 'una']);
+const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const stem = (w) => (w.length < 4 ? w : /[lnrdj]es$/.test(w) ? w.slice(0, -2) : w.replace(/s$/, '')); // limones → limon, tomates → tomate
+const UNITS = new Set(['kg', 'ml', 'cl', 'ud', 'uds', 'unidad', 'unidade', 'pack', 'bandeja', 'bolsa', 'botella', 'brik', 'lata', 'tarro', 'malla']);
+const wordsOf = (s, skip = []) => fold(s).split(/[^a-z0-9ñ]+/).filter((w) => w.length > 1 && !STOP.has(w) && !UNITS.has(w) && !/^\d/.test(w)).map(stem).filter((w) => !skip.includes(w));
+// words that turn a product into another one (tomate → tomate frito, brócoli → brócoli congelado): such a
+// product is only suggested when the line itself says so
+const CHANGES = new Set(['frito', 'triturado', 'tamizado', 'concentrado', 'salsa', 'zumo', 'rallado', 'cocido', 'seco', 'deshidratado', 'congelado', 'conserva', 'mermelada', 'crema', 'sopa', 'caldo', 'chip', 'galleta', 'batido', 'helado', 'polvo', 'aroma', 'sabor', 'relleno', 'snack'].map(stem));
+export function suggestLinks(lineName, products) {
+  const want = wordsOf(lineName);
+  if (!want.length) return {};
+  const wantTags = tagsOf(lineName);
+  const best = {};
+  (products || []).forEach((p, i) => {
+    if (!p || !p.supermarketId || p.isAvailable === false || p.isPack) return;
+    if (tagsOf(p.name).some((t) => !wantTags.includes(t))) return;
+    const have = wordsOf(p.name, p.brand && p.brand.name ? wordsOf(p.brand.name) : []);
+    const fits = (h, w) => h === w || h.startsWith(w) || (w.length >= 5 && h.endsWith(w)); // congelado ~ ultracongelado
+    if (!want.every((w) => have.some((h) => fits(h, w)))) return;
+    if (have.some((h) => !want.some((w) => fits(h, w)) && [...CHANGES].some((c) => h.includes(c)))) return;
+    const score = (have.length - want.length) * 10 + i;
+    const cur = best[p.supermarketId];
+    if (!cur || score < cur.score) best[p.supermarketId] = { p, score };
+  });
+  return Object.fromEntries(Object.entries(best).map(([k, v]) => [k, v.p]));
+}
+
 const UNIT_OF_REF = { kg: 'g', g: 'g', l: 'ml', ml: 'ml' };
 /** The pack size from the product: its name first ("6 x 125 g", "1.5 L"), then unitSize + referenceFormat. */
 export function sizeOf(p, price) {

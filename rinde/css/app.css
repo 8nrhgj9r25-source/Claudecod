@@ -1366,6 +1366,10 @@ details.more[open] summary::after { transform: rotate(225deg) translateY(-2px); 
 .tr-pick { width: 100%; text-align: left; }
 .tr-pick .check { flex: none; width: 26px; height: 26px; }
 .tr-pick.on { background: var(--sage-wash); }
+.tr-sug { display: flex; flex-direction: column; gap: 6px; }
+.tr-sug > b { font: 650 15px/1.3 var(--font-body); }
+.tr-sug .tr-pick { border-radius: 14px; background: var(--surface-2); }
+.tr-sug .tr-pick.on { background: var(--sage-wash); }
 .tr-accept { gap: 10px; font-size: 14px; align-items: flex-start; }
 .tr-accept input { width: 20px; height: 20px; flex: none; margin-top: 1px; accent-color: var(--sage, #6a8f5a); }
 .tr-cmp-link { display: inline-flex; align-items: center; gap: 6px; margin: 8px 4px 0; font-size: 14px; }

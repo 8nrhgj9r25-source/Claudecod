@@ -17,7 +17,7 @@ const TTL = { status: 300, chains: 86400, search: 21600, prices: 21600 };
 
 /**
  * createClient({ endpoint, token, fetchImpl?, timeoutMs?, now?, online? })
- * → { status, chainsFor, search, prices, pricesByEan, offerFor, health, usage }
+ * → { status, chainsFor, search, prices, pricesByEan, offerFor, health, wake, usage }
  */
 export function createClient({ endpoint, token, fetchImpl, timeoutMs = 10000, now = () => Date.now(), online } = {}) {
   const base = String(endpoint || '').replace(/\/+$/, '');
@@ -26,8 +26,9 @@ export function createClient({ endpoint, token, fetchImpl, timeoutMs = 10000, no
   const cache = new Map();
   const inflight = new Map();
   const usage = { requests: 0, upstream: 0, fromMemory: 0, quotaRemaining: null };
+  let awake = false;
 
-  async function get(path, params = {}, ttl = 0, { auth = true } = {}) {
+  async function get(path, params = {}, ttl = 0, { auth = true, wait = timeoutMs } = {}) {
     if (!base || !validEndpoint(base)) throw new TracceError('not-configured');
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== '')).toString();
     const url = base + path + (qs ? '?' + qs : '');
@@ -37,7 +38,7 @@ export function createClient({ endpoint, token, fetchImpl, timeoutMs = 10000, no
     if (!isOnline()) throw new TracceError('offline');
     const run = (async () => {
       const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), wait) : null;
       let r;
       try {
         r = await doFetch(url, { method: 'GET', headers: { Accept: 'application/json', ...(auth && token ? { Authorization: 'Bearer ' + token } : {}) }, credentials: 'omit', cache: 'no-store', signal: ctl ? ctl.signal : undefined });
@@ -66,6 +67,15 @@ export function createClient({ endpoint, token, fetchImpl, timeoutMs = 10000, no
     usage,
     /** the server answers and says whether it has a Tracce key; no quota used */
     health: () => get('/health', {}, 0, { auth: false }).then((r) => r.body),
+    /** a free server can be asleep: the first call of a session waits up to a minute for it (no quota used) */
+    wake: async () => {
+      if (awake) return true;
+      const r = await get('/health', {}, 0, { auth: false, wait: 60000 });
+      if (!r.body || !r.body.ok) throw new TracceError('upstream');
+      awake = true;
+      return true;
+    },
+    get awake() { return awake; },
     /** chains and how current their data is (does not use Tracce quota) */
     status: () => get('/v1/status', {}, TTL.status).then((r) => ({ ...readStatus(r.body), fetchedAt: r.fetchedAt })),
     /** chains that deliver to a postal code, with their warehouse */

@@ -133,6 +133,15 @@ export const SEED_TICKETS = [];
 export const SEED_MENU_MONTH = '';
 export const SEED_MENU = [];
 `);
+  // the price server's public address, when the build has one (never a key or an access code)
+  const trEnd = String(process.env.RINDE_TRACCE_ENDPOINT || '').trim().replace(/\/+$/, '');
+  if (trEnd) {
+    let ok = false;
+    try { ok = new URL(trEnd).protocol === 'https:'; } catch (_) { ok = false; }
+    if (!ok) throw new Error('RINDE_TRACCE_ENDPOINT debe ser una dirección https://');
+    writeFileSync(join(out, 'js/config.js'), `// iPhone build: the price server's public address (no secrets).\nexport const TRACCE_ENDPOINT = ${JSON.stringify(trEnd)};\n`);
+    console.log('servidor de precios:', trEnd);
+  }
   copyFileSync(capCore, join(out, 'vendor/capacitor.js'));
   const page = readFileSync(join(ROOT, 'index.html'), 'utf8')
     .replace(/\n\s*<link rel="manifest"[^>]*>/, '')

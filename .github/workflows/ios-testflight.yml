@@ -5,7 +5,9 @@
 #   ASC_KEY_ID     ID de la clave de la API de App Store Connect (acceso: Administrador)
 #   ASC_ISSUER_ID  Issuer ID de esa clave
 #   ASC_KEY_P8     contenido completo del archivo AuthKey_XXXX.p8
-# Opcional: la variable IOS_BUNDLE_ID si el identificador no es es.rinde.app.
+# Opcionales (Settings → Secrets and variables → Actions → Variables): IOS_BUNDLE_ID si el identificador no es
+# es.rinde.app, y RINDE_TRACCE_ENDPOINT con la dirección https:// pública del servidor de precios (rinde-proxy)
+# para que la app venga ya apuntando a él. Es una dirección, no un secreto: la clave de Tracce nunca va en la app.
 # Los pasos de compilar, firmar y subir están en rinde-app/tools/testflight.sh (los comparte con Codemagic).
 # Paso a paso: rinde-app/GUIA-APP-STORE.md
 name: iPhone · subir a TestFlight
@@ -71,6 +73,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+          RINDE_TRACCE_ENDPOINT: ${{ vars.RINDE_TRACCE_ENDPOINT }}
           APP_VERSION: ${{ inputs.version }}
           LOG_DIR: ${{ runner.temp }}/logs
         run: bash rinde-app/tools/testflight.sh

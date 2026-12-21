@@ -16,10 +16,18 @@ import { norm, plural } from '../../core/util.js';
 import { ING } from '../../data/catalog.js';
 import { listRows, updateItem } from '../../domain/list.js';
 import { compareBasket, rangeText } from '../../domain/basket.js';
-import { chainName, provenance, STATUS_LABEL, ERROR_TEXT, sizeOf, tagsOf } from '../../domain/tracce.js';
+import { chainName, provenance, STATUS_LABEL, ERROR_TEXT, sizeOf, tagsOf, suggestLinks } from '../../domain/tracce.js';
+import { TRACCE_ENDPOINT } from '../../config.js';
 import { clientFor, isOn, getToken, setToken, session, validEndpoint, validPostalCode, TracceError } from '../../core/tracce.js';
 
-export const tracceCfg = () => ({ enabled: false, endpoint: '', postalCode: '', ...(meta().settings.tracce || {}) });
+export const tracceCfg = () => { const t = meta().settings.tracce || {}; return { enabled: false, postalCode: '', ...t, endpoint: t.endpoint || TRACCE_ENDPOINT }; };
+/** a free server may be asleep: the first request of the session waits for it (and says so after a moment) */
+async function ready(cl, onWait) {
+  if (cl.awake) return;
+  const t = setTimeout(() => onWait && onWait(), 1200);
+  try { await cl.wake(); } finally { clearTimeout(t); }
+}
+const WAKING = 'Conectando con el servidor de precios… La primera vez puede tardar hasta un minuto.';
 const errText = (e) => ERROR_TEXT[(e && e.code) || 'upstream'] || ERROR_TEXT.upstream;
 const eur = (c) => (c / 100).toFixed(2).replace('.', ',') + ' €';
 const perText = (o) => (o.perUnitCents ? `${eur(o.perUnitCents)}/${o.perUnitRef === 'l' ? 'l' : 'kg'}` : null);
@@ -31,6 +39,7 @@ export function TracceSheet() {
   const c = tracceCfg();
   const [on, setOn] = useState(!!c.enabled);
   const [endpoint, setEndpoint] = useState(c.endpoint || '');
+  // with a server fixed in the build, the field starts filled and testers only type their code
   const [token, setTok] = useState(getToken());
   const [cp, setCp] = useState(c.postalCode || '');
   const [test, setTest] = useState(null);
@@ -47,6 +56,7 @@ export function TracceSheet() {
     setToken(token.trim());
     const cl = clientFor({ endpoint: endpoint.trim() });
     try {
+      await ready(cl, () => setTest({ busy: true, waking: true }));
       const h = await cl.health();
       if (!h || !h.ok) throw new TracceError('upstream');
       const st = await cl.status();
@@ -57,11 +67,12 @@ export function TracceSheet() {
   return html`<${Sheet} title="Precios online" icon=${html`<${EmTile} n="tienda" />`} foot=${html`<button class="btn ghost" onClick=${() => closeSheet()}>Cancelar</button><button class="btn" onClick=${save}>Guardar</button>`}>
     <div class="stack">
       <div class="row-flex" style="gap:12px"><div style="flex:1"><b>Usar precios de supermercados</b><div class="muted" style="font-size:13.5px">Opcional y en pruebas. Sin esto, Rinde funciona igual con tus tickets.</div></div><${Switch} on=${on} onChange=${setOn} label="Usar precios online" /></div>
-      <label class="field"><span>Servidor de precios</span><input class=${'input' + (okUrl ? '' : ' bad')} id="tr-endpoint" type="url" inputmode="url" autocomplete="off" placeholder="https://…" value=${endpoint} onInput=${(e) => setEndpoint(e.currentTarget.value)} /></label>
+      <label class="field"><span>Servidor de precios</span><input class=${'input' + (okUrl ? '' : ' bad')} id="tr-endpoint" type="url" inputmode="url" autocomplete="off" placeholder=${TRACCE_ENDPOINT || 'https://…'} value=${endpoint} onInput=${(e) => setEndpoint(e.currentTarget.value)} /></label>
       <label class="field"><span>Código de acceso</span><input class="input" id="tr-token" type="password" autocomplete="off" placeholder="El que te dé quien gestiona el servidor" value=${token} onInput=${(e) => setTok(e.currentTarget.value)} /></label>
       <label class="field"><span>Tu código postal</span><input class=${'input' + (okCp ? '' : ' bad')} id="tr-cp" inputmode="numeric" maxlength="5" placeholder="39003" value=${cp} onInput=${(e) => setCp(e.currentTarget.value.replace(/\D/g, ''))} /></label>
       <button class="btn soft" disabled=${!validEndpoint(endpoint) || (test && test.busy)} onClick=${probe}><${Icon} n="cloud" s=${18} />${test && test.busy ? 'Probando…' : 'Probar conexión'}</button>
-      ${test && test.error ? html`<${Notice} kind="warn" icon="alert">${errText(test.error)}</${Notice}>` : null}
+      ${test && test.waking ? html`<p class="muted tr-hint">${WAKING}</p>` : null}
+      ${test && test.error ? html`<${Notice} kind="warn" icon="alert">${errText(test.error)}${test.error.code === 'unreachable' ? ' Si el servidor funciona, comprueba que admite esta app (orígenes permitidos).' : ''}</${Notice}>` : null}
       ${test && test.ok ? html`<div class="card flat tr-test"><b>${test.configured ? 'El servidor responde y tiene acceso a Tracce' : 'El servidor responde, pero aún no tiene la clave de Tracce'}</b>
         <ul>${test.chains.map((ch) => html`<li><span>${ch.name}</span><${Tag} kind=${ch.status === 'upToDate' ? 'sage' : ch.status === 'stale' ? 'terra' : 'sand'}>${STATUS_LABEL[ch.status] || ch.status}</${Tag}></li>`)}</ul>
         <p class="faint" style="font-size:12.5px">El estado no gasta consultas. Las cadenas desactualizadas no entran en las comparaciones.</p></div>` : null}
@@ -94,6 +105,7 @@ export function TraccePanel() {
     if (q.trim().length < 2) return;
     setRes({ busy: true });
     try {
+      await ready(cl, () => setRes({ busy: true, waking: true }));
       if (!session.status) { try { session.status = await cl.status(); } catch (_) { /* the search still works without it */ } }
       const r = await cl.search(q, { limit: 24 });
       setRes({ items: r.items });
@@ -110,7 +122,7 @@ export function TraccePanel() {
       <button class="btn tiny" type="submit" disabled=${q.trim().length < 2 || (res && res.busy)}>Buscar</button></form>
     <p class="faint tr-hint">Cada búsqueda y cada precio es una consulta. Nada se consulta solo.</p>
     ${st && st.chains.length ? html`<div class="tags tr-status">${st.chains.map((ch) => html`<${Tag} kind=${ch.status === 'upToDate' ? 'sage' : ch.status === 'stale' ? 'terra' : 'sand'}>${ch.name}: ${STATUS_LABEL[ch.status] || ch.status}</${Tag}>`)}</div>` : null}
-    ${res && res.busy ? html`<p class="muted tr-hint">Buscando…</p>` : null}
+    ${res && res.busy ? html`<p class="muted tr-hint">${res.waking ? WAKING : 'Buscando…'}</p>` : null}
     ${res && res.error ? html`<${ErrorNote} e=${res.error} />` : null}
     ${res && res.items && !res.items.length ? html`<p class="muted tr-hint">Sin resultados para «${q}».</p>` : null}
     ${res && res.items && res.items.length ? byChain(res.items).map(([ch, items]) => html`<div class="tr-chain"><div class="g-title">${chainName(ch)}${st && st.exclude[ch] ? html` <${Tag} kind="terra">desactualizado</${Tag}>` : null}</div>
@@ -151,7 +163,7 @@ function LinkSheet({ itemId }) {
   const [unit, setUnit] = useState(it && it.unit ? it.unit : 'ud');
   if (!it) return html`<${Sheet} title="Producto"><p class="muted">Este producto ya no está en la lista.</p></${Sheet}>`;
   const cl = clientFor(cfg);
-  const search = async (e) => { if (e) e.preventDefault(); setRes({ busy: true }); try { setRes({ items: (await cl.search(q, { limit: 30 })).items }); } catch (err) { setRes({ error: err }); } };
+  const search = async (e) => { if (e) e.preventDefault(); setRes({ busy: true }); try { await ready(cl, () => setRes({ busy: true, waking: true })); setRes({ items: (await cl.search(q, { limit: 30 })).items }); } catch (err) { setRes({ error: err }); } };
   const toggle = (p) => setPick((x) => { const y = { ...x }; if (y[p.supermarketId] && y[p.supermarketId].id === p.id) delete y[p.supermarketId]; else y[p.supermarketId] = snap(p); return y; });
   const specials = [...new Set(Object.values(pick).flatMap((p) => tagsOfName(p.name)))];
   const save = () => {
@@ -167,7 +179,7 @@ function LinkSheet({ itemId }) {
       <form class="search tr-search" onSubmit=${search} style="margin:0"><${Icon} n="search" s=${20} /><input class="input" id="tr-link-q" type="search" value=${q} onInput=${(e) => setQ(e.currentTarget.value)} /><button class="btn tiny" type="submit" disabled=${q.trim().length < 2 || (res && res.busy)}>Buscar</button></form>
       <p class="faint" style="font-size:12.5px">Elige como mucho uno por cadena: el mismo producto o uno equivalente que te sirva. Una búsqueda es una consulta.</p>
       ${res && res.error ? html`<${ErrorNote} e=${res.error} />` : null}
-      ${res && res.busy ? html`<p class="muted">Buscando…</p>` : null}
+      ${res && res.busy ? html`<p class="muted">${res.waking ? WAKING : 'Buscando…'}</p>` : null}
       ${res && res.items ? byChain(res.items).map(([ch, items]) => html`<div><div class="g-title" style="padding-left:0">${chainName(ch)}</div><div class="group">${items.slice(0, 8).map((p) => { const on = pick[ch] && pick[ch].id === p.id; return html`<button class=${'li tr-pick' + (on ? ' on' : '')} role="radio" aria-checked=${on} onClick=${() => toggle(p)}>
         <span class=${'check' + (on ? ' on' : '')}><${Icon} n="check" s=${15} w=${3} /></span><div class="li-main"><div class="li-title">${p.name}</div><div class="li-sub">${sizeText(p)}${tagsOfName(p.name).length ? ' · ' + tagsOfName(p.name).join(', ') : ''}</div></div></button>`; })}</div></div>`) : null}
       ${Object.keys(pick).length ? html`<div><div class="g-title" style="padding-left:0">Enlazados</div><div class="tags">${Object.values(pick).map((p) => html`<${Tag} kind="sage">${chainName(p.supermarketId)}: ${p.name.length > 34 ? p.name.slice(0, 33) + '…' : p.name}</${Tag}>`)}</div></div>` : null}
@@ -183,6 +195,37 @@ const REASON = {
 };
 const reasonText = (r) => REASON[r] || (r.startsWith('especial-sin-confirmar:') ? `${r.split(':')[1].replace(/-/g, ' ')} sin confirmar` : r.startsWith('no-cumple:') ? `no es ${r.split(':')[1].replace(/-/g, ' ')}` : r.startsWith('evitar:') ? 'lo evitas' : r);
 
+// «Buscar coincidencias»: one search per unlinked line, a suggestion per chain, and the person keeps what fits
+function SuggestSheet({ found, missed, error }) {
+  const [on, setOn] = useState(() => Object.fromEntries(found.map((f) => [f.row.id, Object.fromEntries(Object.keys(f.picks).map((c) => [c, true]))])));
+  const n = found.reduce((a, f) => a + Object.values(on[f.row.id] || {}).filter(Boolean).length, 0);
+  const save = () => {
+    const L = { ...links() };
+    let lines = 0;
+    for (const f of found) {
+      const chosen = Object.entries(f.picks).filter(([c]) => on[f.row.id] && on[f.row.id][c]);
+      if (!chosen.length) continue;
+      const key = lineKey(f.row);
+      const prev = L[key] || { products: {}, accept: [] };
+      L[key] = { ...prev, products: { ...(prev.products || {}), ...Object.fromEntries(chosen.map(([c, p]) => [c, snap(p)])) }, reviewedAt: Date.now() };
+      lines++;
+    }
+    setMeta({ tracceLinks: L });
+    closeSheet(); toast(lines ? `${plural(lines, 'producto enlazado', 'productos enlazados')}` : 'Sin cambios');
+  };
+  const flip = (id, c) => setOn((x) => ({ ...x, [id]: { ...(x[id] || {}), [c]: !(x[id] && x[id][c]) } }));
+  return html`<${Sheet} title="Coincidencias" icon=${html`<${EmTile} n="lupa" />`} foot=${html`<button class="btn ghost" onClick=${() => closeSheet()}>Cancelar</button><button class="btn" disabled=${!n} onClick=${save}>Guardar ${n || ''}</button>`}>
+    <div class="stack">
+      <p class="muted" style="font-size:13.5px">Revisa cada propuesta: deja marcadas las que sean el mismo producto o uno que te sirva. Lo que no marques no se compara.</p>
+      ${error ? html`<${ErrorNote} e=${error} />` : null}
+      ${found.map((f) => html`<div class="tr-sug"><b>${f.row.name}</b>
+        ${Object.entries(f.picks).map(([c, p]) => { const ok = on[f.row.id] && on[f.row.id][c]; return html`<button class=${'li tr-pick' + (ok ? ' on' : '')} role="checkbox" aria-checked=${!!ok} onClick=${() => flip(f.row.id, c)}>
+          <span class=${'check' + (ok ? ' on' : '')}><${Icon} n="check" s=${15} w=${3} /></span><div class="li-main"><div class="li-title">${p.name}</div><div class="li-sub">${chainName(c)} · ${sizeText(p)}</div></div></button>`; })}</div>`)}
+      ${missed.length ? html`<p class="faint" style="font-size:12.5px">Sin coincidencias claras: ${missed.map((r) => r.name).join(', ')}. Puedes enlazarlos a mano.</p>` : null}
+    </div>
+  </${Sheet}>`;
+}
+
 export function CompareScreen() {
   const cfg = tracceCfg();
   const [run, setRun] = useState(session.lastComparison ? { done: session.lastComparison } : null);
@@ -191,6 +234,24 @@ export function CompareScreen() {
   const L = links();
   const linked = rows.filter((r) => L[lineKey(r)] && Object.keys(L[lineKey(r)].products || {}).length);
   const calls = linked.reduce((s, r) => s + Object.keys(L[lineKey(r)].products).length, 0);
+  const unlinked = rows.filter((r) => !linked.includes(r));
+  const [sug, setSug] = useState(null);
+  const suggest = async () => {
+    const cl = clientFor(cfg);
+    const found = [], missed = [];
+    let error = null;
+    setSug({ busy: true, n: 0, of: unlinked.length });
+    try { await ready(cl, () => setSug({ busy: true, waking: true, n: 0, of: unlinked.length })); } catch (e) { setSug(null); openSheet(SuggestSheet, { found, missed, error: e }); return; }
+    for (const [i, r] of unlinked.entries()) {
+      try {
+        const picks = suggestLinks(r.name, (await cl.search(r.name, { limit: 30 })).items);
+        if (Object.keys(picks).length) found.push({ row: r, picks }); else missed.push(r);
+      } catch (e) { if (e.code !== 'bad-request') { error = e; break; } missed.push(r); }
+      setSug({ busy: true, n: i + 1, of: unlinked.length });
+    }
+    setSug(null);
+    openSheet(SuggestSheet, { found, missed, error });
+  };
   if (!isOn(cfg)) return html`<${Screen} title="Comparar supermercados"><div class="pad"><${Off} text="Actívalo para comparar tu lista con precios online" /></div></${Screen}>`;
   const go = async () => {
     const cl = clientFor(cfg);
@@ -198,6 +259,7 @@ export function CompareScreen() {
     let n = 0, errors = [];
     setRun({ busy: true, n: 0, of: calls });
     let st = null;
+    try { await ready(cl, () => setRun({ busy: true, waking: true, n: 0, of: calls })); } catch (e) { setRun({ error: e }); return; }
     try { st = await cl.status(); session.status = st; } catch (e) { if (['offline', 'unauthorized', 'not-configured'].includes(e.code)) { setRun({ error: e }); return; } }
     for (const r of linked) {
       for (const p of Object.values(L[lineKey(r)].products)) {
@@ -218,12 +280,14 @@ export function CompareScreen() {
   const r = d && d.result;
   return html`<${Screen} title="Comparar supermercados">
     <div class="pad"><p class="muted" style="font-size:14px">Precios online de Tracce para ${cfg.postalCode}. Enlaza cada producto de tu lista con el de cada cadena; Rinde compara solo lo que se puede comparar.</p></div>
+    ${unlinked.length ? html`<div class="pad mt-s"><button class="btn soft block" disabled=${sug && sug.busy} onClick=${suggest}><${Icon} n="sparkle" s=${18} />${sug && sug.busy ? (sug.waking ? 'Conectando…' : `Buscando ${sug.n} de ${sug.of}…`) : `Buscar coincidencias · ${plural(unlinked.length, 'consulta', 'consultas')}`}</button>
+      <p class="faint tr-hint" style="text-align:center">Una búsqueda por producto sin enlazar. Tú revisas cada propuesta antes de guardarla.</p></div>` : null}
     <div class="group mt-m" style="margin:0 var(--gutter)">${rows.map((it) => { const lk = L[lineKey(it)]; const chs = lk ? Object.keys(lk.products || {}) : []; return html`<button class="li" onClick=${() => openSheet(LinkSheet, { itemId: it.id })}>
       <div class="li-main"><div class="li-title">${it.name}${it.qty != null ? html` <span class="muted" style="font-weight:500">· ${qtyText(it.qty, it.unit === 'g' || it.unit === 'ml' ? it.unit : 'ud')}</span>` : null}</div>
       <div class="li-sub">${chs.length ? chs.map((c) => chainName(c)).join(' · ') : 'Sin enlazar'}</div></div><${Icon} n="right" className="chev" /></button>`; })}</div>
     ${!rows.length ? html`<div class="pad mt-m"><p class="muted">Tu lista está vacía.</p></div>` : null}
     <div class="pad mt-m">
-      <button class="btn block" disabled=${!calls || (run && run.busy)} onClick=${go}><${Icon} n="scale" />${run && run.busy ? `Consultando ${run.n} de ${run.of}…` : calls ? `Calcular con ${plural(calls, 'consulta', 'consultas')}` : 'Enlaza al menos un producto'}</button>
+      <button class="btn block" disabled=${!calls || (run && run.busy)} onClick=${go}><${Icon} n="scale" />${run && run.busy ? (run.waking ? 'Conectando…' : `Consultando ${run.n} de ${run.of}…`) : calls ? `Calcular con ${plural(calls, 'consulta', 'consultas')}` : 'Enlaza al menos un producto'}</button>
       <p class="faint tr-hint" style="text-align:center">Solo consulta al tocar. Se pausa ante cualquier error, sin reintentos.</p>
     </div>
     ${run && run.error ? html`<div class="pad"><${ErrorNote} e=${run.error} />${run.partial ? html`<p class="muted tr-hint">Se hicieron ${run.partial} consultas antes del error. Lo ya consultado se guarda durante esta sesión: al volver a calcular no se repite.</p>` : null}</div>` : null}

@@ -13,6 +13,7 @@
 #   APP_VERSION     versión visible en la App Store (1.0.1). Vacía = la de rinde-app/package.json
 #   IOS_BUNDLE_ID   identificador de la app (por defecto es.rinde.app)
 #   LOG_DIR         carpeta donde guardar los registros de Xcode
+#   RINDE_TRACCE_ENDPOINT  dirección https:// del servidor de precios (rinde-proxy) que la app trae puesta
 #
 # Paso a paso: rinde-app/GUIA-APP-STORE.md
 set -euo pipefail

@@ -3,7 +3,7 @@
 // trimmed to the fields Rinde reads. No real response is stored in the repository.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toOffer, sizeOf, readStatus, tagsOf, errorCode, provenance } from '../js/domain/tracce.js';
+import { toOffer, sizeOf, readStatus, tagsOf, errorCode, provenance, suggestLinks } from '../js/domain/tracce.js';
 import { createClient, TracceError, validPostalCode } from '../js/core/tracce.js';
 import { coverLine } from '../js/domain/basket.js';
 
@@ -166,4 +166,40 @@ test('client: a product without a price at the postal code is pending, not an er
   const c = createClient({ endpoint: 'https://precios.example', token: 't', fetchImpl: s.fetchImpl });
   assert.equal(await c.offerFor({ id: 'a-1', supermarketId: 'alcampo', name: 'Patatas 2 kg' }, '39003'), null);
   assert.ok(s.calls[0].url.includes('postalCode=39003'));
+});
+
+test('suggested links: every word of the line, never a changed product unless asked, no specials or packs', () => {
+  const items = [
+    P({ id: 'm1', supermarketId: 'mercadona', name: 'Tomate frito Hacendado 400 g', brand: { name: 'Hacendado' } }),
+    P({ id: 'm2', supermarketId: 'mercadona', name: 'Tomates pera 1 kg' }),
+    P({ id: 'd1', supermarketId: 'dia', name: 'Leche entera sin lactosa Dia 1 L' }),
+    P({ id: 'd2', supermarketId: 'dia', name: 'Leche entera Dia botella 1,5 L', brand: { name: 'Dia' } }),
+    P({ id: 'd3', supermarketId: 'dia', name: 'Tomate rama', isAvailable: false }),
+    P({ id: 'a1', supermarketId: 'alcampo', name: 'Pack 6 leche entera', isPack: true }),
+    P({ id: 'a2', supermarketId: 'alcampo', name: 'Limones malla 1 kg' }),
+    P({ id: 'a3', supermarketId: 'alcampo', name: 'FINDUS Floretes de brócoli ultracongelados 360 g.' }),
+    P({ id: 'h1', supermarketId: 'hiperdino', name: 'Brocoli bandeja 450 g' }),
+  ];
+  const ids = (name) => Object.fromEntries(Object.entries(suggestLinks(name, items)).map(([k, v]) => [k, v.id]));
+  assert.deepEqual(ids('Tomate'), { mercadona: 'm2' });
+  assert.deepEqual(ids('Tomate frito'), { mercadona: 'm1' });
+  assert.deepEqual(ids('Leche entera'), { dia: 'd2' });
+  assert.deepEqual(ids('Leche sin lactosa'), { dia: 'd1' });
+  assert.deepEqual(ids('Limón'), { alcampo: 'a2' });
+  assert.deepEqual(ids('Brócoli'), { hiperdino: 'h1' });
+  assert.deepEqual(ids('Brócoli congelado'), { alcampo: 'a3' });
+  assert.deepEqual(ids('Aguacate'), {});
+  assert.deepEqual(ids(''), {});
+});
+
+test('wake: the first call waits for a sleeping server once, without a code and without quota', async () => {
+  let n = 0;
+  const s = fakeServer({ '/health': () => { n++; return res(200, { ok: true, configured: true }); } });
+  const c = createClient({ endpoint: 'https://precios.example', token: 't', fetchImpl: s.fetchImpl });
+  assert.equal(c.awake, false);
+  await c.wake();
+  await c.wake();
+  assert.equal(n, 1);
+  assert.equal(c.awake, true);
+  assert.equal(s.calls[0].init.headers.Authorization, undefined);
 });
