@@ -1,0 +1,52 @@
+{
+  "data": [
+    {
+      "id": "10610",
+      "supermarketId": "mercadona",
+      "name": "Leche entera Puleva",
+      "brand": {
+        "id": "puleva",
+        "name": "Puleva"
+      },
+      "ean": "8411700026139",
+      "category": {
+        "id": "lacteos-y-huevos",
+        "name": "Lácteos y huevos"
+      },
+      "subcategory": {
+        "id": "lacteos-y-huevos.leche-y-bebidas-vegetales",
+        "name": "Leche y bebidas vegetales"
+      },
+      "unitSize": "1.0",
+      "referenceFormat": "L",
+      "isPack": false,
+      "imageUrl": "https://prod-mercadona.imgix.net/images/62fd4e8584a9f17e4212ae35c5e67946.jpg?fit=crop&h=300&w=300",
+      "url": "https://tienda.mercadona.es/product/10610/leche-entera-puleva",
+      "isAvailable": true
+    },
+    {
+      "id": "dia-28450",
+      "supermarketId": "dia",
+      "name": "Leche entera Puleva 1 L",
+      "brand": {
+        "id": "puleva",
+        "name": "Puleva"
+      },
+      "ean": "8411700026139",
+      "category": {
+        "id": "lacteos-y-huevos",
+        "name": "Lácteos y huevos"
+      },
+      "subcategory": {
+        "id": "lacteos-y-huevos.leche-y-bebidas-vegetales",
+        "name": "Leche y bebidas vegetales"
+      },
+      "unitSize": "1",
+      "referenceFormat": "L",
+      "isPack": false,
+      "imageUrl": "https://www.dia.es/product_images/28450/28450_ISO_0_ES.jpg",
+      "url": "https://www.dia.es/huevos-leche-y-mantequilla/leche/p/28450",
+      "isAvailable": true
+    }
+  ]
+}

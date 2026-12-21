@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "configured": true,
+  "queue": 0,
+  "cooldownUntil": null,
+  "quotaRemaining": 915,
+  "todayUpstream": 4,
+  "dailyLimit": 10
+}

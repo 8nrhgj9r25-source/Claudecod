@@ -7,10 +7,12 @@
 //  • routes: status, supermarkets, supermarkets of a postal code, product search, product, product by
 //    EAN, current price (by id or EAN) — GET only, every parameter validated; nothing paid (batch,
 //    statistics, price changes, exports) and no history
-//  • access: Bearer token from RINDE_TOKENS (comma separated) and CORS only for ALLOWED_ORIGINS
+//  • access: Bearer token from RINDE_TOKENS (comma separated, the Rinde app) or CLIENT_TOKENS
+//    (app:token pairs, one set per client app such as Táper), and CORS only for ALLOWED_ORIGINS
 //  • limits: one upstream request at a time, at least MIN_INTERVAL_MS apart; a daily cap for all
-//    clients together; a per-token cap per minute; a small queue; stops when Tracce reports that the
-//    remaining monthly quota is at QUOTA_FLOOR or below
+//    clients together and, optionally, one per app (APP_DAILY_LIMITS); a per-token cap per minute; a
+//    small queue; stops when Tracce reports that the remaining monthly quota is at QUOTA_FLOOR or below
+//  • contract for client apps: docs/CONTRATO.md and docs/openapi.yaml
 //  • errors: 429 from Tracce pauses everything until Retry-After (no retries, no loops); 401/403 and
 //    upstream failures are answered once as problem+json
 //  • cache: in memory only, short lifetimes; nothing is written to disk
@@ -20,7 +22,26 @@ import http from 'node:http';
 import { timingSafeEqual, createHash } from 'node:crypto';
 
 const env = (k, d) => (process.env[k] != null && process.env[k] !== '' ? process.env[k] : d);
+const APP = /^[a-z][a-z0-9-]{1,23}$/;
+const list = (v) => String(v || '').split(',').map((s) => s.trim()).filter(Boolean);
+/** "taper:code1,taper:code2" → [{ app, token }]; entries that do not fit are counted, never echoed */
+export function parseClients(v) {
+  const out = [], bad = [];
+  for (const e of list(v)) {
+    const i = e.indexOf(':');
+    const app = i > 0 ? e.slice(0, i) : '', token = i > 0 ? e.slice(i + 1) : '';
+    if (APP.test(app) && token.length >= 8 && token.length <= 200 && !/\s/.test(token)) out.push({ app, token }); else bad.push(app || '?');
+  }
+  return { clients: out, bad };
+}
+/** "rinde:20,taper:10" → { rinde: 20, taper: 10 } */
+export function parseAppLimits(v) {
+  const out = {};
+  for (const e of list(v)) { const [app, n] = e.split(':'); if (APP.test(app || '') && /^\d{1,6}$/.test(n || '')) out[app] = +n; }
+  return out;
+}
 export function configFromEnv() {
+  const cl = parseClients(env('CLIENT_TOKENS', ''));
   return {
     port: +env('PORT', 8787),
     host: env('HOST', '127.0.0.1'),
@@ -28,7 +49,9 @@ export function configFromEnv() {
     key: env('TRACCE_API_KEY', ''),
     // only for trying it inside an environment whose network adds the key by itself
     keyInjected: env('TRACCE_KEY_INJECTED', '') === '1',
-    tokens: env('RINDE_TOKENS', '').split(',').map((s) => s.trim()).filter(Boolean),
+    tokens: list(env('RINDE_TOKENS', '')), // the Rinde app (same as CLIENT_TOKENS entries "rinde:…")
+    clients: cl.clients, badClients: cl.bad.length,
+    appDailyLimits: parseAppLimits(env('APP_DAILY_LIMITS', '')),
     origins: env('ALLOWED_ORIGINS', '').split(',').map((s) => s.trim()).filter(Boolean),
     minInterval: +env('MIN_INTERVAL_MS', 1200),
     dailyLimit: +env('DAILY_LIMIT', 300),
@@ -44,6 +67,13 @@ const ID = /^[a-z0-9][a-z0-9-]{0,63}$/i;
 const EAN = /^\d{8,14}$/;
 const CP = /^\d{5}$/;
 const SLUG = /^[a-z0-9][a-z0-9.-]{0,63}$/;
+/** GTIN check digit (EAN-8, EAN-13…): Tracce rejects a wrong one anyway, this saves the query */
+export function eanOk(e) {
+  if (!EAN.test(e)) return false;
+  const d = [...e].map(Number), last = d.pop();
+  const sum = d.reverse().reduce((s, x, i) => s + x * (i % 2 ? 1 : 3), 0);
+  return (10 - (sum % 10)) % 10 === last;
+}
 const CURSOR = /^[A-Za-z0-9_=+/-]{1,200}$/;
 const q = {
   q: (v) => typeof v === 'string' && v.trim().length >= 2 && v.length <= 60 && !/[<>{}\\]/.test(v),
@@ -72,6 +102,7 @@ export function checkRoute(pathname, params) {
   const [re, allowed, required, ttl] = r;
   const m = pathname.match(re);
   if (m[1] && (m[1] === 'by-ean' || !(ID.test(m[1]) || EAN.test(m[1]) || CP.test(m[1])))) return { error: [400, 'bad-id', 'Identificador no válido'] };
+  if (pathname.includes('/by-ean/') && !eanOk(m[1])) return { error: [400, 'bad-ean', 'EAN no válido: revisa el dígito de control'] };
   const out = new URLSearchParams();
   for (const [k, v] of params) {
     if (!allowed.includes(k)) return { error: [400, 'param-not-allowed', `Parámetro no permitido: ${k}`] };
@@ -89,16 +120,21 @@ export function createProxy(cfg = configFromEnv(), { fetchImpl = globalThis.fetc
   const st = {
     last: 0, chain: Promise.resolve(), queued: 0, cooldownUntil: 0,
     day: '', dayCount: 0, quotaRemaining: null, quotaReset: null, upstreamCalls: 0,
-    perToken: new Map(), cache: new Map(),
+    perToken: new Map(), cache: new Map(), appCount: new Map(),
   };
   const configured = () => !!(cfg.key || cfg.keyInjected);
+  // every access code with the app it belongs to: RINDE_TOKENS are Rinde's, CLIENT_TOKENS say whose
+  const access = [...(cfg.tokens || []).map((token) => ({ app: 'rinde', token })), ...(cfg.clients || [])]
+    .map(({ app, token }) => ({ app, hash: createHash('sha256').update(token).digest() }));
   const tokenOk = (auth) => {
     const m = /^Bearer (.{8,200})$/.exec(auth || '');
     if (!m) return null;
     const got = createHash('sha256').update(m[1]).digest();
-    for (const t of cfg.tokens) { const want = createHash('sha256').update(t).digest(); if (timingSafeEqual(got, want)) return want.toString('hex').slice(0, 12); }
-    return null;
+    let who = null;
+    for (const a of access) if (timingSafeEqual(got, a.hash) && !who) who = { id: a.hash.toString('hex').slice(0, 12), app: a.app };
+    return who;
   };
+  const appLimit = (app) => (cfg.appDailyLimits && cfg.appDailyLimits[app] != null ? cfg.appDailyLimits[app] : null);
   const problem = (res, status, code, title, extra = {}, headers = {}) => {
     res.writeHead(status, { 'Content-Type': 'application/problem+json; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
     res.end(JSON.stringify({ type: 'about:blank', status, code, title, ...extra }));
@@ -163,14 +199,17 @@ export function createProxy(cfg = configFromEnv(), { fetchImpl = globalThis.fetc
     if (hit && hit.until > now()) return send(res, hit, 'hit');
     if (hit) st.cache.delete(chk.path);
 
-    if (!rateToken(who)) return problem(res, 429, 'client-rate', 'Demasiadas consultas seguidas; espera un minuto', {}, { 'Retry-After': '60' });
+    if (!rateToken(who.id)) return problem(res, 429, 'client-rate', 'Demasiadas consultas seguidas; espera un minuto', {}, { 'Retry-After': '60' });
     if (st.cooldownUntil > now()) return problem(res, 429, 'cooldown', 'Tracce ha pedido esperar', {}, { 'Retry-After': String(Math.ceil((st.cooldownUntil - now()) / 1000)) });
-    if (st.day !== today()) { st.day = today(); st.dayCount = 0; }
+    if (st.day !== today()) { st.day = today(); st.dayCount = 0; st.appCount.clear(); }
     if (st.dayCount >= cfg.dailyLimit) return problem(res, 429, 'daily-limit', 'Se ha alcanzado el límite diario del servidor', {}, { 'Retry-After': '3600' });
+    const lim = appLimit(who.app);
+    if (lim != null && (st.appCount.get(who.app) || 0) >= lim) return problem(res, 429, 'app-daily-limit', 'Esta app ha alcanzado su límite diario de consultas', {}, { 'Retry-After': '3600' });
     if (st.quotaRemaining != null && st.quotaRemaining <= cfg.quotaFloor) return problem(res, 503, 'quota-floor', 'Queda poca cuota mensual; consultas en pausa');
     if (st.queued >= cfg.queueMax) return problem(res, 503, 'busy', 'Servidor ocupado; prueba en unos segundos', {}, { 'Retry-After': '5' });
 
     let r;
+    st.appCount.set(who.app, (st.appCount.get(who.app) || 0) + 1);
     try { r = await upstream(chk.path); }
     catch (e) { return problem(res, 502, e && e.name === 'AbortError' ? 'upstream-timeout' : 'upstream-unreachable', 'No se ha podido consultar Tracce'); }
     const rem = r.headers.get('x-quota-remaining');
@@ -208,7 +247,8 @@ function upstreamCode(body) { try { const j = JSON.parse(body); return typeof j.
 // ------------------------------------------------------------------ CLI
 if (import.meta.url === `file://${process.argv[1]}`) {
   const cfg = configFromEnv();
-  if (!cfg.tokens.length) { console.error('Falta RINDE_TOKENS (uno o varios tokens de acceso separados por comas).'); process.exit(1); }
+  if (!cfg.tokens.length && !cfg.clients.length) { console.error('Faltan códigos de acceso: RINDE_TOKENS (Rinde) o CLIENT_TOKENS (app:código, separados por comas).'); process.exit(1); }
+  if (cfg.badClients) console.warn(`Aviso: ${cfg.badClients} entradas de CLIENT_TOKENS no tienen la forma app:código (código de 8 a 200 caracteres) y se ignoran.`);
   if (!cfg.key && !cfg.keyInjected) console.warn('Aviso: sin TRACCE_API_KEY; las consultas responderán 503 not-configured.');
   const { server } = createProxy(cfg);
   server.listen(cfg.port, cfg.host, () => console.log(`rinde-proxy en http://${cfg.host}:${cfg.port} · orígenes: ${cfg.origins.join(', ') || '(ninguno)'} · ${cfg.minInterval} ms entre consultas · ${cfg.dailyLimit}/día`));

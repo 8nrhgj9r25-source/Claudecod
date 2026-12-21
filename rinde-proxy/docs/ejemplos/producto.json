@@ -1,0 +1,21 @@
+{
+  "id": "31505",
+  "supermarketId": "mercadona",
+  "name": "Huevos medianos M",
+  "brand": null,
+  "ean": "8402001028229",
+  "category": {
+    "id": "lacteos-y-huevos",
+    "name": "Lácteos y huevos"
+  },
+  "subcategory": {
+    "id": "lacteos-y-huevos.leche-y-bebidas-vegetales",
+    "name": "Leche y bebidas vegetales"
+  },
+  "unitSize": "12.0",
+  "referenceFormat": "dc",
+  "isPack": false,
+  "imageUrl": "https://prod-mercadona.imgix.net/images/96ba986bc89d7298da0a7605824227a9.jpg?fit=crop&h=300&w=300",
+  "url": "https://tienda.mercadona.es/product/31505/huevos-medianos-m-paquete",
+  "isAvailable": true
+}

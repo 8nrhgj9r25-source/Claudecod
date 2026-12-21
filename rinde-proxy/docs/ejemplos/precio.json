@@ -1,0 +1,17 @@
+{
+  "productId": "dia-105429",
+  "supermarketId": "dia",
+  "currency": "EUR",
+  "delayDays": 7,
+  "data": [
+    {
+      "warehouseId": "dia-0000",
+      "unitPrice": 0.82,
+      "bulkPrice": 1.64,
+      "referencePrice": 1.64,
+      "referenceFormat": "kg",
+      "updatedAt": "2026-09-30T03:57:37.6301696Z",
+      "isAvailable": true
+    }
+  ]
+}

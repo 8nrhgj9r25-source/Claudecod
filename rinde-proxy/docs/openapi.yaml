@@ -1,0 +1,443 @@
+openapi: 3.1.0
+info:
+  title: Servicio de precios (intermediario de Tracce)
+  version: 1.1.0
+  license:
+    name: Uso privado (repositorio Claudecod)
+    identifier: LicenseRef-privado
+  summary: Catálogo y precios online de supermercados para apps cliente (Rinde, Táper), sin exponer la clave de Tracce.
+  description: |
+    Servidor `rinde-proxy`: recibe peticiones de las apps con su propio código de acceso, añade la clave de
+    Tracce (solo vive en el servidor) y reenvía un conjunto cerrado de rutas de **solo lectura** de la API B2B
+    de Tracce. Las respuestas 200 son las de Tracce **sin transformar**; los errores son siempre del servicio
+    (problem+json con un `code` estable).
+
+    - Guía completa, qué da Tracce y qué lógica falta en cada app: `CONTRATO.md` (misma carpeta).
+    - Ejemplos: `ejemplos/*.json`, respuestas reales recortadas y anonimizadas (el origen de cada uno está en
+      `CONTRATO.md`, apartado 15).
+    - Plan actual de Tracce: **Sandbox** (1.000 consultas al mes para toda la cuenta, compartidas por todas las
+      apps; precios con 7 días de retraso). Cada respuesta `X-Rinde-Cache: miss` gasta una consulta.
+servers:
+  - url: https://{servicio}.onrender.com
+    description: Despliegue en Render (todavía no desplegado; la dirección final la da Render).
+    variables:
+      servicio:
+        default: rinde-proxy
+  - url: http://127.0.0.1:8787
+    description: En local, para desarrollo (`node server.mjs`).
+security:
+  - codigoDeAcceso: []
+tags:
+  - name: Servicio
+    description: Salud y estado de los datos.
+  - name: Catálogo
+    description: Cadenas y productos.
+  - name: Ubicaciones
+    description: Qué cadenas reparten en cada código postal.
+  - name: Precios
+    description: Precio actual por almacén.
+paths:
+  /health:
+    get:
+      tags: [Servicio]
+      operationId: health
+      summary: Salud del servicio (no gasta cuota)
+      description: Sin código de acceso. No llama a Tracce. Sirve para despertar el servicio (en el plan gratuito de Render tarda hasta un minuto) y para «Probar conexión».
+      security: []
+      responses:
+        '403': { $ref: '#/components/responses/Problem' }
+        '200':
+          description: El servicio está en marcha.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              examples:
+                real: { externalValue: './ejemplos/health.json' }
+  /v1/status:
+    get:
+      tags: [Servicio]
+      operationId: getStatus
+      summary: Estado de los datos de cada cadena
+      description: Si cada supermercado está al día (`upToDate`, menos de 36 h), con retraso (`delayed`) o desactualizado (`stale`). Tracce no lo cobra, pero cuenta en los topes diarios del servicio. Caché 5 min.
+      responses:
+        '200':
+          description: Estado.
+          headers: &cabeceras
+            X-Rinde-Source: { $ref: '#/components/headers/X-Rinde-Source' }
+            X-Rinde-Fetched-At: { $ref: '#/components/headers/X-Rinde-Fetched-At' }
+            X-Rinde-Cache: { $ref: '#/components/headers/X-Rinde-Cache' }
+            X-Rinde-Quota-Remaining: { $ref: '#/components/headers/X-Rinde-Quota-Remaining' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Status' }
+              examples:
+                observado: { externalValue: './ejemplos/estado.json' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /v1/supermarkets:
+    get:
+      tags: [Catálogo]
+      operationId: listSupermarkets
+      summary: Cadenas disponibles
+      description: 1 consulta. Caché 24 h.
+      responses:
+        '200':
+          description: Cadenas.
+          headers: *cabeceras
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name]
+                      properties:
+                        id: { $ref: '#/components/schemas/SupermarketId' }
+                        name: { type: string }
+                        lastUpdatedAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /v1/postal-codes/{postalCode}/supermarkets:
+    get:
+      tags: [Ubicaciones]
+      operationId: supermarketsByPostalCode
+      summary: Cadenas que reparten en un código postal y desde qué almacén
+      description: 1 consulta. Caché 24 h. Una cadena que no aparece no reparte en esa zona.
+      parameters:
+        - $ref: '#/components/parameters/postalCodePath'
+      responses:
+        '200':
+          description: Cadenas de la zona.
+          headers: *cabeceras
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, warehouseId]
+                      properties:
+                        id: { $ref: '#/components/schemas/SupermarketId' }
+                        name: { type: string }
+                        warehouseId: { type: string, description: Almacén que sirve la zona; los precios son los de ese almacén. }
+              examples:
+                real: { externalValue: './ejemplos/supermercados-cp.json' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /v1/products:
+    get:
+      tags: [Catálogo]
+      operationId: searchProducts
+      summary: Buscar productos por nombre (y marca)
+      description: |
+        Busca el texto en el nombre y la marca, sin tildes ni mayúsculas. **No ordena por relevancia**: la app
+        debe puntuar los resultados. Sin `supermarket` busca en todas las cadenas a la vez (1 sola consulta).
+        1 consulta por página. Caché 6 h.
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 60 }, description: 'Texto a buscar. Sin `< > { } \`.' }
+        - { name: supermarket, in: query, schema: { $ref: '#/components/schemas/SupermarketId' } }
+        - { name: category, in: query, schema: { type: string, pattern: '^[a-z0-9][a-z0-9.-]{0,63}$' }, description: Id de categoría o subcategoría (`lacteos-y-huevos.huevos`). }
+        - { name: brand, in: query, schema: { type: string, pattern: '^[a-z0-9][a-z0-9.-]{0,63}$' }, description: Id de marca (`hacendado`). }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 200 }, description: El `nextCursor` de la página anterior. }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 50 }, description: 'El servicio admite hasta 50 (Tracce, 100).' }
+      responses:
+        '200':
+          description: Una página de productos.
+          headers: *cabeceras
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductPage' }
+              examples:
+                lecheEntera: { externalValue: './ejemplos/productos-busqueda.json' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /v1/products/{productId}:
+    get:
+      tags: [Catálogo]
+      operationId: getProduct
+      summary: Un producto
+      description: 1 consulta. Caché 24 h. Un producto pertenece a una sola cadena.
+      parameters:
+        - $ref: '#/components/parameters/productId'
+      responses:
+        '200':
+          description: El producto.
+          headers: *cabeceras
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+              examples:
+                huevos: { externalValue: './ejemplos/producto.json' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /v1/products/by-ean/{ean}:
+    get:
+      tags: [Catálogo]
+      operationId: getProductsByEan
+      summary: Productos con ese EAN (uno por cadena que lo vende)
+      description: 1 consulta. Caché 24 h. Útil con marcas de fabricante; las marcas propias tienen EAN distinto en cada cadena y Alcampo no trae EAN en su catálogo.
+      parameters:
+        - $ref: '#/components/parameters/ean'
+      responses:
+        '200':
+          description: Productos con ese EAN.
+          headers: *cabeceras
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Product' } }
+              examples:
+                puleva: { externalValue: './ejemplos/productos-por-ean.json' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /v1/products/{productId}/prices:
+    get:
+      tags: [Precios]
+      operationId: getProductPrices
+      summary: Precio actual de un producto
+      description: |
+        Con `postalCode`, solo el almacén que sirve esa zona (recomendado). `data` vacío = esa cadena no tiene
+        precio para ese producto en esa zona. 1 consulta. Caché 6 h.
+      parameters:
+        - $ref: '#/components/parameters/productId'
+        - $ref: '#/components/parameters/postalCodeQuery'
+      responses:
+        '200':
+          description: Precios por almacén.
+          headers: *cabeceras
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductPrices' }
+              examples:
+                porKilo: { externalValue: './ejemplos/precio.json' }
+                docena: { externalValue: './ejemplos/precio-docena.json' }
+                escurrido: { externalValue: './ejemplos/precio-escurrido.json' }
+                sinDatos: { externalValue: './ejemplos/precio-sin-datos.json' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /v1/products/by-ean/{ean}/prices:
+    get:
+      tags: [Precios]
+      operationId: getEanPrices
+      summary: Precio actual de un EAN en todas las cadenas que lo venden
+      description: |
+        1 consulta para varias cadenas, pero solo sirve para artículos con el mismo EAN en todas. En la prueba
+        real devolvió `data` vacío para un EAN que dos cadenas tienen en catálogo: no hay que contar con ello como
+        única vía. Caché 6 h.
+      parameters:
+        - $ref: '#/components/parameters/ean'
+        - $ref: '#/components/parameters/postalCodeQuery'
+      responses:
+        '200':
+          description: Precios por cadena.
+          headers: *cabeceras
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EanPrices' }
+              examples:
+                vacio: { externalValue: './ejemplos/precio-por-ean-vacio.json' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    codigoDeAcceso:
+      type: http
+      scheme: bearer
+      description: |
+        Código de acceso de la app (`Authorization: Bearer <código>`), dado de alta en el servidor en
+        `CLIENT_TOKENS` como `taper:<código>` (o en `RINDE_TOKENS` para Rinde). No es la clave de Tracce, que nunca
+        sale del servidor. Se puede revocar quitándolo de la configuración.
+  parameters:
+    productId:
+      name: productId
+      in: path
+      required: true
+      description: Id de Tracce tal como lo da el catálogo (`10380`, `dia-16065P6`, `alcampo-191057`, `elcorteingles-B001…`).
+      schema: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9-]{0,63}$' }
+    ean:
+      name: ean
+      in: path
+      required: true
+      description: EAN-8 o EAN-13 con dígito de control correcto. Si no cuadra, el servicio responde 400 `bad-ean` sin gastar consulta.
+      schema: { type: string, pattern: '^\d{8,14}$' }
+    postalCodePath:
+      name: postalCode
+      in: path
+      required: true
+      schema: { type: string, pattern: '^\d{5}$' }
+    postalCodeQuery:
+      name: postalCode
+      in: query
+      description: Código postal de 5 cifras. Sin él, Tracce devuelve todos los almacenes de la cadena.
+      schema: { type: string, pattern: '^\d{5}$' }
+  headers:
+    X-Rinde-Source:
+      description: Siempre `tracce-sandbox` mientras el plan sea Sandbox. El nombre de la cabecera es histórico y estable.
+      schema: { type: string }
+    X-Rinde-Fetched-At:
+      description: Cuándo consultó el servicio a Tracce (ISO 8601). En un acierto de caché es la fecha de la consulta original.
+      schema: { type: string, format: date-time }
+    X-Rinde-Cache:
+      description: '`miss` = esta petición gastó una consulta de Tracce; `hit` = servida desde la caché del servicio, gratis.'
+      schema: { type: string, enum: [hit, miss] }
+    X-Rinde-Quota-Remaining:
+      description: Consultas que le quedan este mes a la cuenta de Tracce (compartidas por todas las apps). Puede faltar.
+      schema: { type: string }
+  responses:
+    Problem:
+      description: Error del servicio. Ver `code` en `CONTRATO.md` (apartado 13) y `ejemplos/errores.json`.
+      headers:
+        Retry-After:
+          description: Segundos que hay que esperar (429 y algunos 503). No reintentar antes.
+          schema: { type: string }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    SupermarketId:
+      type: string
+      description: Cadenas en Tracce hoy. Puede aparecer alguna nueva; la app debe tolerar ids desconocidos.
+      examples: [mercadona, dia, alcampo, hiperdino, elcorteingles]
+    Ref:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    Product:
+      type: object
+      required: [id, supermarketId, name]
+      properties:
+        id: { type: string }
+        supermarketId: { $ref: '#/components/schemas/SupermarketId' }
+        name: { type: string, description: 'Nombre de la tienda, con formato y marca dentro según la cadena (`… - Sos` en El Corte Inglés, `PRODUCTO ALCAMPO …` en Alcampo).' }
+        brand:
+          description: '`null` en frescos y a granel. No indica si es marca propia: ver CONTRATO.md, apartado 8.'
+          oneOf: [{ $ref: '#/components/schemas/Ref' }, { type: 'null' }]
+        ean: { type: [string, 'null'], description: '`null` en todo el catálogo de Alcampo y en parte del de El Corte Inglés.' }
+        category: { oneOf: [{ $ref: '#/components/schemas/Ref' }, { type: 'null' }] }
+        subcategory: { oneOf: [{ $ref: '#/components/schemas/Ref' }, { type: 'null' }], description: 'Id con la categoría delante (`lacteos-y-huevos.huevos`). No siempre es fiable.' }
+        unitSize: { type: [string, 'null'], description: 'Cantidad como texto: `"1.0"`, `"0.500"`, `"6"`, `"3 x 56"`, a veces gramos con `referenceFormat` kg (`"750"`). Ver apartado 9.' }
+        referenceFormat: { type: [string, 'null'], description: 'Unidad de `unitSize` y del precio de referencia: `kg`, `g`, `L`/`l`, `u`, `ud`, `dc` (docena), `dz`, `100 ml`…' }
+        isPack: { type: boolean, description: 'Lo marca la cadena y no es coherente (un «pack 6 x 1 L» puede venir con false).' }
+        imageUrl: { type: [string, 'null'], format: uri }
+        url: { type: [string, 'null'], format: uri, description: Ficha en la tienda online de la cadena. }
+        isAvailable: { type: boolean }
+    ProductPage:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Product' } }
+        nextCursor: { type: [string, 'null'], description: 'Opaco. `null` = no hay más páginas.' }
+    PriceRow:
+      type: object
+      required: [warehouseId, unitPrice]
+      properties:
+        warehouseId: { type: string }
+        unitPrice: { type: number, description: 'Precio del artículo tal como se vende, en EUR. Es el precio vigente: si hay una rebaja, ya va incluida, sin indicarlo.' }
+        bulkPrice: { type: [number, 'null'], description: 'Precio por unidad de medida (€/kg, €/L; en docenas, € por unidad).' }
+        referencePrice: { type: [number, 'null'], description: 'Precio de referencia de la cadena (en conservas, por kilo escurrido; en huevos, por docena).' }
+        referenceFormat: { type: [string, 'null'] }
+        updatedAt: { type: string, format: date-time, description: 'Cuándo cambió este precio por última vez (no cuándo se comprobó). Hasta 7 decimales en los segundos.' }
+        isAvailable: { type: boolean }
+    ProductPrices:
+      type: object
+      required: [productId, supermarketId, currency, data]
+      properties:
+        productId: { type: string }
+        supermarketId: { $ref: '#/components/schemas/SupermarketId' }
+        currency: { type: string, const: EUR }
+        delayDays: { type: integer, description: 'Días de retraso del dato por el plan (7 en Sandbox).' }
+        data: { type: array, items: { $ref: '#/components/schemas/PriceRow' } }
+    EanPrices:
+      type: object
+      required: [ean, currency, data]
+      properties:
+        ean: { type: string }
+        currency: { type: string, const: EUR }
+        delayDays: { type: integer }
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              supermarketId: { $ref: '#/components/schemas/SupermarketId' }
+              productId: { type: string }
+              prices: { type: array, items: { $ref: '#/components/schemas/PriceRow' } }
+    Status:
+      type: object
+      properties:
+        status: { type: string, enum: [operational, degraded] }
+        checkedAt: { type: string, format: date-time }
+        dataCheckedAt: { type: string, format: date-time }
+        supermarkets:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { $ref: '#/components/schemas/SupermarketId' }
+              name: { type: string }
+              status: { type: string, enum: [upToDate, delayed, stale] }
+              lastUpdatedAt: { type: string, format: date-time }
+              historySince: { type: string, format: date }
+              warehouses: { type: integer }
+              postalCodes: { type: integer }
+    Health:
+      type: object
+      properties:
+        ok: { type: boolean }
+        configured: { type: boolean, description: El servidor tiene la clave de Tracce. }
+        queue: { type: integer }
+        cooldownUntil: { type: [string, 'null'], format: date-time }
+        quotaRemaining: { type: [integer, 'null'] }
+        todayUpstream: { type: integer, description: 'Consultas a Tracce hoy, entre todas las apps.' }
+        dailyLimit: { type: integer }
+    Problem:
+      type: object
+      required: [status, code, title]
+      properties:
+        type: { type: string }
+        status: { type: integer }
+        code:
+          type: string
+          description: Estable. Los del servicio en minúsculas con guiones; los que vienen de Tracce, en CamelCase.
+          examples: [unauthorized, route-not-allowed, bad-ean, not-found, client-rate, cooldown, daily-limit, app-daily-limit, quota-floor, busy, not-configured, PlanUpgradeRequired, MonthlyQuotaExceeded, upstream-timeout]
+        title: { type: string, description: Texto en español para registros; la app pone el suyo. }
+        upstreamStatus: { type: integer, description: Estado que devolvió Tracce (solo en algunos 502). }

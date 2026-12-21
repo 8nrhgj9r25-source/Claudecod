@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createProxy, checkRoute } from '../server.mjs';
+import { createProxy, checkRoute, parseClients, parseAppLimits, eanOk } from '../server.mjs';
 
 const KEY = 'test-key-not-real';
 function fakeTracce(handler) {
@@ -161,4 +161,35 @@ test('the iPhone app (capacitor://localhost) passes the preflight and reads the 
     const other = await p.get('/v1/status', { Origin: 'https://otra.example' });
     assert.equal(other.status, 403);
   } finally { p.stop(); }
+});
+
+test('client apps: own access codes and an optional daily cap per app', async () => {
+  // parsing: app:code pairs; bad entries are counted, never kept
+  const pc = parseClients('taper:taper-code-1234, rinde:rinde-code-5678 ,nocolon, Taper:upper-case-app, taper:short, :empty-app-123');
+  assert.deepEqual(pc.clients, [{ app: 'taper', token: 'taper-code-1234' }, { app: 'rinde', token: 'rinde-code-5678' }]);
+  assert.equal(pc.bad.length, 4);
+  assert.deepEqual(parseAppLimits('rinde:3, taper:1, bad, taper2:x'), { rinde: 3, taper: 1 });
+
+  const p = await start({ clients: [{ app: 'taper', token: 'taper-code-1234' }], appDailyLimits: { taper: 1 } });
+  const taper = (path) => p.get(path, { Authorization: 'Bearer taper-code-1234' });
+  try {
+    assert.equal((await taper('/v1/products?q=leche')).status, 200); // 1st upstream call for Táper
+    assert.equal((await taper('/v1/products?q=leche')).headers.get('x-rinde-cache'), 'hit'); // cache hits are free
+    const over = await taper('/v1/products?q=arroz');
+    assert.equal(over.status, 429);
+    assert.equal((await over.json()).code, 'app-daily-limit');
+    // Rinde (RINDE_TOKENS) has no cap of its own here and keeps working
+    assert.equal((await p.get('/v1/products?q=arroz')).status, 200);
+    assert.equal(p.up.seen.length, 2);
+    // the Táper code does not open anything else
+    assert.equal((await taper('/v1/prices/batch')).status, 404);
+  } finally { p.stop(); }
+});
+
+test('EAN check digit is checked before spending a query', () => {
+  for (const e of ['8411700026139', '8410297112041', '96385074', '8480017316394']) assert.ok(eanOk(e), e);
+  for (const e of ['8411700026138', '1234567', 'abc', '84117000261390000']) assert.equal(eanOk(e), false, e);
+  assert.equal(checkRoute('/v1/products/by-ean/8411700026138', new URLSearchParams()).error[1], 'bad-ean');
+  assert.equal(checkRoute('/v1/products/by-ean/8411700026138/prices', new URLSearchParams('postalCode=28001')).error[1], 'bad-ean');
+  assert.equal(checkRoute('/v1/products/by-ean/8411700026139', new URLSearchParams()).path, '/v1/products/by-ean/8411700026139');
 });

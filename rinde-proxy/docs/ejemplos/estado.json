@@ -1,0 +1,37 @@
+{
+  "status": "degraded",
+  "checkedAt": "2026-12-21T07:21:48Z",
+  "dataCheckedAt": "2026-12-21T06:40:00Z",
+  "supermarkets": [
+    {
+      "id": "alcampo",
+      "name": "Alcampo",
+      "status": "upToDate",
+      "lastUpdatedAt": "2026-12-21T05:10:00Z"
+    },
+    {
+      "id": "dia",
+      "name": "Dia",
+      "status": "upToDate",
+      "lastUpdatedAt": "2026-12-21T04:30:00Z"
+    },
+    {
+      "id": "elcorteingles",
+      "name": "El Corte Inglés",
+      "status": "stale",
+      "lastUpdatedAt": "2026-12-15T03:00:00Z"
+    },
+    {
+      "id": "hiperdino",
+      "name": "HiperDino",
+      "status": "upToDate",
+      "lastUpdatedAt": "2026-12-21T04:55:00Z"
+    },
+    {
+      "id": "mercadona",
+      "name": "Mercadona",
+      "status": "upToDate",
+      "lastUpdatedAt": "2026-12-21T04:12:00Z"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 # rinde-proxy
 
-Servidor intermediario entre Rinde y la API B2B de Tracce. **No está desplegado.** Existe para que la clave de Tracce nunca llegue a la PWA, a GitHub Pages ni a la app de iPhone: la app llama a este servidor con un código de acceso propio y el servidor añade la clave, que solo vive en su configuración.
+Servidor intermediario entre las apps (Rinde y, cuando se integre, Táper) y la API B2B de Tracce. **No está desplegado.** Existe para que la clave de Tracce nunca llegue a la PWA, a GitHub Pages ni a las apps de móvil: cada app llama a este servidor con un código de acceso propio y el servidor añade la clave, que solo vive en su configuración.
+
+**Para integrar una app nueva (Táper)**: [`docs/CONTRATO.md`](docs/CONTRATO.md) (guía y qué lógica falta en la app), [`docs/openapi.yaml`](docs/openapi.yaml) (contrato OpenAPI 3.1) y [`docs/ejemplos/`](docs/ejemplos) (respuestas reales anonimizadas).
 
 Node 18 o posterior, sin dependencias.
 
@@ -22,8 +24,8 @@ Solo `GET`, con cada parámetro validado:
 
 Todo lo demás responde 404. No hay rutas de pago (lotes, estadísticas, cambios de precio, exportaciones) ni histórico.
 
-- **Acceso**: `Authorization: Bearer <código>` con uno de los códigos de `RINDE_TOKENS` (comparación en tiempo constante) y CORS solo para `ALLOWED_ORIGINS`. No se reenvía ninguna cabecera del cliente.
-- **Límites globales**: una consulta a Tracce cada vez y al menos `MIN_INTERVAL_MS` entre ellas; tope diario para todos los clientes (`DAILY_LIMIT`); tope por código y minuto (`PER_TOKEN_PER_MIN`); cola corta (`QUEUE_MAX`); se detiene cuando `X-Quota-Remaining` llega a `QUOTA_FLOOR`.
+- **Acceso**: `Authorization: Bearer <código>` con uno de los códigos de `RINDE_TOKENS` (Rinde) o de `CLIENT_TOKENS` (`app:código`, por ejemplo `taper:…`), comparados en tiempo constante, y CORS solo para `ALLOWED_ORIGINS`. No se reenvía ninguna cabecera del cliente.
+- **Límites**: una consulta a Tracce cada vez y al menos `MIN_INTERVAL_MS` entre ellas; tope diario para todas las apps (`DAILY_LIMIT`) y, si se fija, uno por app (`APP_DAILY_LIMITS`); tope por código y minuto (`PER_TOKEN_PER_MIN`); cola corta (`QUEUE_MAX`); se detiene cuando `X-Quota-Remaining` llega a `QUOTA_FLOOR`. Un EAN con el dígito de control mal se rechaza sin gastar consulta.
 - **Errores** (problem+json con un `code` estable): un 429 de Tracce pausa todo hasta `Retry-After`, sin reintentos; 401/403 de Tracce se devuelven como 502 con su código (`PermissionRequired`, `PlanUpgradeRequired`); caída, tiempo agotado o JSON no válido, como 502.
 - **Cabeceras de respuesta**: `X-Rinde-Source`, `X-Rinde-Fetched-At` (cuándo se consultó), `X-Rinde-Cache` (`hit`/`miss`) y `X-Rinde-Quota-Remaining`.
 - **Caché**: solo en memoria y con vidas cortas; nada se escribe en disco. La documentación de Tracce no dice si se pueden guardar sus datos: hasta confirmarlo, no hay caché persistente.
@@ -33,7 +35,9 @@ Todo lo demás responde 404. No hay rutas de pago (lotes, estadísticas, cambios
 | Variable | Por defecto | Para qué |
 |---|---|---|
 | `TRACCE_API_KEY` | — | La clave de Tracce. Solo en el gestor de secretos del despliegue, nunca en el repositorio. |
-| `RINDE_TOKENS` | — | Códigos de acceso de la app, separados por comas (largos y aleatorios). |
+| `RINDE_TOKENS` | — | Códigos de acceso de Rinde, separados por comas (largos y aleatorios). |
+| `CLIENT_TOKENS` | — | Códigos de otras apps, como `app:código` separados por comas: `taper:…,taper:…`. Hace falta al menos un código entre esta variable y la anterior. |
+| `APP_DAILY_LIMITS` | — | Tope diario de consultas a Tracce por app, p. ej. `rinde:15,taper:15`. Sin él, solo cuenta `DAILY_LIMIT`. |
 | `ALLOWED_ORIGINS` | — | Orígenes que pueden llamar desde el navegador, p. ej. `https://8nrhgj9r25-source.github.io,capacitor://localhost`. |
 | `TRACCE_BASE_URL` | `https://api-b2b.tracce.es` | |
 | `PORT` / `HOST` | `8787` / `127.0.0.1` | |
@@ -48,7 +52,7 @@ Todo lo demás responde 404. No hay rutas de pago (lotes, estadísticas, cambios
 ## Probarlo en local
 
 ```sh
-npm test                       # 8 pruebas con un Tracce simulado: no usa red ni cuota
+npm test                       # 14 pruebas con un Tracce simulado y del contrato: no usa red ni cuota
 
 TRACCE_API_KEY=… RINDE_TOKENS=un-codigo-largo ALLOWED_ORIGINS=http://127.0.0.1:8790 node server.mjs
 ```
@@ -82,7 +86,8 @@ Todo está preparado, pero nada se despliega solo. Hace falta un servicio con HT
 
 1. **Dónde vive**: preparado para Render o cualquier contenedor (arriba), sin desplegar. Con varias instancias, los límites y la caché tendrían que pasar a un almacén compartido.
 2. **La clave** en el gestor de secretos de ese servicio (`TRACCE_API_KEY`) y un plan de Tracce acorde al uso. El plan de pruebas da precios con 7 días de retraso.
-3. **Códigos de acceso**: cómo se reparten y se revocan (hoy, una lista fija en `RINDE_TOKENS`). Para una app pública haría falta algo por usuario o por instalación.
-4. **Orígenes**: ya configurados en `render.yaml` (GitHub Pages y `capacitor://localhost`); en otro servicio, ponlos en `ALLOWED_ORIGINS`.
-5. **Condiciones de Tracce**: confirmar si se pueden guardar sus datos (caché persistente) y mostrarlos en una app pública.
-6. **Registro y alertas** de cuota y errores, sin registrar códigos ni claves.
+3. **Códigos de acceso**: cómo se reparten y se revocan (hoy, listas fijas por app en `RINDE_TOKENS` y `CLIENT_TOKENS`). Para una app pública haría falta algo por usuario o por instalación.
+4. **Cuota compartida**: Rinde y Táper gastan la misma cuota de Tracce (1.000 consultas al mes en Sandbox). Mientras sea así, conviene `DAILY_LIMIT=30` y `APP_DAILY_LIMITS=rinde:15,taper:15` (ver `docs/CONTRATO.md`, apartado 14).
+5. **Orígenes**: ya configurados en `render.yaml` (GitHub Pages y `capacitor://localhost`); en otro servicio, ponlos en `ALLOWED_ORIGINS`.
+6. **Condiciones de Tracce**: confirmar si se pueden guardar sus datos (caché persistente) y mostrarlos en una app pública.
+7. **Registro y alertas** de cuota y errores, sin registrar códigos ni claves.

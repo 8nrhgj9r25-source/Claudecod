@@ -1,0 +1,17 @@
+{
+  "productId": "18018",
+  "supermarketId": "mercadona",
+  "currency": "EUR",
+  "delayDays": 7,
+  "data": [
+    {
+      "warehouseId": "0000",
+      "unitPrice": 4.2,
+      "bulkPrice": 8.75,
+      "referencePrice": 11.67,
+      "referenceFormat": "kg",
+      "updatedAt": "2024-12-10T00:57:46.3092057Z",
+      "isAvailable": true
+    }
+  ]
+}

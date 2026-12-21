@@ -1,0 +1,101 @@
+{
+  "data": [
+    {
+      "id": "10380",
+      "supermarketId": "mercadona",
+      "name": "Leche entera Hacendado",
+      "brand": {
+        "id": "hacendado",
+        "name": "Hacendado"
+      },
+      "ean": "8402001002083",
+      "category": {
+        "id": "lacteos-y-huevos",
+        "name": "Lácteos y huevos"
+      },
+      "subcategory": {
+        "id": "lacteos-y-huevos.leche-y-bebidas-vegetales",
+        "name": "Leche y bebidas vegetales"
+      },
+      "unitSize": "1.0",
+      "referenceFormat": "L",
+      "isPack": false,
+      "imageUrl": "https://prod-mercadona.imgix.net/images/4bc44aa5d34e9598991f7f262a13cd3b.jpg?fit=crop&h=300&w=300",
+      "url": "https://tienda.mercadona.es/product/10380/leche-entera-hacendado-brick",
+      "isAvailable": true
+    },
+    {
+      "id": "dia-304738",
+      "supermarketId": "dia",
+      "name": "Leche entera Dia Láctea botella 1.5 L",
+      "brand": {
+        "id": "dia-lactea",
+        "name": "Dia Láctea"
+      },
+      "ean": "8480017316394",
+      "category": {
+        "id": "lacteos-y-huevos",
+        "name": "Lácteos y huevos"
+      },
+      "subcategory": {
+        "id": "lacteos-y-huevos.leche-y-bebidas-vegetales",
+        "name": "Leche y bebidas vegetales"
+      },
+      "unitSize": "1.5",
+      "referenceFormat": "L",
+      "isPack": false,
+      "imageUrl": "https://www.dia.es/product_images/304738/304738_ISO_0_ES.jpg",
+      "url": "https://www.dia.es/huevos-leche-y-mantequilla/leche/p/304738",
+      "isAvailable": true
+    },
+    {
+      "id": "dia-16065P6",
+      "supermarketId": "dia",
+      "name": "Leche entera Central Lechera Asturiana pack 6 x 1 L",
+      "brand": {
+        "id": "central-lechera-asturiana",
+        "name": "Central Lechera Asturiana"
+      },
+      "ean": "8410297113666",
+      "category": {
+        "id": "lacteos-y-huevos",
+        "name": "Lácteos y huevos"
+      },
+      "subcategory": {
+        "id": "lacteos-y-huevos.leche-y-bebidas-vegetales",
+        "name": "Leche y bebidas vegetales"
+      },
+      "unitSize": "6",
+      "referenceFormat": "L",
+      "isPack": false,
+      "imageUrl": "https://www.dia.es/product_images/16065P6/16065P6_ISO_0_ES.jpg",
+      "url": "https://www.dia.es/huevos-leche-y-mantequilla/leche/p/16065P6",
+      "isAvailable": true
+    },
+    {
+      "id": "alcampo-191057",
+      "supermarketId": "alcampo",
+      "name": "AUCHAN Leche entera de vaca 1 l. Producto Alcampo",
+      "brand": {
+        "id": "producto-alcampo",
+        "name": "PRODUCTO ALCAMPO"
+      },
+      "ean": null,
+      "category": {
+        "id": "lacteos-y-huevos",
+        "name": "Lácteos y huevos"
+      },
+      "subcategory": {
+        "id": "lacteos-y-huevos.leche-y-bebidas-vegetales",
+        "name": "Leche y bebidas vegetales"
+      },
+      "unitSize": "1.00",
+      "referenceFormat": "l",
+      "isPack": false,
+      "imageUrl": "https://www.compraonline.alcampo.es/images-v3/37ea0506-72ec-4543-93c8-a77bb916ec12/8e053a38-ed58-41a7-8c67-747db68f6e2c/300x300.webp",
+      "url": "https://www.compraonline.alcampo.es/products/auchan-leche-entera-de-vaca-1-l-producto-alcampo/191057",
+      "isAvailable": true
+    }
+  ],
+  "nextCursor": "eyJpZCI6ImFsY2FtcG8tMTkxMDU3In0"
+}

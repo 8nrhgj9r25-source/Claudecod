@@ -1,0 +1,24 @@
+{
+  "data": [
+    {
+      "id": "alcampo",
+      "name": "Alcampo",
+      "warehouseId": "alcampo-00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "id": "dia",
+      "name": "Dia",
+      "warehouseId": "dia-0000"
+    },
+    {
+      "id": "elcorteingles",
+      "name": "El Corte Inglés",
+      "warehouseId": "elcorteingles-0000-DELIVERY"
+    },
+    {
+      "id": "mercadona",
+      "name": "Mercadona",
+      "warehouseId": "0000"
+    }
+  ]
+}

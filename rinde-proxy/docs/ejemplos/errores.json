@@ -1,0 +1,276 @@
+{
+  "unauthorized": {
+    "http": 401,
+    "headers": {
+      "WWW-Authenticate": "Bearer"
+    },
+    "body": {
+      "type": "about:blank",
+      "status": 401,
+      "code": "unauthorized",
+      "title": "Falta el token de acceso o no es válido"
+    }
+  },
+  "origin-not-allowed": {
+    "http": 403,
+    "body": {
+      "type": "about:blank",
+      "status": 403,
+      "code": "origin-not-allowed",
+      "title": "Origen no permitido"
+    }
+  },
+  "method-not-allowed": {
+    "http": 405,
+    "headers": {
+      "Allow": "GET, OPTIONS"
+    },
+    "body": {
+      "type": "about:blank",
+      "status": 405,
+      "code": "method-not-allowed",
+      "title": "Solo GET"
+    }
+  },
+  "route-not-allowed": {
+    "http": 404,
+    "body": {
+      "type": "about:blank",
+      "status": 404,
+      "code": "route-not-allowed",
+      "title": "Ruta no permitida"
+    }
+  },
+  "bad-id": {
+    "http": 400,
+    "body": {
+      "type": "about:blank",
+      "status": 400,
+      "code": "bad-id",
+      "title": "Identificador no válido"
+    }
+  },
+  "bad-ean": {
+    "http": 400,
+    "body": {
+      "type": "about:blank",
+      "status": 400,
+      "code": "bad-ean",
+      "title": "EAN no válido: revisa el dígito de control"
+    }
+  },
+  "missing-param": {
+    "http": 400,
+    "body": {
+      "type": "about:blank",
+      "status": 400,
+      "code": "missing-param",
+      "title": "Falta q"
+    }
+  },
+  "bad-param": {
+    "http": 400,
+    "body": {
+      "type": "about:blank",
+      "status": 400,
+      "code": "bad-param",
+      "title": "Valor no válido para postalCode"
+    }
+  },
+  "param-not-allowed": {
+    "http": 400,
+    "body": {
+      "type": "about:blank",
+      "status": 400,
+      "code": "param-not-allowed",
+      "title": "Parámetro no permitido: supermarketId"
+    }
+  },
+  "not-found": {
+    "http": 404,
+    "body": {
+      "type": "about:blank",
+      "status": 404,
+      "code": "not-found",
+      "title": "No encontrado"
+    }
+  },
+  "client-rate": {
+    "http": 429,
+    "headers": {
+      "Retry-After": "60"
+    },
+    "body": {
+      "type": "about:blank",
+      "status": 429,
+      "code": "client-rate",
+      "title": "Demasiadas consultas seguidas; espera un minuto"
+    }
+  },
+  "cooldown": {
+    "http": 429,
+    "headers": {
+      "Retry-After": "42"
+    },
+    "body": {
+      "type": "about:blank",
+      "status": 429,
+      "code": "cooldown",
+      "title": "Tracce ha pedido esperar"
+    }
+  },
+  "upstream-rate": {
+    "http": 429,
+    "headers": {
+      "Retry-After": "60"
+    },
+    "body": {
+      "type": "about:blank",
+      "status": 429,
+      "code": "upstream-rate",
+      "title": "Tracce ha pedido esperar"
+    }
+  },
+  "MonthlyQuotaExceeded": {
+    "http": 429,
+    "headers": {
+      "Retry-After": "86400"
+    },
+    "body": {
+      "type": "about:blank",
+      "status": 429,
+      "code": "MonthlyQuotaExceeded",
+      "title": "Tracce ha pedido esperar"
+    }
+  },
+  "daily-limit": {
+    "http": 429,
+    "headers": {
+      "Retry-After": "3600"
+    },
+    "body": {
+      "type": "about:blank",
+      "status": 429,
+      "code": "daily-limit",
+      "title": "Se ha alcanzado el límite diario del servidor"
+    }
+  },
+  "app-daily-limit": {
+    "http": 429,
+    "headers": {
+      "Retry-After": "3600"
+    },
+    "body": {
+      "type": "about:blank",
+      "status": 429,
+      "code": "app-daily-limit",
+      "title": "Esta app ha alcanzado su límite diario de consultas"
+    }
+  },
+  "quota-floor": {
+    "http": 503,
+    "body": {
+      "type": "about:blank",
+      "status": 503,
+      "code": "quota-floor",
+      "title": "Queda poca cuota mensual; consultas en pausa"
+    }
+  },
+  "busy": {
+    "http": 503,
+    "headers": {
+      "Retry-After": "5"
+    },
+    "body": {
+      "type": "about:blank",
+      "status": 503,
+      "code": "busy",
+      "title": "Servidor ocupado; prueba en unos segundos"
+    }
+  },
+  "not-configured": {
+    "http": 503,
+    "body": {
+      "type": "about:blank",
+      "status": 503,
+      "code": "not-configured",
+      "title": "El servidor no tiene configurada la clave de Tracce"
+    }
+  },
+  "upstream-forbidden": {
+    "http": 502,
+    "body": {
+      "type": "about:blank",
+      "status": 502,
+      "code": "upstream-forbidden",
+      "title": "Tracce no permite esta consulta con la clave del servidor",
+      "upstreamStatus": 401
+    }
+  },
+  "PermissionRequired": {
+    "http": 502,
+    "body": {
+      "type": "about:blank",
+      "status": 502,
+      "code": "PermissionRequired",
+      "title": "Tracce no permite esta consulta con la clave del servidor",
+      "upstreamStatus": 403
+    }
+  },
+  "PlanUpgradeRequired": {
+    "http": 502,
+    "body": {
+      "type": "about:blank",
+      "status": 502,
+      "code": "PlanUpgradeRequired",
+      "title": "Tracce no permite esta consulta con la clave del servidor",
+      "upstreamStatus": 403
+    }
+  },
+  "upstream-error": {
+    "http": 502,
+    "body": {
+      "type": "about:blank",
+      "status": 502,
+      "code": "upstream-error",
+      "title": "Tracce ha respondido con un error",
+      "upstreamStatus": 503
+    }
+  },
+  "upstream-timeout": {
+    "http": 502,
+    "body": {
+      "type": "about:blank",
+      "status": 502,
+      "code": "upstream-timeout",
+      "title": "No se ha podido consultar Tracce"
+    }
+  },
+  "upstream-unreachable": {
+    "http": 502,
+    "body": {
+      "type": "about:blank",
+      "status": 502,
+      "code": "upstream-unreachable",
+      "title": "No se ha podido consultar Tracce"
+    }
+  },
+  "upstream-bad-json": {
+    "http": 502,
+    "body": {
+      "type": "about:blank",
+      "status": 502,
+      "code": "upstream-bad-json",
+      "title": "Respuesta no válida de Tracce"
+    }
+  },
+  "internal": {
+    "http": 500,
+    "body": {
+      "type": "about:blank",
+      "status": 500,
+      "code": "internal",
+      "title": "Error interno"
+    }
+  }
+}
