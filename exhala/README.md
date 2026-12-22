@@ -35,7 +35,7 @@ js/core.js                 estado (localStorage), cálculo del plan y del ritmo,
 js/onboarding.js           los 13 pasos
 js/screens.js              Hoy, Plan, Insignias, Hucha, Grupo, celebraciones y perfil
 js/sos.js                  respiración guiada
-img/                       ilustraciones de Higgsfield (ver PROMPTS-HIGGSFIELD.md)
+img/                       ilustraciones de Higgsfield en WebP (prompts en PROMPTS-HIGGSFIELD.md)
 ```
 
 ## Cómo calcula el plan

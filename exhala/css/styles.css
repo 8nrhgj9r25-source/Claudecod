@@ -117,7 +117,7 @@ svg { display: block; }
 .sel .check-dot svg { opacity: 1; transform: none; }
 
 /* Art images (Higgsfield) with code fallbacks */
-.art { display: block; object-fit: contain; }
+.art { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; user-select: none; }
 .art-fallback { display: grid; place-items: center; }
 
 /* ---------- Onboarding ---------- */
@@ -408,6 +408,7 @@ svg { display: block; }
 .pw2 h1 { text-align: center; font-size: 29px; font-weight: 800; letter-spacing: -.6px; margin: 8px 0 0; }
 .pw2 .hero { margin-top: 18px; height: 140px; border-radius: 22px; background: linear-gradient(135deg, var(--navy-tt), #FCEFE6); display: grid; place-items: center; overflow: hidden; }
 .pw2 .hero .art { width: 100%; height: 100%; object-fit: cover; }
+.pw2 .hero:has(img) { height: auto; aspect-ratio: 16 / 9; }
 .feat { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 14px 16px; margin-top: 12px; }
 .feat svg { width: 22px; height: 22px; color: var(--navy-2); }
 .feat b { font-size: 17px; }

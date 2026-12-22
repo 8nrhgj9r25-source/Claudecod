@@ -121,7 +121,7 @@ X.MOOD_NAMES = ['Muy mal', 'Mal', 'Normal', 'Bien', 'Genial'];
 X.PLACES = ['🏠 Casa', '💼 Trabajo', '🚗 Coche', '🎉 De fiesta', '🚶 En la calle', '📱 Con el móvil'];
 
 /* ---------- Ilustraciones: archivo de Higgsfield en img/ + dibujo de respaldo ----------
-   Si img/<nombre>.png existe se usa la imagen; si no, se pinta el SVG de abajo. */
+   Si img/<nombre>.webp (o .png) existe se usa la imagen; si no, se pinta el dibujo de abajo. */
 X.ART = {};
 const dev = (body, liquid = '#2A46A0') => `<svg viewBox="0 0 60 100" class="art-fallback"><defs><linearGradient id="dg" x1="0" x2="1"><stop offset="0" stop-color="#2B3247"/><stop offset=".5" stop-color="#4A5370"/><stop offset="1" stop-color="#252B3D"/></linearGradient></defs>${body.replace(/LQ/g, liquid)}</svg>`;
 X.ART['vaper-desechable'] = dev('<rect x="18" y="4" width="24" height="10" rx="5" fill="#1F2433"/><rect x="14" y="12" width="32" height="82" rx="12" fill="url(#dg)"/><rect x="24" y="24" width="12" height="34" rx="6" fill="LQ"/><rect x="24" y="24" width="12" height="12" rx="6" fill="#6F8BD8"/>');

@@ -111,7 +111,8 @@
     if (c >= L) return { L, c, expected, state: 'limit', ahead: Math.round(expected - c) };
     if (c > 0) {
       const paceT = ws + (c / L) * (we - ws);          // cuándo la línea de ritmo alcanza tu cuenta
-      next = Math.max(last + 60e3, paceT);
+      // de madrugada (antes de las 7:00) no hay línea de ritmo: solo el minuto de espera
+      next = now < ws ? last + 60e3 : Math.max(last + 60e3, paceT);
     }
     const state = c === 0 ? 'first' : now < next ? 'wait' : 'ok';
     return { L, c, expected, next, wait: (next - now) / 1000, state, ahead: Math.round(expected - c) };
@@ -161,18 +162,23 @@
   let uid = 0; X.uid = () => `u${++uid}`;
 
   /* Imágenes de Higgsfield con respaldo dibujado */
-  X.hasArt = {};
+  X.hasArt = {}; X.artSrc = {};
   X.preloadArt = () => {
     const names = ['vaper-desechable', 'vaper-pod', 'vaper-tanque', 'hucha-monedas', 'paywall-hero', 'premio-arcoiris', 'premio-cerebro', 'premio-pulmones', 'insignia-bronce', 'fondo-widget'];
-    const one = n => new Promise(res => {
+    const load = src => new Promise(res => {
       const im = new Image(); const t = setTimeout(() => res(false), 2500);
       im.onload = () => { clearTimeout(t); res(true); }; im.onerror = () => { clearTimeout(t); res(false); };
-      im.src = `img/${n}.png`;
-    }).then(ok => { X.hasArt[n] = ok; });
+      im.src = src;
+    });
+    // primero la versión optimizada (.webp); si no está, el PNG tal cual sale de Higgsfield
+    const one = async n => {
+      for (const ext of ['webp', 'png']) if (await load(`img/${n}.${ext}`)) { X.hasArt[n] = true; X.artSrc[n] = `img/${n}.${ext}`; return; }
+      X.hasArt[n] = false;
+    };
     return Promise.all(names.map(one));
   };
   X.art = (name, cls = '') => X.hasArt[name]
-    ? `<img class="art ${cls}" src="img/${name}.png" alt="" draggable="false">`
+    ? `<img class="art ${cls}" src="${X.artSrc[name]}" alt="" draggable="false">`
     : (X.ART[name] || '').replace('class="art-fallback', `class="art-fallback ${cls}`);
 
   /* Insignia hexagonal */

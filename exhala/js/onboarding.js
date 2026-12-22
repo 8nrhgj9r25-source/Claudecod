@@ -215,7 +215,7 @@
     {
       valid: () => true,
       html: () => {
-        const wall = X.hasArt['fondo-widget'] ? `<img class="wall" src="img/fondo-widget.png" alt="">` : '';
+        const wall = X.hasArt['fondo-widget'] ? `<img class="wall" src="${X.artSrc['fondo-widget']}" alt="">` : '';
         return `${title('Tu ritmo en la pantalla de bloqueo', 'Registra una calada con un toque, sin abrir la app.')}
           <div class="mock mock-lock rise">${wall}
             <div class="lw">${X.miniRing(.25)}<div><div class="t1" data-d="Siguiente en|Siguiente calada en"></div><div class="t2">7:54</div><div class="t3">Esa llegó antes de tiempo. No pasa nada.</div></div><div class="plus1">+1</div>

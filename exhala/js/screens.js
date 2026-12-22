@@ -185,7 +185,7 @@
   };
 
   const widgetCard = () => `<div class="card widget-card"><div class="row between" style="align-items:flex-start"><div><div class="card-title" style="font-size:17px">Añade el widget de ${X.APP_NAME}</div><div class="card-sub">Mantén pulsada tu pantalla de inicio › Editar › Añadir widget.</div></div><button class="x" id="wDismiss" aria-label="Cerrar">${I.close}</button></div>
-      <div class="mock mock-home" style="margin-top:12px">${X.hasArt['fondo-widget'] ? '<img class="wall" src="img/fondo-widget.png" alt="">' : ''}
+      <div class="mock mock-home" style="margin-top:12px">${X.hasArt['fondo-widget'] ? `<img class="wall" src="${X.artSrc['fondo-widget']}" alt="">` : ''}
         <div style="position:relative"><div class="hw"><div class="top">${X.miniRing(.15, true)}<div class="plus1">+1</div></div><div><div class="t1">Siguiente${S.discreet ? '' : ' calada'} en</div><div class="t2">7:42</div><div class="t3">84 de 90${S.discreet ? '' : ' caladas'}</div></div></div><div class="hw-label">${X.APP_NAME}</div></div>
         <div class="apps" style="position:relative"><div class="app-ic"><b style="background:#111">🏃</b>Salud</div><div class="app-ic"><b style="background:#fff">⏰</b>Reloj</div><div class="app-ic"><b style="background:#fff">📝</b>Notas</div><div class="app-ic"><b style="background:#2F86F6">📁</b>Archivos</div></div></div>
       <div class="discreet"><div style="flex:1"><div class="t" style="font-size:16px">Modo discreto</div><div class="s">Oculta «calada» en la pantalla de bloqueo y en las notificaciones.</div></div><label class="switch"><input type="checkbox" id="wDiscreet" ${S.discreet ? 'checked' : ''}><i></i></label></div></div>`;
@@ -256,7 +256,10 @@
     const sinceLast = pods.length ? S.logs.filter(t => t >= pods[pods.length - 1]).length : 0;
     const level = Math.max(0, 1 - sinceLast / X.PUFFS_PER_POD);
     const weekLogs = S.logs.filter(t => t > Date.now() - 7 * X.DAY).length;
-    const weekCost = (weekLogs || L * 7) / X.PUFFS_PER_POD * S.price;
+    // media de los días ya cerrados de la última semana; sin datos, el límite de hoy
+    const past = new Set(S.logs.filter(t => t > Date.now() - 7 * X.DAY && t < X.midnight(new Date()).getTime()).map(t => X.dayKey(t)));
+    const perDay = past.size ? S.logs.filter(t => past.has(X.dayKey(t))).length / past.size : L;
+    const weekCost = perDay * 7 / X.PUFFS_PER_POD * S.price;
     const quitWord = S.goal === 'cut' ? 'Meta' : 'Dejarlo';
 
     p.innerHTML = `${head('Paso a paso', 'Plan')}

@@ -1,6 +1,6 @@
 # Imágenes de Exhala para Higgsfield
 
-La app ya funciona sin estas imágenes: mientras no existan, dibuja un sustituto sencillo con código. En cuanto subas un PNG a `exhala/img/` con el **nombre exacto** de la tabla, la app lo usa sola, sin tocar nada más.
+Las 10 ya están generadas e integradas en `exhala/img/` (en `.webp`). Si quieres cambiar alguna, genera otra con su prompt y déjala en esa carpeta con el **mismo nombre** (`.png` o `.webp`): la app la usa sola.
 
 ## Cómo generarlas
 
