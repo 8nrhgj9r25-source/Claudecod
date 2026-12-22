@@ -4,7 +4,7 @@
 # Se lanza a mano desde Codemagic (Start new build). No se ejecuta solo con cada cambio.
 # Necesita el grupo de variables «testflight» con APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID y ASC_KEY_P8
 # (los mismos cuatro datos que los secretos de GitHub). Opcionales: APP_VERSION, IOS_BUNDLE_ID y
-# RINDE_TRACCE_ENDPOINT (dirección https:// pública del servidor de precios; no es un secreto).
+# RINDE_TRACCE_ENDPOINT (otro servidor de precios; si no está, se usa https://rinde-taper-precios.onrender.com; no es un secreto).
 # Paso a paso: rinde-app/GUIA-APP-STORE.md, «Subir la app con Codemagic».
 workflows:
   ios-testflight:

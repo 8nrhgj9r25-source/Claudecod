@@ -100,7 +100,7 @@ En el repositorio de GitHub, entra en Settings → Secrets and variables → Act
 2. En GitHub, ve a la pestaña **Actions** → **iPhone · subir a TestFlight** → **Run workflow**.
    - En **Use workflow from** elige la rama que quieres subir. Para el rediseño y los precios de supermercados, elige `claude/relaxed-davinci-sda0s3`; para la versión publicada, `main`.
    - Deja la versión vacía para usar la de `rinde-app/package.json` (ahora 1.1.0).
-   - Si ya tienes el servidor de precios desplegado, antes de lanzarlo crea la variable `RINDE_TRACCE_ENDPOINT` (ver [Precios de supermercados en la app](#precios-de-supermercados-en-la-app)). Sin ella la app funciona igual, pero los testers tendrían que escribir la dirección del servidor a mano.
+   - La app ya viene apuntando al servidor de precios de Render (`https://rinde-taper-precios.onrender.com`). Solo hace falta la variable `RINDE_TRACCE_ENDPOINT` para usar otro (ver [Precios de supermercados en la app](#precios-de-supermercados-en-la-app)).
    - En «Mac de GitHub» deja `macos-15-intel`. Desde noviembre de 2026 los Mac de GitHub con chip de Apple (`macos-15`, `macos-26`) a menudo no llegan a arrancar, y los Intel sí. El flujo elige solo el Xcode más reciente que tenga ese Mac (Apple exige Xcode 26 o posterior).
    - Pulsa Run workflow.
 3. Tarda entre 15 y 30 minutos (los Mac Intel son algo más lentos). En repositorios públicos, los Mac de GitHub Actions son gratuitos.
@@ -142,17 +142,14 @@ Cada vez que quieras subir la app:
 3. Tarda entre 10 y 25 minutos. Si termina bien, sigue igual que con GitHub: la compilación aparece en TestFlight cuando Apple la procesa.
 4. Si falla, abre la compilación: el paso en rojo muestra el error y los registros completos están en **Artifacts**. Búscalo en [problemas frecuentes](#problemas-frecuentes) o pásame el mensaje.
 
-> Para cambiar la versión en Codemagic, súbela en `rinde-app/package.json` o añade la variable `APP_VERSION` (por ejemplo, `1.0.1`) al grupo `testflight`. La dirección del servidor de precios va en la variable `RINDE_TRACCE_ENDPOINT` del mismo grupo (sin marcar Secure: no es secreta).
+> Para cambiar la versión en Codemagic, súbela en `rinde-app/package.json` o añade la variable `APP_VERSION` (por ejemplo, `1.0.1`) al grupo `testflight`. Para usar otro servidor de precios que `https://rinde-taper-precios.onrender.com`, añade la variable `RINDE_TRACCE_ENDPOINT` al mismo grupo (sin marcar Secure: no es secreta).
 
 ### Precios de supermercados en la app
 
 La comparación de precios (Compra → Comparar supermercados) habla con **tu** servidor de precios, `rinde-proxy`. Ese servidor guarda la clave de Tracce: la clave nunca va dentro de la app.
 
-1. Despliega el servidor siguiendo `rinde-proxy/README.md` → «Desplegarlo en Render». Al terminar tendrás una dirección `https://…` (por ejemplo, `https://rinde-taper-precios.onrender.com`).
-2. En GitHub → **Settings** → **Secrets and variables** → **Actions** → pestaña **Variables** → **New repository variable**:
-   - Nombre: `RINDE_TRACCE_ENDPOINT`
-   - Valor: la dirección del paso 1, empezando por `https://`.
-   Es una **variable**, no un secreto: la dirección no da acceso a nada sin un código de acceso.
+1. El servidor está desplegado en Render, con el plan gratuito: `https://rinde-taper-precios.onrender.com`. Cómo se montó y cómo se mantiene: `rinde-proxy/README.md` → «Desplegarlo en Render».
+2. La compilación lo mete en la app sola: `rinde-app/tools/testflight.sh` usa esa dirección salvo que exista la variable `RINDE_TRACCE_ENDPOINT` (en GitHub → Settings → Secrets and variables → Actions → **Variables**, o en el grupo `testflight` de Codemagic). Es una dirección, no un secreto: no da acceso a nada sin un código de acceso.
 3. Lanza el flujo como siempre. La compilación la mete en la app, así que los testers solo tienen que ir a **Ajustes → Precios online de supermercados**, activar la opción y escribir el **código de acceso** que les des (el valor de `RINDE_TOKENS` en Render → Environment).
 
 - El servidor gratuito de Render se duerme tras 15 minutos sin uso. La app lo despierta sola y avisa con «Conectando con el servidor de precios…»: la primera consulta puede tardar hasta un minuto.

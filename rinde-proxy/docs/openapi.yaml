@@ -18,11 +18,8 @@ info:
     - Plan actual de Tracce: **Sandbox** (1.000 consultas al mes para toda la cuenta, compartidas por todas las
       apps; precios con 7 días de retraso). Cada respuesta `X-Rinde-Cache: miss` gasta una consulta.
 servers:
-  - url: https://{servicio}.onrender.com
-    description: Render, plan gratuito (la dirección exacta la muestra Render al crear el servicio).
-    variables:
-      servicio:
-        default: rinde-taper-precios
+  - url: https://rinde-taper-precios.onrender.com
+    description: Render, plan gratuito (servicio compartido por Rinde y Táper).
   - url: http://127.0.0.1:8787
     description: En local, para desarrollo (`node server.mjs`).
 security:

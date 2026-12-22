@@ -13,7 +13,8 @@
 #   APP_VERSION     versión visible en la App Store (1.0.1). Vacía = la de rinde-app/package.json
 #   IOS_BUNDLE_ID   identificador de la app (por defecto es.rinde.app)
 #   LOG_DIR         carpeta donde guardar los registros de Xcode
-#   RINDE_TRACCE_ENDPOINT  dirección https:// del servidor de precios (rinde-proxy) que la app trae puesta
+#   RINDE_TRACCE_ENDPOINT  dirección https:// del servidor de precios (rinde-proxy) que la app trae puesta.
+#                          Vacía = el servidor compartido de Rinde y Táper en Render (https://rinde-taper-precios.onrender.com)
 #
 # Paso a paso: rinde-app/GUIA-APP-STORE.md
 set -euo pipefail
@@ -99,6 +100,10 @@ major=$(xcodebuild -version | awk '/^Xcode / { split($2, v, "."); print v[1] + 0
 [ "${major:-0}" -ge 26 ] || fail "Este Mac usa Xcode $major y Apple exige Xcode 26 o posterior. En GitHub, lanza el flujo con otro Mac; en Codemagic, revisa «xcode» en codemagic.yaml."
 
 step "Web de la app y proyecto nativo"
+# The price server shared by Rinde and Táper (Render). Its address is public, not a secret; a GitHub or
+# Codemagic variable RINDE_TRACCE_ENDPOINT, when set, takes its place.
+export RINDE_TRACCE_ENDPOINT="${RINDE_TRACCE_ENDPOINT:-https://rinde-taper-precios.onrender.com}"
+echo "Servidor de precios: $RINDE_TRACCE_ENDPOINT"
 npm ci --no-audit --no-fund
 npm run build
 

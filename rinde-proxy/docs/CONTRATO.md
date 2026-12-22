@@ -20,7 +20,7 @@ Datos de este documento: la documentación oficial de Tracce (v1), las 45 consul
 
 | # | Necesidad | En Tracce (plan Sandbox) | En el servicio | Lógica que falta en Táper |
 |---|---|---|---|---|
-| 1 | URL base | `https://api-b2b.tracce.es` (solo servidor) | Por desplegar; local en `http://127.0.0.1:8787` | Configurar la dirección en la compilación |
+| 1 | URL base | `https://api-b2b.tracce.es` (solo servidor) | `https://rinde-taper-precios.onrender.com`; local en `http://127.0.0.1:8787` | Configurar la dirección en la compilación |
 | 2 | Autenticación | Clave `X-Api-Key` (solo servidor) | `Authorization: Bearer <código de Táper>` | Guardar el código; renovarlo si se revoca |
 | 3 | Cadenas por código postal | ✅ | ✅ `GET /v1/postal-codes/{cp}/supermarkets` | — |
 | 4 | Búsqueda por nombre | ✅ (sin orden por relevancia) | ✅ `GET /v1/products?q=` | Puntuar y filtrar resultados |
@@ -42,7 +42,7 @@ Datos de este documento: la documentación oficial de Tracce (v1), las 45 consul
 
 ## 1. URL base
 
-- **Servicio de precios**: en Render, plan gratuito (receta en [`../README.md`](../README.md#desplegarlo-en-render-plan-gratuito) y [`../../render.yaml`](../../render.yaml)). La dirección es `https://rinde-taper-precios.onrender.com` o la que muestre Render si ese nombre ya existía. Conviene ponerle después un dominio propio estable.
+- **Servicio de precios**: en Render, plan gratuito (receta en [`../README.md`](../README.md#desplegarlo-en-render-plan-gratuito) y [`../../render.yaml`](../../render.yaml)). La dirección es **`https://rinde-taper-precios.onrender.com`**. Conviene ponerle más adelante un dominio propio estable.
 - **En desarrollo**: `http://127.0.0.1:8787` (`node server.mjs` con las variables del README).
 - **Tracce** (`https://api-b2b.tracce.es`): solo la usa el servidor. Táper nunca la llama.
 - Táper debe recibir la dirección **al compilar** (como Rinde con `RINDE_TRACCE_ENDPOINT`), no escrita a fuego en el código. La dirección no es secreta.

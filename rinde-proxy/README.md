@@ -1,6 +1,6 @@
 # rinde-proxy
 
-Servidor intermediario entre las apps (Rinde y Táper) y la API B2B de Tracce. Se despliega en Render con el plan gratuito: [Desplegarlo en Render](#desplegarlo-en-render-plan-gratuito). Existe para que la clave de Tracce nunca llegue a la PWA, a GitHub Pages ni a las apps de móvil: cada app llama a este servidor con un código de acceso propio y el servidor añade la clave, que solo vive en su configuración.
+Servidor intermediario entre las apps (Rinde y Táper) y la API B2B de Tracce. Desplegado en Render con el plan gratuito: **https://rinde-taper-precios.onrender.com** ([cómo](#desplegarlo-en-render-plan-gratuito)). Existe para que la clave de Tracce nunca llegue a la PWA, a GitHub Pages ni a las apps de móvil: cada app llama a este servidor con un código de acceso propio y el servidor añade la clave, que solo vive en su configuración.
 
 **Para integrar una app nueva (Táper)**: [`docs/CONTRATO.md`](docs/CONTRATO.md) (guía y qué lógica falta en la app), [`docs/openapi.yaml`](docs/openapi.yaml) (contrato OpenAPI 3.1) y [`docs/ejemplos/`](docs/ejemplos) (respuestas reales anonimizadas).
 
@@ -120,9 +120,8 @@ El plan gratuito se duerme tras 15 minutos sin uso y tarda hasta un minuto en de
 
 ### Después, en la app
 
-- **Para que la app de TestFlight venga apuntando al servidor**:
-  - En GitHub → Settings → Secrets and variables → Actions → **Variables**, crea `RINDE_TRACCE_ENDPOINT` con la dirección `https://…`.
-  - Es pública, no es un secreto. La compilación la escribe en `js/config.js`.
+- **La app de TestFlight ya viene apuntando al servidor**: `rinde-app/tools/testflight.sh` escribe `https://rinde-taper-precios.onrender.com` en `js/config.js`.
+  - Para usar otro, crea en GitHub → Settings → Secrets and variables → Actions → **Variables** la variable `RINDE_TRACCE_ENDPOINT` con su dirección `https://…`. Es pública, no es un secreto.
 - **Cada persona que pruebe la app**:
   - Va a Ajustes → «Precios online de supermercados» y escribe el código de acceso de Rinde y su código postal.
   - Pulsa «Probar conexión»: no gasta cuota de Tracce.
